@@ -3,7 +3,7 @@
    count. Imports the model's .ts files straight into Node (types are stripped natively). */
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {isTrump, shortName, SUIT_NAME} from '../src/model/cards.ts';
+import {isTrump, shortName, SUIT_SYMBOL} from '../src/model/cards.ts';
 import {toneSegments} from '../src/model/advice.ts';
 import {applyAction, DEFAULT_RULES, newGame, nextHand} from '../src/model/game.ts';
 import {makeRandom, shuffled} from '../src/model/random.ts';
@@ -42,7 +42,7 @@ function mentionsMove(text, action) {
     case 'orderUp':
       return /order|pick it up|pick up/i.test(text) && (!action.alone || /alone/i.test(text));
     case 'call':
-      return text.includes(SUIT_NAME[action.suit]) && (!action.alone || /alone/i.test(text));
+      return text.includes(SUIT_SYMBOL[action.suit]) && (!action.alone || /alone/i.test(text));
     default:
       return text.includes(shortName(action.card));
   }

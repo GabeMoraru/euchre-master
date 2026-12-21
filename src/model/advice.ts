@@ -1,6 +1,6 @@
 /* The coach's answer for one decision: shared by the bots (they play `best`), Optimal mode (shows `best`, `why`
    and the option values) and Hints mode (walks `steps` one at a time). Its words are plain text with two marks the
-   chalkboard colors: `{+good for you+}` in green, `{-bad for you-}` in red (`toneSegments` reads them). */
+   chalkboard emphasis: `{+good for you+}` and `{-bad for you-}`, written bold (`toneSegments` reads them). */
 import type {Card} from './cards.ts';
 import type {Action} from './game.ts';
 

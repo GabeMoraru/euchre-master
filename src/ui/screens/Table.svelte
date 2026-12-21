@@ -1,7 +1,7 @@
 <!-- The card table: header, the coaster, all 24 cards in 3D, the seat plates, the coach's chalkboard, your bid bar,
      and the bar tab between hands. Reads `table` and `coach` (app/table.svelte.ts) and calls its actions. -->
 <script lang="ts">
-  import {effectiveSuit, SUIT_NAME, type Card, type Seat} from '../../model/cards.ts';
+  import {effectiveSuit, SUIT_SYMBOL, type Card, type Seat} from '../../model/cards.ts';
   import {currentTrick, type Action} from '../../model/game.ts';
   import {
     act,
@@ -94,7 +94,7 @@
     if (game.phase === 'play') {
       const trick = currentTrick(game);
       if (!trick?.plays.length) return 'Your lead: tap a card or flick it up';
-      return `${SUIT_NAME[effectiveSuit(trick.plays[0].card, game.trump!)]} led: follow if you can`;
+      return `${SUIT_SYMBOL[effectiveSuit(trick.plays[0].card, game.trump!)]} led: follow if you can`;
     }
     return '';
   });
@@ -106,7 +106,7 @@
     const trick = currentTrick(game);
     if (!trick?.plays.length || !game.trump) return;
     const led = effectiveSuit(trick.plays[0].card, game.trump);
-    note = `${SUIT_NAME[led]} led: you must follow suit.`;
+    note = `${SUIT_SYMBOL[led]} led: you must follow suit.`;
     clearTimeout(noteTimer);
     noteTimer = setTimeout(() => (note = null), 3200);
   }

@@ -1,7 +1,8 @@
 <!-- A wooden name plate for each seat: the dealer chip, a lamp that glows on whoever's turn it is, the chalk bubble
      with what they bid, and the maker's badge once trump is made. -->
 <script lang="ts">
-  import {SEAT_NAME, SUIT_NAME, type Seat} from '../../model/cards.ts';
+  import {SEAT_NAME, SUIT_NAME, SUIT_SYMBOL, type Seat} from '../../model/cards.ts';
+  import SuitText from '../parts/SuitText.svelte';
   import type {Bid, GameState} from '../../model/game.ts';
   import {popIn} from '../motion.ts';
   import type {TableGeometry} from './stage.ts';
@@ -16,7 +17,7 @@
     if (action.type === 'pass') return 'Pass';
     const alone = 'alone' in action && action.alone ? ' — alone!' : '';
     if (action.type === 'orderUp') return (bid.seat === game.dealer ? 'Pick it up' : 'Order up') + alone;
-    if (action.type === 'call') return SUIT_NAME[action.suit] + alone;
+    if (action.type === 'call') return SUIT_SYMBOL[action.suit] + alone;
     return null;
   }
   /** the latest bid each seat made this hand, shown while bidding */
@@ -71,7 +72,9 @@
     {#if game.sittingOut === seat}<span class="sits" transition:popIn|global>sits out</span>{/if}
     {#if bubbles[seat]}
       {#key bubbles[seat]}
-        <span class={['bubble', {pass: bubbles[seat] === 'Pass'}]} transition:popIn|global>{bubbles[seat]}</span>
+        <span class={['bubble', {pass: bubbles[seat] === 'Pass'}]} transition:popIn|global>
+          <SuitText text={bubbles[seat]} />
+        </span>
       {/key}
     {/if}
   </div>
