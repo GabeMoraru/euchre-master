@@ -135,6 +135,12 @@ button {
   color: inherit;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+  transition: scale var(--dur-fast) var(--ease-out);
+}
+/* the press: every button sinks under the finger the moment it lands (the `scale` property, apart from any
+   transform). A button whose own transition list replaces this one names `scale` in it too. */
+button:active:not(:disabled) {
+  scale: 0.96;
 }
 :focus-visible {
   outline: 2px solid var(--neon-mustard);
@@ -191,11 +197,8 @@ button {
     0 1px 1px rgb(60 35 15 / 0.5),
     0 6px 12px -5px rgb(0 0 0 / 0.75);
   transition:
-    transform var(--dur-fast) var(--ease-out),
+    scale var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out);
-}
-.coasterButton:active {
-  transform: translateY(1px) scale(0.98);
 }
 .coasterButton.primary {
   --board: var(--brick);
@@ -230,9 +233,6 @@ button {
   box-shadow:
     inset 0 -3px 0 rgb(0 0 0 / 0.25),
     0 4px 10px -3px rgb(0 0 0 / 0.7);
-}
-.token:active {
-  transform: scale(0.94);
 }
 .token svg {
   width: 22px;

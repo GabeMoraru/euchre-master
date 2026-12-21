@@ -1,12 +1,10 @@
 /* How a card moves through the air and how the room's one lamp lights it. Pure: PlayingCard turns these poses into
-   keyframes for the card, its shadow on the table and the glint on its face, all transform and opacity only.
+   keyframes for the card and its shadow on the table, all transform and opacity only.
    - The lamp hangs above the table (DESIGN.md, the Lamp Rule): a card's shadow lies under it at rest and, as the card
      lifts, falls farther away from the lamp, bigger and fainter (a softer shadow without animating a blur).
-   - The card stock is a little glossy: the lamp's glint sits where the lamp would reflect toward you, so it slides
-     across the face as a card tilts, turns over or is lifted toward the lamp, and fades as it turns away.
    - A played card is thrown: it leaves along the finger's own motion (or straight from a bot's seat) spinning, whole
      turns that slow as it goes, touches down short of its slot and skids in. */
-import {TABLE_TILT_DEG, type Pose} from './layout.ts';
+import {type Pose} from './layout.ts';
 
 export interface Point {
   x: number;
@@ -14,7 +12,6 @@ export interface Point {
 }
 /** px per ms, on screen */
 export type Velocity = Point;
-type Vector = [number, number, number];
 
 /** one moment of a flight: where the card is, at what fraction of the flight (and the easing into the next) */
 export interface FlightFrame {
@@ -71,59 +68,6 @@ export function shadowFrame(pose: Pose, lamp: Point): {transform: string; opacit
   return {
     transform: `rotateY(${-pose.rotateY}deg) translate3d(${offset.x.toFixed(2)}px,${offset.y.toFixed(2)}px,${depth.toFixed(2)}px) scale(${width.toFixed(3)},${spread.toFixed(3)})`,
     opacity: +opacity.toFixed(3),
-  };
-}
-
-/** a direction in the card's own frame, on screen (CSS applies rotateY, then rotateZ, then rotateX) */
-function cardAxisOnScreen(pose: Pose, [x, y, z]: Vector): Vector {
-  const turnOver = pose.rotateY * RADIANS_PER_DEGREE,
-    turn = pose.rotateZ * RADIANS_PER_DEGREE,
-    tilt = pose.rotateX * RADIANS_PER_DEGREE;
-  [x, z] = [x * Math.cos(turnOver) + z * Math.sin(turnOver), -x * Math.sin(turnOver) + z * Math.cos(turnOver)];
-  [x, y] = [x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn)];
-  [y, z] = [y * Math.cos(tilt) - z * Math.sin(tilt), y * Math.sin(tilt) + z * Math.cos(tilt)];
-  return [x, y, z];
-}
-const dot = (u: Vector, v: Vector) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
-const normalized = (v: Vector): Vector => {
-  const length = Math.hypot(...v) || 1;
-  return [v[0] / length, v[1] / length, v[2] / length];
-};
-/** the lamp in the stage's 3D: this far above `lamp` on the tilted table, along the table's own up */
-const LAMP_ABOVE_TABLE_PX = 600;
-const TABLE_UP: Vector = [
-  0,
-  -Math.sin(TABLE_TILT_DEG * RADIANS_PER_DEGREE),
-  Math.cos(TABLE_TILT_DEG * RADIANS_PER_DEGREE),
-];
-/** how far across the face (in card heights) the glint travels per unit of the reflection's slant */
-const GLINT_TRAVEL = 1.1;
-
-/**
- * The lamp's glint on a card's face: where on the face the lamp reflects toward you (a translate of the glint layer,
- * in % of its own size, which is twice the card's) and how bright. Bright and central when the face tips toward the
- * lamp, sliding off an edge and fading as it tips away; a card turning over sweeps it across.
- */
-export function glintFrame(pose: Pose, lamp: Point): {transform: string; opacity: number} {
-  const lampAt: Vector = [
-    lamp.x + TABLE_UP[0] * LAMP_ABOVE_TABLE_PX,
-    lamp.y + TABLE_UP[1] * LAMP_ABOVE_TABLE_PX,
-    TABLE_UP[2] * LAMP_ABOVE_TABLE_PX,
-  ];
-  const towardLamp = normalized([lampAt[0] - pose.x, lampAt[1] - pose.y, lampAt[2] - pose.z]);
-  // halfway between the lamp and your eye: the face shines where its normal meets it
-  const halfway = normalized([towardLamp[0], towardLamp[1], towardLamp[2] + 1]);
-  const across = dot(halfway, cardAxisOnScreen(pose, [1, 0, 0]));
-  const down = dot(halfway, cardAxisOnScreen(pose, [0, 1, 0]));
-  const facing = dot(halfway, cardAxisOnScreen(pose, [0, 0, 1]));
-  const brightness = clamp(0, (facing - 0.8) / 0.2, 1) ** 1.6;
-  // a card is 1.4 widths tall, and its glint layer two cards wide and two tall
-  const x = across * GLINT_TRAVEL * 1.4 * 50,
-    y = down * GLINT_TRAVEL * 50;
-  return {
-    transform: `translate(${x.toFixed(1)}%,${y.toFixed(1)}%)`,
-    // never so bright the printing under it washes out
-    opacity: +(0.06 + 0.5 * brightness).toFixed(3),
   };
 }
 

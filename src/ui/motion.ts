@@ -46,18 +46,16 @@ export const rise = (node: Element, {y = 14, delay = 0, duration = 360} = {}): T
     : reducedMotion.matches
       ? fade(node, {duration: REDUCED_FADE_MS})
       : fly(node, {y, duration, delay, easing: cubicOut});
-/** Svelte transition: chalk being written: the line wipes in left to right. */
+/**
+ * Svelte transition: new writing on the coach's board fades up, opacity only (a left-to-right clip-path wipe
+ * repainted the board every frame in WebKit).
+ */
 export const chalkIn = (node: Element, {delay = 0} = {}): TransitionConfig =>
   screenChangeMs()
     ? STILL
     : reducedMotion.matches
       ? fade(node, {duration: REDUCED_FADE_MS})
-      : {
-          delay,
-          duration: 600,
-          easing: cubicOut,
-          css: (t) => `clip-path: inset(0 ${(1 - t) * 100}% 0 0); opacity: ${0.3 + t * 0.7}`,
-        };
+      : {delay, duration: 360, easing: cubicOut, css: (t) => `opacity: ${0.3 + t * 0.7}`};
 /** Svelte transition: a rubber stamp coming down hard on cardboard. */
 export const stamp = (node: Element): TransitionConfig =>
   screenChangeMs()
@@ -86,17 +84,8 @@ export const reveal = (root: HTMLElement) => {
   );
 };
 
-/** Press feedback for every button, also for keyboard activation and taps too quick to paint :active. */
-export function installPressFeedback() {
-  document.addEventListener(
-    'click',
-    (event) => {
-      const button = (event.target as Element | null)?.closest?.('button');
-      if (!button || button.disabled) return;
-      animate(button, [{scale: '0.94'}, {scale: '1.03', offset: 0.6}, {scale: '1'}], {duration: 260, easing: EASE.out});
-    },
-    true,
-  );
+/** Lets every button's :active press (app.css) show on iOS, the one press feedback buttons get. */
+export function enableActivePressStyles() {
   // iOS Safari only shows :active press styles once a touch listener exists
   document.addEventListener('touchstart', () => {}, {passive: true});
 }

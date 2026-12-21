@@ -166,14 +166,7 @@ export function pageTools() {
       await this.settle();
       recording = false;
       const viewTransition = log.some((e) => e.kind === 'view-transition');
-      // the press pulse every button gets (ui/motion.ts installPressFeedback) is no answer to a tap
-      const pressPulse = (e) =>
-        e.kind === 'waapi' &&
-        e.target === target.closest('button') &&
-        e.detail.frames.every((k) => Object.keys(k).every((key) => ['scale', 'offset', 'easing'].includes(key)));
-      const animated = log
-        .filter((e) => !pressPulse(e))
-        .flatMap((e) => (e.target.isConnected ? [e.target] : [e.target, e.parent].filter(Boolean)));
+      const animated = log.flatMap((e) => (e.target.isConnected ? [e.target] : [e.target, e.parent].filter(Boolean)));
       const changed = [];
       for (const el of document.body.querySelectorAll('*')) {
         if (!visible(el) || inLoop(el)) continue;
@@ -203,9 +196,7 @@ export function pageTools() {
         );
       // with reduced motion nothing may move, and fades stay short
       const moving = log
-        .filter(
-          (e) => !pressPulse(e) && e.kind !== 'view-transition' && (e.detail.moves.length || e.detail.duration > 150),
-        )
+        .filter((e) => e.kind !== 'view-transition' && (e.detail.moves.length || e.detail.duration > 150))
         .map(
           (e) =>
             `${e.kind} ${e.detail.name ?? e.detail.property ?? ''} on <${e.target.tagName.toLowerCase()} class="${e.target.getAttribute('class') ?? ''}"> (${e.detail.moves.join(' ') || e.detail.duration + 'ms'})`,
