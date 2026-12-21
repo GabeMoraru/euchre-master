@@ -1,10 +1,12 @@
-<!-- A wooden name plate for each seat: the dealer chip, a lamp that glows on whoever's turn it is, the chalk bubble
-     with what they bid, and the maker's badge once trump is made. -->
+<!-- A wooden name plate for each seat: the dealer chip tucked against it, a lamp that glows on whoever's turn it is,
+     and the maker's badge once trump is made. What each player bid sits in a chalk bubble on the coaster, in front of
+     them, so the plates stay one short row. -->
 <script lang="ts">
   import {SEAT_NAME, SUIT_NAME, SUIT_SYMBOL, type Seat} from '../../model/cards.ts';
   import SuitText from '../parts/SuitText.svelte';
   import type {Bid, GameState} from '../../model/game.ts';
   import {popIn} from '../motion.ts';
+  import {TABLE_TILT_DEG} from './layout.ts';
   import type {TableGeometry} from './stage.ts';
 
   let {game, geometry, activeSeat}: {game: GameState; geometry: TableGeometry; activeSeat: Seat | null} = $props();
@@ -28,6 +30,17 @@
       ([0, 1, 2, 3] as Seat[]).map((seat) => [seat, bidding && seat !== 0 ? said(lastBid[seat]) : null]),
     ) as Record<Seat, string | null>,
   );
+
+  /** from the coaster's center toward each bidder: inside the rim, clear of the upcard in front of the dealer */
+  const BUBBLE_REACH_OF_COASTER_RADIUS = 0.68;
+  const BUBBLE_DIRECTION: Record<Exclude<Seat, 0>, [number, number]> = {1: [-1, 0], 2: [0, -1], 3: [1, 0]};
+  const tiltSquash = Math.cos((TABLE_TILT_DEG * Math.PI) / 180);
+
+  function placeBubble(seat: Exclude<Seat, 0>): string {
+    const [dx, dy] = BUBBLE_DIRECTION[seat];
+    const reach = geometry.coasterRadius * BUBBLE_REACH_OF_COASTER_RADIUS;
+    return `left:${geometry.coasterX + dx * reach}px;top:${geometry.coasterY + dy * reach * tiltSquash}px`;
+  }
 
   /** West's and East's plates sit above their fans, clear of the coach's board below the coaster */
   const sideTop = $derived(
@@ -70,14 +83,22 @@
       </span>
     {/if}
     {#if game.sittingOut === seat}<span class="sits" transition:popIn|global>sits out</span>{/if}
-    {#if bubbles[seat]}
-      {#key bubbles[seat]}
-        <span class={['bubble', {pass: bubbles[seat] === 'Pass'}]} transition:popIn|global>
-          <SuitText text={bubbles[seat]} />
-        </span>
-      {/key}
-    {/if}
   </div>
+{/each}
+
+{#each [1, 2, 3] as const as seat (seat)}
+  {#if bubbles[seat]}
+    {#key bubbles[seat]}
+      <span
+        class={['bubble', {pass: bubbles[seat] === 'Pass'}]}
+        style={placeBubble(seat)}
+        data-bubble-seat={seat}
+        transition:popIn|global
+      >
+        <SuitText text={bubbles[seat]} />
+      </span>
+    {/key}
+  {/if}
 {/each}
 
 <style>
@@ -107,6 +128,15 @@
   }
   .plate.right {
     flex-direction: row-reverse;
+  }
+  /* the dealer chip tucks against the plate's inner end, over its edge, so it adds little to the row */
+  .dealer {
+    position: relative;
+    margin-left: -8px;
+  }
+  .plate.right .dealer {
+    margin-left: 0;
+    margin-right: -8px;
   }
   .name {
     padding: 3px 9px 2px;
@@ -181,9 +211,18 @@
     background: var(--slate-2);
     box-shadow: inset 0 0 0 1.5px rgb(241 237 226 / 0.35);
   }
+  /* centered on its spot on the coaster; rides with the coaster when the coach's board comes or goes */
   .bubble {
+    position: absolute;
+    z-index: 1100;
+    /* translate, not transform: the pop-in scales through transform */
+    translate: -50% -50%;
+    pointer-events: none;
+    transition:
+      left var(--dur-slow) var(--ease-out),
+      top var(--dur-slow) var(--ease-out);
     padding: 4px 10px 3px;
-    border-radius: 12px 12px 12px 3px;
+    border-radius: 12px;
     font: 600 15px var(--font-ui);
     color: var(--chalk);
     background: var(--slate-2);

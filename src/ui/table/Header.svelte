@@ -1,5 +1,5 @@
-<!-- The strip over the table: the menu token, both teams' score coasters (with this hand's tricks as tally notches),
-     the target score between them, and the neon sign that switches the coach between Off, Hints and Optimal. -->
+<!-- The strip over the table: the menu token, both teams' score coasters (this hand's tricks as tally notches
+     beneath each), and the neon sign that switches the coach between Off, Hints and Optimal. -->
 <script lang="ts">
   import {LEARNING_LABEL, nextLearningMode, settings} from '../../app/settings.svelte.ts';
   import {pulse} from '../motion.ts';
@@ -38,17 +38,13 @@
   <div class="scores">
     {#each teams as { name, team } (team)}
       <div class={['score', {them: team === 1}]} data-team={team} aria-label="{name}: {scores[team]} of {pointsToWin}">
-        <span class="label">{name}</span>
-        <span class="points" {@attach pulse(scores[team])}>{scores[team]}</span>
+        <span class="coaster"><span class="points" {@attach pulse(scores[team])}>{scores[team]}</span></span>
         <span class="notches" aria-label="{tricks[team]} tricks this hand">
           {#each [0, 1, 2, 3, 4] as notch (notch)}
             <i class={{on: notch < tricks[team]}}></i>
           {/each}
         </span>
       </div>
-      {#if team === 0}
-        <span class="to" {@attach pulse(pointsToWin)}>to {pointsToWin}</span>
-      {/if}
     {/each}
   </div>
 
@@ -88,19 +84,23 @@
   .scores {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 14px;
   }
+  /* the coaster, its trick notches beneath */
   .score {
-    width: 52px;
-    height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: var(--bottle);
+  }
+  .coaster {
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     display: grid;
-    grid-template-rows: 12px 1fr 9px;
-    justify-items: center;
-    align-items: center;
-    padding: 5px 0 6px;
+    place-items: center;
     background: var(--coaster);
-    color: var(--bottle);
     box-shadow:
       inset 0 0 0 2px var(--coaster),
       inset 0 0 0 3.5px currentColor,
@@ -109,24 +109,21 @@
   .score.them {
     color: var(--brick);
   }
-  .label {
-    font: 700 9.5px var(--font-ui);
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-  }
   .points {
-    font: 21px/1 var(--font-slab);
+    font: 23px/1 var(--font-slab);
     display: inline-block;
   }
   .notches {
     display: flex;
-    gap: 2px;
+    gap: 3px;
   }
+  /* a team-ink ring on the coaster's cream, so an empty notch still reads on the dark wood */
   .notches i {
-    width: 5px;
-    height: 5px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    border: 1px solid currentColor;
+    border: 1.5px solid currentColor;
+    background: var(--coaster);
     transition:
       background-color var(--dur-base) var(--ease-out),
       transform var(--dur-base) var(--ease-spring);
@@ -135,14 +132,6 @@
     background: currentColor;
     transform: scale(1.25);
   }
-  /* a block, so a new target score's pulse can scale it */
-  .to {
-    display: inline-block;
-    font: 600 13px var(--font-ui);
-    color: var(--text-dim);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
   /* a narrow phone: everything tightens so the scores still fit on the center line between token and sign */
   @media (max-width: 360px) {
     .header {
@@ -150,12 +139,11 @@
       gap: 4px;
     }
     .scores {
-      gap: 4px;
+      gap: 10px;
     }
-    .score {
-      width: 48px;
-      height: 48px;
-      padding: 4px 0 5px;
+    .coaster {
+      width: 40px;
+      height: 40px;
     }
   }
   /* the sign's words shrink with a narrow screen so "Optimal" always fits its board */
