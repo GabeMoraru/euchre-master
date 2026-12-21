@@ -1,9 +1,10 @@
 /* Offline launch and new deploys for the Home Screen app (production bundles only; started by src/main.ts).
    Adapted from forma's app/update.ts, with the "is it safe to reload" decision left to the caller.
    - registerServiceWorker: public/sw.js, so the app launches offline; it also caches what this first load fetched.
-   - watchForNewBuild: iOS keeps a Home Screen app paused in the background for days. Each time it comes back, the page
-     is fetched again and, when it names another build, the app reloads, but only when the caller's canReloadNow()
-     agrees (e.g. not mid-hand) and nothing was tapped since the return; otherwise the next return tries again.
+   - watchForNewBuild: iOS keeps a Home Screen app paused in the background for days. At launch and each time it comes
+     back, the page is fetched again and, when it names another build, the app reloads, but only when the caller's
+     canReloadNow() agrees (e.g. not mid-hand) and nothing was tapped since; otherwise the next return tries again.
+     The launch check catches a launch that showed the worker's saved page (a slow network: public/sw.js).
      A lazy chunk this build named that is gone from the server (vite:preloadError) reloads onto the new build at once,
      at most once per RELOAD_LOOP_GUARD_MS.
    public/sw.js lets the check (cache: 'no-store') through to the network. Every URL is relative: GitHub Pages serves
@@ -47,8 +48,9 @@ function reloadAfterMissingChunk() {
   location.reload();
 }
 
-/** Production bundles: reload onto a new deploy when the app comes back from the background and canReloadNow() says
-    nothing would be lost, or at once when this page's lazy code is gone from the server. Call once. */
+/** Production bundles: reload onto a new deploy at launch or when the app comes back from the background and
+    canReloadNow() says nothing would be lost, or at once when this page's lazy code is gone from the server. Call
+    once, at launch. */
 export function watchForNewBuild(canReloadNow: () => boolean) {
   let tappedSinceReturn = false;
   addEventListener('pointerdown', () => (tappedSinceReturn = true), {capture: true, passive: true});
@@ -57,7 +59,7 @@ export function watchForNewBuild(canReloadNow: () => boolean) {
       .then((hasNewerBuild) => hasNewerBuild && reloadAfterMissingChunk())
       .catch((error: unknown) => console.warn('New build check failed', error));
   });
-  document.addEventListener('visibilitychange', () => {
+  function reloadIfServerHasNewerBuild() {
     if (document.visibilityState !== 'visible' || !navigator.onLine) return;
     tappedSinceReturn = false;
     serverHasNewerBuild()
@@ -69,7 +71,9 @@ export function watchForNewBuild(canReloadNow: () => boolean) {
         location.reload();
       })
       .catch((error: unknown) => console.warn('New build check failed', error));
-  });
+  }
+  document.addEventListener('visibilitychange', reloadIfServerHasNewerBuild);
+  reloadIfServerHasNewerBuild();
 }
 
 /** Production only: registers public/sw.js for offline launch, then hands it the URLs this first load fetched before
