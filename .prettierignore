@@ -4,3 +4,5 @@ package-lock.json
 .claude/worktrees/
 .impeccable/
 public/
+# written by impeccable design-compact; Prettier re-nests its lists
+DESIGN.md

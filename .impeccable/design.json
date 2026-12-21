@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T01:07:23.167008+00:00",
+  "generatedAt": "2026-12-21T20:09:52.000Z",
   "title": "Design System: Euchre Master",
   "extensions": {
     "colorMeta": {
@@ -333,6 +333,21 @@
           "#e2d6c1",
           "#f5f3f0"
         ]
+      },
+      "chalk-red": {
+        "role": "tertiary",
+        "displayName": "Chalk Red",
+        "canonical": "#ff9585",
+        "tonalRamp": [
+          "#3d0f08",
+          "#6b1d12",
+          "#9c3324",
+          "#cf5341",
+          "#ff7a67",
+          "#ff9585",
+          "#ffbdb2",
+          "#ffe9e5"
+        ]
       }
     },
     "typographyMeta": {
@@ -383,13 +398,13 @@
       },
       {
         "name": "trick-coaster",
-        "value": "drop-shadow(0 18px 14px rgb(8 4 2 / 0.55))",
-        "purpose": "The tilted trick coaster."
+        "value": "0 18px 14px rgb(8 4 2 / 0.55)",
+        "purpose": "The tilted trick coaster (box-shadow, never a filter)."
       },
       {
-        "name": "chalkboard",
-        "value": "inset 0 0 0 5px #6b4527, inset 0 0 0 6px #3b2414, inset 0 2px 14px rgb(0 0 0 / 0.5), 0 10px 24px -10px rgb(0 0 0 / 0.85)",
-        "purpose": "Wooden frame and recess of the coach board."
+        "name": "menu-card",
+        "value": "inset 0 0 0 5px #6b4527, inset 0 0 0 6px #3b2414, inset 0 0 0 8px #f4ead3, inset 0 0 0 9px color-mix(in srgb, #b8352a 50%, transparent), 0 10px 24px -10px rgb(0 0 0 / 0.85)",
+        "purpose": "Wooden holder and brick hairline of the coach's menu card."
       },
       {
         "name": "sheet",
@@ -440,12 +455,12 @@
       },
       {
         "name": "dur-base",
-        "value": "280ms",
+        "value": "320ms",
         "purpose": "Neon lighting, notches, plates."
       },
       {
         "name": "dur-slow",
-        "value": "480ms",
+        "value": "560ms",
         "purpose": "Screen View Transitions, coaster and plates moving with the coach."
       },
       {
@@ -521,12 +536,12 @@
       "css": ".ds-score { width: 52px; height: 52px; border-radius: 50%; display: grid; grid-template-rows: 12px 1fr 9px; justify-items: center; align-items: center; padding: 5px 0 6px; box-sizing: border-box; background: #efe2c4; color: #245a44; box-shadow: inset 0 0 0 2px #efe2c4, inset 0 0 0 3.5px currentColor, 0 4px 10px -3px rgb(0 0 0 / 0.7); } .ds-score-label { font: 700 9.5px 'Barlow Condensed', sans-serif; letter-spacing: 0.2em; } .ds-score-points { font: 21px/1 'Alfa Slab One', serif; } .ds-score-notches { display: flex; gap: 2px; } .ds-score-notches i { width: 4px; height: 4px; box-sizing: border-box; border-radius: 50%; border: 1px solid currentColor; } .ds-score-notches i.on { background: currentColor; }"
     },
     {
-      "name": "Chalkboard Coach",
+      "name": "Menu Card Coach",
       "kind": "card",
-      "refersTo": "chalkboard",
-      "description": "Slate board in a wooden frame where the coach writes.",
-      "html": "<div class=\"ds-chalk\"><p class=\"ds-chalk-title\">Play A&#9830;</p><p class=\"ds-chalk-line\">The ace is the highest diamond left, so lead it while it can still win.</p><div class=\"ds-chalk-actions\"><button class=\"ds-chalk-btn\">Why?</button><button class=\"ds-chalk-btn strong\">Next step</button></div></div>",
-      "css": ".ds-chalk { background: radial-gradient(90% 80% at 30% 20%, rgb(255 255 255 / 0.06), transparent 70%), #23292a; color: #f1ede2; border-radius: 10px; padding: 12px 16px; box-shadow: inset 0 0 0 5px #6b4527, inset 0 0 0 6px #3b2414, inset 0 2px 14px rgb(0 0 0 / 0.5), 0 10px 24px -10px rgb(0 0 0 / 0.85); } .ds-chalk-title { margin: 0 0 6px; font: 26px/1 Yellowtail, cursive; } .ds-chalk-line { margin: 0; font: 500 17px/1.3 'Barlow Condensed', sans-serif; } .ds-chalk-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; } .ds-chalk-btn { appearance: none; min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1.5px dashed rgb(241 237 226 / 0.6); background: rgb(241 237 226 / 0.06); color: #f1ede2; font: 600 16px 'Barlow Condensed', sans-serif; letter-spacing: 0.04em; cursor: pointer; } .ds-chalk-btn.strong { border-style: solid; background: #f1ede2; color: #23292a; } .ds-chalk-btn:hover { background: rgb(241 237 226 / 0.14); } .ds-chalk-btn.strong:hover { background: #fff; } .ds-chalk-btn:active { transform: scale(0.97); } .ds-chalk-btn:focus-visible { outline: 2px solid #ffc44a; outline-offset: 3px; }"
+      "refersTo": "menu-card",
+      "description": "Cream printed card in a wooden holder where the coach writes.",
+      "html": "<div class=\"ds-menu\"><p class=\"ds-menu-title\">Play A&#9830;</p><p class=\"ds-menu-line\">The ace is the highest diamond left, so lead it while it can still win.</p><div class=\"ds-menu-actions\"><button class=\"ds-ink\">Show answer</button><button class=\"ds-ink strong\">Rethink</button></div></div>",
+      "css": ".ds-menu { --ink-black: #231a14; --card-stock: #f4ead3; background: #f4ead3; color: #231a14; border-radius: 10px; padding: 16px 20px; display: grid; gap: 6px; box-shadow: inset 0 0 0 5px #6b4527, inset 0 0 0 6px #3b2414, inset 0 0 0 8px #f4ead3, inset 0 0 0 9px color-mix(in srgb, #b8352a 50%, transparent), 0 10px 24px -10px rgb(0 0 0 / 0.85); } .ds-menu-title { margin: 0; font: 26px/1 Yellowtail, cursive; color: #b8352a; } .ds-menu-line { margin: 0; font: 500 17px/1.3 'Barlow Condensed', sans-serif; } .ds-menu-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 2px; } .ds-ink { appearance: none; border: 0; min-height: 44px; padding: 0 16px; border-radius: 8px; background: transparent; color: #231a14; font: 600 16px 'Barlow Condensed', sans-serif; letter-spacing: 0.04em; cursor: pointer; box-shadow: inset 0 0 0 1.5px #231a14, inset 0 0 0 3.5px #f4ead3, inset 0 0 0 4.2px color-mix(in srgb, #231a14 50%, transparent); transition: scale 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-ink.strong { background: #231a14; color: #f4ead3; box-shadow: inset 0 0 0 3px #231a14, inset 0 0 0 3.8px color-mix(in srgb, #f4ead3 55%, transparent); } .ds-ink:active { scale: 0.96; } .ds-ink:focus-visible { outline: 2px solid #ffc44a; outline-offset: 3px; }"
     },
     {
       "name": "Neon Sign",
@@ -555,7 +570,7 @@
   ],
   "narrative": {
     "northStar": "The Tavern Table at Closing Time",
-    "overview": "You sit at a lacquered walnut table under a hanging lamp. Everything you touch is a bar object: cards are printed card stock, buttons are matte die-cut beer mats, the menu is a round wooden token, tricks land on a giant printed coaster, the coach writes on the chalk specials board, and the learning mode is a neon sign that hums on. The world is warm, dark and lamp-lit; the only cold light in the room is neon.\n\nThe table is the interface. Play happens where the cards are, in CSS 3D with the table tilted away from you; decisions sit on a coaster bar above your hand, not in dialogs. Rejected: flat green felt, sprite cards in a grid, glossy pill buttons, a modal for every choice.",
+    "overview": "You sit at a lacquered walnut table under a hanging lamp. Everything you touch is a bar object: cards are printed card stock, buttons are matte die-cut beer mats, the menu is a round wooden token, tricks land on a giant printed coaster, the coach writes on a printed menu card in a wooden holder, and the learning mode is a neon sign that hums on. The world is warm, dark and lamp-lit; the only cold light in the room is neon.\n\nThe table is the interface. Play happens where the cards are, in CSS 3D with the table tilted away from you; decisions sit on a coaster bar above your hand, not in dialogs. Rejected: flat green felt, sprite cards in a grid, glossy pill buttons, a modal for every choice.",
     "keyCharacteristics": [
       "Walnut ground, cream coaster board, two-color brick and bottle-green printing, mustard as the warm accent.",
       "Three faces, three jobs: sign-painter script, woodtype slab, condensed UI sans.",
@@ -581,14 +596,19 @@
       },
       {
         "name": "The Lamp Rule",
-        "body": "The room is lit from one lamp above center: a warm radial highlight at 50% 38% on the walnut and a dark vignette at the edges; nothing is lit from the side.",
+        "body": "The room is lit from one lamp above center: a warm radial highlight at 50% 38% on the walnut and a dark vignette at the edges; nothing is lit from the side. Cards obey it too (`src/ui/table/cardFlight.ts`): each card's shadow lies under it at rest and, as it lifts (held, thrown, or raised in your hand), falls clearly farther from the lamp, bigger and fainter. It is a pre-drawn layer moved by transform and opacity only, and animated only when a card is tossed onto the coaster or turns over; in other flights (the deal's packets, arcs across the table) it rides under the card. The stock's sheen is printed, a fixed soft highlight from above, never a moving glint.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Throw",
+        "body": "A played card is tossed, never slid: it leaves along the finger's own motion (a quick short flick counts), leans into the drag while held, spins whole turns (fast off the hand, slowing to rest; two when flicked hard sideways), touches down short of its slot and skids in. The coaster stays still. Bots' cards come in the same way from their seats.",
         "section": "elevation"
       }
     ],
     "dos": [
       "**Do** animate every tap that changes the screen; `test/taps.js` fails any that does not.",
       "**Do** honor reduced motion as fades of 150ms or less and color changes only, with no View Transitions (`test/motion.js`).",
-      "**Do** take curves and durations from `--ease-out`, `--ease-in`, `--ease-spring`, `--ease-sheet` and `--dur-fast` 150ms, `--dur-base` 280ms, `--dur-slow` 480ms (read by `lib/motion.ts`).",
+      "**Do** take curves and durations from `--ease-out`, `--ease-in`, `--ease-spring`, `--ease-sheet` and `--dur-fast` 150ms, `--dur-base` 320ms, `--dur-slow` 560ms (read by `src/lib/motion.ts`).",
       "**Do** move cards by pose, never by swapping elements; screens change by View Transition slide.",
       "**Do** keep targets at 44px or larger and pad by `--safe-top` / `--safe-bottom`; size the screen from `--screen`, not `100svh`.",
       "**Do** print things in two inks on cream board with a double rule."

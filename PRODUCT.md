@@ -4,7 +4,7 @@
 
 ## Platform
 
-web, used on iPhone from a Safari Add to Home Screen icon (standalone). Desktop browsers work but are out of scope.
+web
 
 ## Stack
 
@@ -29,6 +29,10 @@ The coach and the bots read the same strategy engine, so the advice the player s
 - Learning, toggled any time: off, Hints (walks through the reasoning step by step without giving the answer straight away), Optimal (shows the best move and why).
 - An unfinished game survives the app being closed. No accounts, no sharing, no sync.
 - Every tap that changes the screen animates; a Playwright test enforces it.
+
+## Operating Context
+
+Used on iPhone from a Safari Add to Home Screen icon (standalone). Desktop browsers work but are out of scope.
 
 ## Brand Commitments
 
