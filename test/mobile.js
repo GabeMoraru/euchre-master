@@ -29,6 +29,11 @@ const SIZES = [
             const W = innerWidth,
               H = innerHeight;
             if (document.documentElement.scrollWidth > W) out.push('page scrolls sideways');
+            if (document.documentElement.scrollHeight > H) out.push('page scrolls');
+            // the Home Screen's fix for WebKit bug 301108 (app.css) needs a root free to grow: no overflow: hidden
+            for (const root of [document.documentElement, document.body])
+              if (getComputedStyle(root).overflowY !== 'visible')
+                out.push(root.tagName + ' clips: the Home Screen keeps a dead strip');
             const sheetOpen = !!document.getElementById('sheet');
             for (const el of document.querySelectorAll('button, [role=radio]')) {
               if (!el.checkVisibility()) continue;
