@@ -1,6 +1,6 @@
 <!-- A card's printed face on a 100×140 box: woodtype indices, real pip layouts for 9 and 10, a framed cartouche for
-     the court cards, and once trump is named a mustard trump flash and the bower ribbons (learners see the left bower
-     change suits). -->
+     the court cards, and once trump is named a mustard trump tab in the bottom-left corner, the corner a hand fan leaves
+     showing. On the bowers the tab grows and reads RB or LB (learners see the left bower change suits). -->
 <script lang="ts">
   import {isLeftBower, isRed, isRightBower, isTrump, rankOf, suitOf, type Card, type Suit} from '../../model/cards.ts';
 
@@ -10,9 +10,14 @@
   const suit = $derived(suitOf(card));
   const ink = $derived(isRed(suit) ? 'var(--ink-red)' : 'var(--ink-black)');
   const trumpCard = $derived(isTrump(card, trump));
-  const bower = $derived(
-    trump && isRightBower(card, trump) ? 'Right bower' : trump && isLeftBower(card, trump) ? 'Left bower' : null,
+  const bowerMark = $derived(
+    trump && isRightBower(card, trump) ? 'RB' : trump && isLeftBower(card, trump) ? 'LB' : null,
   );
+  // the tab's legs along the bottom and left edges: a bower's is big enough for its mark, still clear of the cartouche
+  // (x 24, y 114) and the 9 and 10 pips
+  const TAB_LEG = 30;
+  const BOWER_TAB_LEG = 46;
+  const tabLeg = $derived(bowerMark ? BOWER_TAB_LEG : TAB_LEG);
 
   // pip centers for the spot cards [x, y, upside down]: two columns and the middle, all clear of the corner indices
   // (x 7–20 by y 8–40, and its mirror), so nothing on the face ever touches anything else
@@ -47,9 +52,6 @@
 <svg class="face" viewBox="0 0 100 140" aria-hidden="true">
   <rect x="0.5" y="0.5" width="99" height="139" rx="8" class="stock" />
   <rect x="5" y="5" width="90" height="130" rx="5" class="frame" style:stroke={ink} />
-  {#if trumpCard}
-    <path d="M70 0.5h21.5a8 8 0 0 1 8 8V30Z" class="flash" />
-  {/if}
 
   {#each [false, true] as flipped (flipped)}
     <g transform={flipped ? 'rotate(180 50 70)' : undefined} style:fill={ink}>
@@ -93,11 +95,13 @@
     <use href="#suit-{suit}" x="42" y="90" width="16" height="16" style:fill={ink} transform="rotate(180 50 98)" />
   {/if}
 
-  {#if bower}
-    <!-- under the cartouche, between the corner indices (it never covers one) -->
-    <g class="ribbon">
-      <path d="M19 117h62l-4 7 4 7H19l4-7Z" />
-      <text x="50" y="127.6" text-anchor="middle">{bower}</text>
+  {#if trumpCard}
+    <!-- trump is named: the tab is printed on in the bottom-left corner, the one a fan of cards never covers -->
+    <g class="tab">
+      <path d="M0.5 {140 - tabLeg}V131.5a8 8 0 0 0 8 8H{tabLeg}Z" />
+      {#if bowerMark}
+        <text x="16" y="129.5" text-anchor="middle">{bowerMark}</text>
+      {/if}
     </g>
   {/if}
 </svg>
@@ -116,10 +120,8 @@
     stroke-width: 0.6;
     opacity: 0.35;
   }
-  .flash {
-    fill: var(--mustard);
-    transform-origin: 100% 0;
-    /* trump is named: the corner flash is printed on */
+  .tab {
+    transform-origin: 0 100%;
     animation: printOn 520ms var(--ease-spring) both;
   }
   @keyframes printOn {
@@ -127,6 +129,14 @@
       transform: scale(0);
       opacity: 0;
     }
+  }
+  .tab path {
+    fill: var(--mustard);
+  }
+  .tab text {
+    font: 15px var(--font-slab);
+    letter-spacing: -0.02em;
+    fill: var(--ink-black);
   }
   .index {
     font: 20px var(--font-slab);
@@ -145,19 +155,8 @@
   .thin {
     stroke-width: 0.6;
   }
-  .ribbon {
-    transform-origin: 50% 124px;
-    animation: ribbonOn 600ms 120ms var(--ease-out) both;
-  }
-  @keyframes ribbonOn {
-    from {
-      transform: scaleX(0);
-      opacity: 0;
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
-    .flash,
-    .ribbon {
+    .tab {
       animation: fadeOn 150ms linear both;
     }
     @keyframes fadeOn {
@@ -165,16 +164,5 @@
         opacity: 0;
       }
     }
-  }
-  .ribbon path {
-    fill: var(--mustard);
-    stroke: var(--ink-black);
-    stroke-width: 0.6;
-  }
-  .ribbon text {
-    font: 600 8px var(--font-ui);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    fill: var(--ink-black);
   }
 </style>
