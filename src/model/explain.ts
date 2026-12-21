@@ -310,10 +310,9 @@ function scoreStep(view: PlayerView, aloneMatters: boolean): HintStep | null {
   if (ourNeed > SCORE_MATTERS_POINTS && theirNeed > SCORE_MATTERS_POINTS) return null;
   let clause: string;
   if (ourNeed === 1 && theirNeed === 1) clause = `Whoever scores next ${good('wins the game')}.`;
-  else if (ourNeed === 1)
-    clause = `Any hand you win ${good('wins the game')}${aloneMatters ? ': no need to go alone' : ''}.`;
+  else if (ourNeed === 1) clause = `Any point ${good('wins the game')}${aloneMatters ? ': no need to go alone' : ''}.`;
   else if (theirNeed === 1)
-    clause = `They need 1: ${bad('any hand they win ends it')}.${ourNeed === 2 ? ' A march or euchre wins it for you.' : ''}`;
+    clause = `They need 1: ${bad('any point they score ends it')}.${ourNeed === 2 ? ' A march or euchre wins it for you.' : ''}`;
   else if (ourNeed === 2 && theirNeed === 2) clause = `A euchre or a march ends it, for either side.`;
   else if (ourNeed === 2)
     clause = `A march or a euchre ${good('wins it')}${aloneMatters ? '; alone adds nothing' : ''}.`;
@@ -428,7 +427,7 @@ function explainRoundOne(decision: Decision): Explanation {
     betterInRoundTwo
       ? {
           question: 'Is another suit better?',
-          answer: `${good(symbol(roundTwoSuit))}, with ${holdingCards(roundTwoHolding, roundTwoSuit)}. Call it in round 2.`,
+          answer: `${good(symbol(roundTwoSuit))}, with ${holdingCards(roundTwoHolding, roundTwoSuit)}. Call it in round two.`,
           cards: roundTwoHolding.trumpCards,
         }
       : null,
@@ -1039,7 +1038,7 @@ function leadReason(decision: Decision, facts: PlayFacts, card: Card): string {
         return `It empties your ${symbol(suit)}: then you can ${good(`trump ${symbol(suit)}`)}.`;
       if (myTrump.length && isTopInSuit(facts, myTrump[0]))
         return `Keep the ${shortName(myTrump[0])}: ${good('top trump')}, it wins when trump comes.`;
-      if (myTrump.length && !facts.ourTeamMade) return `Keep your trump to stop the makers' winners.`;
+      if (myTrump.length && !facts.ourTeamMade) return `Keep your trump to stop the callers' winners.`;
       return `Nothing is sure to win, so lead your weakest card.`;
     }
     case 'leadOnlyTrump':
@@ -1294,7 +1293,7 @@ function playCost(view: PlayerView, chosen: Action, best: Action): string | null
     if (isTopInSuit(facts, bestCard) && !isTopInSuit(facts, card))
       return `The ${shortName(bestCard)} is the ${topLabel(bestCard)} left: ${good('lead it first')}.`;
     if (isTrump(card, trump) && !isTrump(bestCard, trump) && !facts.ourTeamMade)
-      return `Leading trump ${bad('helps the makers')}: they hold more of it.`;
+      return `Leading trump ${bad('helps the callers')}: they hold more of it.`;
     return null;
   }
 
