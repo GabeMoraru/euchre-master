@@ -137,7 +137,9 @@
   .coaster {
     position: absolute;
     border-radius: 50%;
-    filter: drop-shadow(0 18px 14px rgb(8 4 2 / 0.55));
+    /* painted once with the coaster; a drop-shadow filter here is a live Core Animation shadow in WebKit, redrawn from
+       the layer's alpha every frame anything on the table moves */
+    box-shadow: 0 18px 14px rgb(8 4 2 / 0.55);
     -webkit-tap-highlight-color: transparent;
   }
   .coaster > svg {

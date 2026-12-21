@@ -57,7 +57,16 @@
   let glint: HTMLElement;
   /** the pose last given to the element (what an interrupted animation was heading to) */
   let shown: Pose | undefined;
-  let running: {animation: Animation; companions: Animation[]; frames: FlightFrame[]; to: Pose} | undefined;
+  let running:
+    | {
+        animation: Animation;
+        companions: Animation[];
+        frames: FlightFrame[];
+        to: Pose;
+        /** your dealt card's restack as it leaves the deck (stacking needs no animation: see fly) */
+        restack?: ReturnType<typeof setTimeout>;
+      }
+    | undefined;
   let lastDealKey: number | undefined;
   let lastStageGeometryKey: string | undefined;
 
@@ -111,6 +120,7 @@
   function stopFlight() {
     running?.animation.cancel();
     running?.companions.forEach((companion) => companion.cancel());
+    clearTimeout(running?.restack);
     running = undefined;
   }
 
@@ -201,7 +211,7 @@
     let easing = EASE.out;
     let delay = 0;
     /** your dealt card's stacking through the deal: under the cards dealt before it in the deck, then over the pile */
-    let zIndexFrames: Keyframe[] | undefined;
+    let restackOnLeavingDeck: {afterMs: number; zIndex: number} | undefined;
     if (dealFrom && dealSlot.reveal) {
       // dealt to you: gather, sail out face down into your squared-up hand on the table, wait for your last card, then
       // pick the hand up: each card turns over and fans out in its turn
@@ -223,13 +233,7 @@
         ...revealFrames(landed, to, revealFrom / duration),
       ];
       easing = 'linear';
-      const leftDeck = sailFrom / duration;
-      zIndexFrames = [
-        {zIndex: dealZIndex(dealSlot)},
-        {zIndex: dealZIndex(dealSlot), offset: leftDeck},
-        {zIndex: YOUR_DEALT_Z_INDEX + order, offset: leftDeck},
-        {zIndex: YOUR_DEALT_Z_INDEX + order},
-      ];
+      restackOnLeavingDeck = {afterMs: sailFrom, zIndex: YOUR_DEALT_Z_INDEX + order};
     } else if (dealFrom) {
       // gather into the dealer's deck (turning the short way), wait for this card's packet, then sail out and land
       const wait = dealSlot.packet * DEAL.packetGap + (dealSlot.stacked ? 0 : dealSlot.inPacket * DEAL.inPacketGap);
@@ -297,11 +301,27 @@
         timing,
       ),
     ];
-    if (zIndexFrames) companions.push(element.animate(zIndexFrames, timing));
     running = {animation, companions, frames, to};
+    // a timer, not an animated z-index: WebKit runs a z-index animation on the main thread, a full rendering update
+    // every frame of the deal (the flights themselves run on the compositor). Timed from the flight's actual start.
+    if (restackOnLeavingDeck) {
+      const {afterMs, zIndex} = restackOnLeavingDeck;
+      animation.ready.then(
+        () => {
+          if (running?.animation !== animation) return;
+          running.restack = setTimeout(
+            () => (element.style.zIndex = String(zIndex)),
+            afterMs - Number(animation.currentTime ?? 0),
+          );
+        },
+        // cancelled before it started: a newer flight owns the card
+        () => {},
+      );
+    }
     animation.onfinish = () => {
       // a flight can finish after the table has gone (back to the home screen): nothing left to restack
       if (running?.animation !== animation || !element) return;
+      clearTimeout(running.restack);
       running = undefined;
       element.style.zIndex = String(to.layer);
     };
@@ -469,6 +489,7 @@
   style:width="{cardWidth}px"
   style:height="{cardWidth * 1.4}px"
   style:margin="{-cardWidth * 0.7}px 0 0 {-cardWidth / 2}px"
+  style:--card-corner="{cardWidth * 0.08}px"
   data-card={cardState.card}
   data-playable={cardState.playable || undefined}
   role={interactive ? 'button' : cardState.faceUp ? 'img' : undefined}
@@ -508,7 +529,9 @@
     inset: 0;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
-    border-radius: 8%/5.7%;
+    /* round corners, one px radius (not 8%/5.7%: a hair elliptical): WebKit clips the glint's layer with a plain
+       corner radius only when the corners are circular, else with a shape mask, an extra GPU pass per card per frame */
+    border-radius: var(--card-corner);
     /* the edge of the stock; the soft shadow is .shadow, lit by the lamp */
     box-shadow: 0 1px 0 rgb(0 0 0 / 0.25);
   }
