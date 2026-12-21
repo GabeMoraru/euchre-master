@@ -165,6 +165,11 @@
     aspect-ratio: 1 / 1.4;
     perspective: 900px;
   }
+  /* a screen change's snapshot in WebKit ignores backface-visibility, and each Jack's back covered its face as the
+     slide began: the backs are hidden for the slide (the Jacks lie face up by then) */
+  :global(html[data-nav]) .side.back {
+    visibility: hidden;
+  }
   .jack {
     position: absolute;
     inset: 0;

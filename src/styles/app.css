@@ -280,6 +280,26 @@ html[data-nav='pop']::view-transition-old(root) {
 html[data-nav='pop']::view-transition-new(root) {
   animation: var(--dur-slow) var(--ease-out) both screenInLeft;
 }
+/* the coaster and the cards have their own snapshots (Coaster, Table): they slide with the table, by the screen's
+   width (a snapshot's own 100% is its own width) */
+html[data-nav='push']::view-transition-new(table-coaster),
+html[data-nav='push']::view-transition-new(table-cards) {
+  animation: var(--dur-slow) var(--ease-out) both tableInRight;
+}
+html[data-nav='pop']::view-transition-old(table-coaster),
+html[data-nav='pop']::view-transition-old(table-cards) {
+  animation: var(--dur-slow) var(--ease-out) both tableOutRight;
+}
+@keyframes tableInRight {
+  from {
+    transform: translateX(100vw);
+  }
+}
+@keyframes tableOutRight {
+  to {
+    transform: translateX(100vw);
+  }
+}
 @keyframes screenOutLeft {
   to {
     transform: translateX(-28%) scale(0.96);

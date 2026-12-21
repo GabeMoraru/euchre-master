@@ -5,7 +5,15 @@
 <script lang="ts">
   import {onDestroy, tick, untrack} from 'svelte';
   import {longName, type Card, type Suit} from '../../model/cards.ts';
-  import {DUR, EASE, REDUCED_FADE_MS, OPENING_PACE, reducedMotion, screenChangeMs} from '../../lib/motion.ts';
+  import {
+    DUR,
+    EASE,
+    OPENING_DEAL_SLIDE_FRACTION,
+    OPENING_PACE,
+    REDUCED_FADE_MS,
+    reducedMotion,
+    screenChangeMs,
+  } from '../../lib/motion.ts';
   import CardBack from './CardBack.svelte';
   import CardFace from './CardFace.svelte';
   import {
@@ -198,6 +206,9 @@
     // at rest the card keeps its pose's own angle (a drag reads it); only the flight takes the short way
     place(target);
     if (!from) return;
+    // sitting back down while the screen slides: already in place, the cards slide in with the table (their own
+    // snapshot, app.css); without a slide (reduced motion, no View Transitions) they come back on their own
+    if (arriving && screenChangeMs()) return;
     const distance = Math.hypot(to.x - from.x, to.y - from.y);
     const turned = Math.abs(to.rotateY - from.rotateY) > 1;
     const changed =
@@ -210,12 +221,11 @@
     let frames: FlightFrame[];
     let duration: number;
     let easing = EASE.out;
-    // the table's first flights (a deal, or sitting back down) wait for the screen to slide in: in step with the slide
-    // they ran mostly unseen, and in WebKit every frame of them redrew the sliding screen's snapshot
+    // a table's opening deal starts as the screen's slide brings the table in (OPENING_DEAL_SLIDE_FRACTION)
     const opening = firstPlacement ? screenChangeMs() : 0;
-    /** slower, for show, after the slide */
+    /** slower, for show, after a screen change */
     const pace = opening ? OPENING_PACE : 1;
-    let delay = opening;
+    let delay = opening * OPENING_DEAL_SLIDE_FRACTION;
     /** the gather into the deck; none on a fresh table, where the card already sits in the deck (from is the deck pose)
      *  and a gather would only hold the table empty after the slide */
     const gather = from === dealFrom ? 0 : DEAL.gather;
@@ -263,7 +273,7 @@
       const lifted = {...lerp(arriving.from, to, 0.55), z: Math.max(arriving.from.z, to.z) + 24};
       frames = [{pose: arriving.from}, {pose: lifted}, {pose: to}];
       duration = ARRIVAL_MS;
-      delay = opening + arriving.delayMs * pace;
+      delay = arriving.delayMs;
     } else if (slideWithTable) {
       // the table moved, not the card: no lift, the coaster's and seat plates' own slide (Coaster, SeatPlates)
       duration = DUR.slow;

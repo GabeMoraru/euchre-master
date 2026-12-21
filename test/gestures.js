@@ -1,6 +1,6 @@
 // Run with Playwright, at real speed. A new hand deals every card out of the dealer's deck (on any screen size; the
 // coaster slides in whole with the table),
-// sitting back down brings the cards back into place, flicking a card up tosses it onto the coaster spinning a whole
+// sitting back down slides the cards in with the table (in place, their own View Transition snapshot), flicking a card up tosses it onto the coaster spinning a whole
 // turn (its shadow with it), a quick short flick plays too while a short slow drag springs back, a sheet flicked down
 // by its handle closes, and a euchre or a march tosses the scoring team's score coaster (a plain make, a resumed game
 // do not).
@@ -59,7 +59,8 @@ const settled = () =>
       'your cards turn over after the deal, left to right: ' + yourCardsTurnOver.join(', ') + ' ms',
     );
 
-    // sitting back down at a game in progress: the cards come back into place (none are just there)
+    // sitting back down at a game in progress: the cards are in place and slide in with the table, in their own
+    // snapshot (app.css), not each flying in after it
     await p.evaluate(showScene, {name: 'lead', learning: 'off'});
     await p.waitForFunction(settled, null, {timeout: 6000});
     await p.evaluate(() => T.leaveTable());
@@ -67,10 +68,17 @@ const settled = () =>
     await p.waitForFunction(settled, null, {timeout: 6000});
     await p.locator('#resume').click();
     await p.waitForTimeout(80);
-    const arriving = await p.evaluate(
-      () => [...document.querySelectorAll('.card')].filter((c) => c.getAnimations().length).length,
+    const sittingDown = await p.evaluate(() => ({
+      cardsFlying: [...document.querySelectorAll('.card')].filter((c) => c.getAnimations().length).length,
+      cardsSlideWithTable: document
+        .getAnimations()
+        .some((a) => a.effect?.pseudoElement === '::view-transition-new(table-cards)'),
+    }));
+    assert.deepEqual(
+      sittingDown,
+      {cardsFlying: 0, cardsSlideWithTable: true},
+      'back at the table, the cards slide in with it, in place',
     );
-    assert(arriving >= 23, 'back at the table, the cards come back into place: ' + arriving + ' moving');
 
     // on a screen of another size the deal plays out too (the table is measured before the cards are first laid out)
     const big = await browser.newPage({viewport: {width: 440, height: 956}, hasTouch: true});

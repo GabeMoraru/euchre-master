@@ -126,6 +126,9 @@ export function viewTransition(direction: 'push' | 'pop', update: () => void): V
 
 /** a table's first flights after a screen change run this much slower than in play: the opening is the show */
 export const OPENING_PACE = 1.25;
+/** a table's opening deal starts this far into the screen's slide: the ease-out has carried the table most of the way
+ *  in by then, and the cards have their own snapshot (app.css) so they are drawn as they fly */
+export const OPENING_DEAL_SLIDE_FRACTION = 0.4;
 /**
  * How long a screen change started now still slides, ms (0 when none runs): what a new screen's own entrance waits
  * for. Read during the change's update, before its slide starts, so the slide's whole duration.
