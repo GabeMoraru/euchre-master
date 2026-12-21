@@ -280,7 +280,7 @@
       const arc = {...lerp(from, to, 0.5), z: 60 + distance * 0.06, scale: Math.max(from.scale, to.scale) * 1.06};
       duration = Math.min(620, 360 + distance * 0.45);
       frames = [{pose: from}, {pose: arc}, {pose: to}];
-    } else if (!turned && to.z > from.z + 1) {
+    } else if (cardState.inTrick && !turned && to.z > from.z + 1) {
       // raised in place (a trick's winner on the coaster): a slower rise that eases off the table, not a snap
       duration = DUR.slow;
       easing = EASE.spring;
