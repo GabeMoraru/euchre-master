@@ -226,7 +226,7 @@ Depth is physical: objects cast soft, dark, downward shadows onto wood, and the 
 - Coaster button: two-rule printed border as insets plus `0 1px 1px rgb(60 35 15 / 0.5), 0 6px 12px -5px rgb(0 0 0 / 0.75)`.
 - Token: `inset 0 -3px 0 rgb(0 0 0 / 0.25), 0 4px 10px -3px rgb(0 0 0 / 0.7)`.
 - Card: `0 1px 0 rgb(0 0 0 / 0.25), 0 6px 14px -4px rgb(12 6 2 / 0.7)`.
-- Trick coaster: `drop-shadow(0 18px 14px rgb(8 4 2 / 0.55))`.
+- Trick coaster: `box-shadow: 0 18px 14px rgb(8 4 2 / 0.55)` (round, so the same as a drop-shadow; a `filter: drop-shadow` on it is a live Core Animation shadow in WebKit, redrawn every frame a card moves).
 - Menu card: wooden holder insets (#6b4527, #3b2414), a brick hairline 3px inside the rim, outer `0 10px 24px -10px rgb(0 0 0 / 0.85)`.
 - Sheet: `0 -14px 40px rgb(0 0 0 / 0.6)`. Bar tab: `drop-shadow(0 12px 18px rgb(0 0 0 / 0.6))`.
 - Neon glow: stacked text-shadows 2/6/14/28px in the tube color.
@@ -237,7 +237,7 @@ Depth is physical: objects cast soft, dark, downward shadows onto wood, and the 
 
 ## Shapes
 
-Die-cut and round. Beer mats are rounded squares (13px); coasters, tokens, score coasters, the trump stamp and Pass/suit buttons are circles. Cards are 8%/5.7% rounded. Menu card 10px inside a wooden holder; sheets 22px top corners; seat plates 4px. The bar tab has a torn zigzag top edge (7px teeth, 14px pitch). Printed borders are double rules (thick ink, board gap, thin ink), never a single hairline.
+Die-cut and round. Beer mats are rounded squares (13px); coasters, tokens, score coasters, the trump stamp and Pass/suit buttons are circles. Cards are rounded 8% of their width, a circular px radius (`--card-corner`; WebKit clips a composited layer with an elliptical radius through a shape mask, an extra GPU pass per card per frame). Menu card 10px inside a wooden holder; sheets 22px top corners; seat plates 4px. The bar tab has a torn zigzag top edge (7px teeth, 14px pitch). Printed borders are double rules (thick ink, board gap, thin ink), never a single hairline.
 
 ## Components
 
