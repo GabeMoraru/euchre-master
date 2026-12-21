@@ -49,9 +49,10 @@
           {#if trump}
             {#key trump}
               <span class="trumpChip" in:popIn|global aria-label="Trump: {SUIT_NAME[trump]}">
-                <svg viewBox="0 0 100 100" class={{red: trump === 'H' || trump === 'D'}}>
+                <svg viewBox="0 0 100 100" class={{red: trump === 'H' || trump === 'D'}} aria-hidden="true">
                   <use href="#suit-{trump}" />
                 </svg>
+                <span class="caption" aria-hidden="true">Trump</span>
               </span>
             {/key}
           {:else}
@@ -131,8 +132,8 @@
     gap: 2px;
   }
   .notches i {
-    width: 4px;
-    height: 4px;
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
     border: 1px solid currentColor;
     transition:
@@ -144,24 +145,32 @@
     transform: scale(1.25);
   }
   .trump {
-    width: 40px;
+    width: 42px;
     display: grid;
     place-items: center;
   }
   .trumpChip {
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
     display: grid;
     place-items: center;
+    align-content: center;
     background: var(--mustard);
     box-shadow:
       0 0 0 2px var(--walnut-0),
       0 0 0 3px var(--mustard);
   }
   .trumpChip svg {
-    width: 20px;
+    width: 19px;
     fill: var(--ink-black);
+  }
+  .caption {
+    font: 700 7px/1 var(--font-ui);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-black);
+    margin-top: 1px;
   }
   .trumpChip svg.red {
     fill: var(--brick-deep);

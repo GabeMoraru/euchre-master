@@ -36,8 +36,9 @@
   let running: {animation: Animation; from: Pose; to: Pose} | undefined;
   let lastDealKey: number | undefined;
 
+  /** tilt into the table plane first, then turn within it: a card turned to face a side seat still lies flat */
   function poseTransform(p: Pose): string {
-    return `translate3d(${p.x}px,${p.y}px,${p.z}px) rotateZ(${p.rotateZ}deg) rotateX(${p.rotateX}deg) rotateY(${p.rotateY}deg) scale(${p.scale})`;
+    return `translate3d(${p.x}px,${p.y}px,${p.z}px) rotateX(${p.rotateX}deg) rotateZ(${p.rotateZ}deg) rotateY(${p.rotateY}deg) scale(${p.scale})`;
   }
   const lerp = (a: Pose, b: Pose, t: number): Pose => {
     const mix = (k: keyof Pose) => a[k] + (b[k] - a[k]) * t;
@@ -65,12 +66,16 @@
     shown = to;
   }
 
-  function fly(to: Pose, dealFrom: Pose | null, dealIndex: number) {
+  function fly(target: Pose, dealFrom: Pose | null, dealIndex: number) {
     // a card's first placement in a fresh hand starts from the deck
     const from = currentPose() ?? dealFrom ?? undefined;
+    // turn the short way round (from the deck, in a deal): the same angle, a whole turn nearer
+    const turnFrom = (dealFrom ?? from ?? target).rotateZ;
+    const to = {...target, rotateZ: turnFrom + ((((target.rotateZ - turnFrom) % 360) + 540) % 360) - 180};
     running?.animation.cancel();
     running = undefined;
-    place(to);
+    // at rest the card keeps its pose's own angle (a drag reads it); only the flight takes the short way
+    place(target);
     if (!from) return;
     const distance = Math.hypot(to.x - from.x, to.y - from.y);
     const turned = Math.abs(to.rotateY - from.rotateY) > 1;

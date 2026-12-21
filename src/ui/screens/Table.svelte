@@ -65,7 +65,7 @@
   const trickOnCoaster = $derived(
     game.tricks.find((t, i) => t.winner !== null && i >= table.collectedTricks) ?? currentTrick(game),
   );
-  const facing = $derived<Seat>(trickOnCoaster ? trickOnCoaster.leader : game.turn);
+  const leader = $derived<Seat | null>(trickOnCoaster?.leader ?? null);
   /** tricks shown in the header: only the ones swept to their winners */
   const tricksTaken = $derived.by((): [number, number] => {
     const won: [number, number] = [0, 0];
@@ -126,7 +126,7 @@
       x={geometry.coasterX}
       y={geometry.coasterY}
       radius={geometry.coasterRadius}
-      {facing}
+      {leader}
       trump={game.trump}
       {resting}
       oncollect={collectTrick}

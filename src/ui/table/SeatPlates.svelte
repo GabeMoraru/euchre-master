@@ -37,7 +37,7 @@
     const g = geometry;
     switch (seat) {
       case 0:
-        // under the bid bar, over the top-left corner of your hand
+        // under the bid bar, just above the top-left corner of your hand
         return `left:10px;top:${g.handY - g.cardWidth * 0.7 - 12}px`;
       case 1:
         return `left:8px;top:${sideTop}px`;
@@ -90,10 +90,17 @@
     /* West's and East's plates ride with the coaster when the coach's board comes or goes */
     transition: top var(--dur-slow) var(--ease-out);
   }
-  /* yours stacks down the left edge, beside your fan instead of over it */
+  /* yours sits just above your fan's top-left corner, dealer chip beside it; the maker's badge (or "sits out") rides
+     above, in the bid strip's empty lower edge, so nothing covers your leftmost card's index */
   .plate.you {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-wrap: nowrap;
+  }
+  .you .maker,
+  .you .sits {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 5px);
+    white-space: nowrap;
   }
   .plate.right {
     flex-direction: row-reverse;
@@ -101,8 +108,8 @@
   .name {
     padding: 3px 9px 2px;
     border-radius: 4px;
-    font: 700 12px var(--font-ui);
-    letter-spacing: 0.16em;
+    font: 700 13px var(--font-ui);
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: #2a170b;
     background: linear-gradient(180deg, #d9a56b, #a8743f);
@@ -130,18 +137,19 @@
   .out {
     opacity: 0.55;
   }
+  /* the dealer button: a little printed coaster, cream board and bottle ink, so it reads on dark wood */
   .dealer {
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     display: grid;
     place-items: center;
-    font: 12px var(--font-slab);
-    color: var(--coaster);
-    background: var(--bottle);
+    font: 13px/1 var(--font-slab);
+    color: var(--bottle);
+    background: var(--coaster);
     box-shadow:
-      inset 0 0 0 2px var(--bottle),
-      inset 0 0 0 3px var(--coaster),
+      inset 0 0 0 2px var(--coaster),
+      inset 0 0 0 3.5px var(--bottle),
       0 2px 4px rgb(0 0 0 / 0.5);
   }
   .maker {
@@ -161,9 +169,14 @@
     fill: currentColor;
   }
   .sits {
-    font: 600 12px var(--font-ui);
-    color: var(--text-dim);
-    font-style: italic;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font: 700 11px var(--font-ui);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--chalk);
+    background: var(--slate-2);
+    box-shadow: inset 0 0 0 1.5px rgb(241 237 226 / 0.35);
   }
   .bubble {
     padding: 4px 10px 3px;
