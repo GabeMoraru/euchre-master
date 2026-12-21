@@ -1,5 +1,5 @@
 <!-- Shared SVG art, defined once and used by every card, coaster and stamp: the four suit pips, the card back's
-     lattice, the chalk and stamp grain. Hand-drawn paths on a 100×100 box. -->
+     lattice. Hand-drawn paths on a 100×100 box. -->
 <svg class="defs" width="0" height="0" aria-hidden="true">
   <defs>
     <symbol id="suit-H" viewBox="0 0 100 100">
@@ -26,11 +26,6 @@
       <path d="M0 5h10M5 0v10" stroke="#c7493a" stroke-width="1.4" />
       <circle cx="5" cy="5" r="1.5" fill="#e9c16a" />
     </pattern>
-    <filter id="inkGrain" x="0" y="0" width="100%" height="100%">
-      <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="4" result="noise" />
-      <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.4 1.15" result="mask" />
-      <feComposite in="SourceGraphic" in2="mask" operator="in" />
-    </filter>
   </defs>
 </svg>
 

@@ -78,12 +78,10 @@
     game.tricks.find((t, i) => t.winner !== null && i >= table.collectedTricks) ?? currentTrick(game),
   );
   const leader = $derived<Seat | null>(trickOnCoaster?.leader ?? null);
-  /** tricks shown in the header: only the ones swept to their winners */
-  const tricksTaken = $derived.by((): [number, number] => {
-    const won: [number, number] = [0, 0];
-    game.tricks.slice(0, table.collectedTricks).forEach((t) => t.winner !== null && won[t.winner % 2]++);
-    return won;
-  });
+  /** this hand's tricks shown in the header, in order: the team that took each one swept to its winner */
+  const trickWinners = $derived(
+    game.tricks.slice(0, table.collectedTricks).flatMap((t) => (t.winner === null ? [] : [(t.winner % 2) as 0 | 1])),
+  );
 
   // only what you need to act on: whose turn it is shows on the seat plates, a trick's winner on the coaster, so the
   // bots' turns and each trick's result say nothing here (a line changing every beat was distracting)
@@ -91,11 +89,8 @@
     if (game.phase === 'thrownIn') return 'Everyone passed. Thrown in.';
     if (resting || !yours) return '';
     if (game.phase === 'discard') return 'Tap a card to bury it';
-    if (game.phase === 'play') {
-      const trick = currentTrick(game);
-      if (!trick?.plays.length) return 'Your lead: tap a card or flick it up';
-      return `${SUIT_SYMBOL[effectiveSuit(trick.plays[0].card, game.trump!)]} led: follow if you can`;
-    }
+    // following needs no line: the cards you can't play are dimmed, and the leader's mark lights on the coaster
+    if (game.phase === 'play' && !currentTrick(game)?.plays.length) return 'Your lead: tap a card or flick it up';
     return '';
   });
 
@@ -121,12 +116,7 @@
 <div class="table wood" bind:clientWidth={width} bind:clientHeight={height} data-phase={game.phase}>
   <div class="safeProbe" {@attach measureSafeArea} aria-hidden="true"></div>
 
-  <Header
-    scores={game.scores}
-    tricks={tricksTaken}
-    pointsToWin={game.rules.pointsToWin}
-    onmenu={() => openSheet('menu')}
-  />
+  <Header scores={game.scores} {trickWinners} pointsToWin={game.rules.pointsToWin} onmenu={() => openSheet('menu')} />
 
   <div class="stage">
     <Coaster
@@ -163,7 +153,10 @@
       nudge={table.nudge}
       {note}
       {compact}
-      onhighlight={(cardsToShow) => (highlight = cardsToShow)}
+      onhighlight={(cardsToShow) => {
+        // the same cards again must not re-pose the table: a fresh array would cancel the deal in flight
+        if (cardsToShow.join() !== highlight.join()) highlight = cardsToShow;
+      }}
       onconfirm={() => table.nudge && act(table.nudge.action, {confirmed: true})}
       ondismiss={dismissNudge}
     />

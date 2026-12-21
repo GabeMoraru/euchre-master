@@ -1,5 +1,6 @@
-<!-- The strip over the table: the menu token, both teams' score coasters (this hand's tricks as tally notches
-     beneath each), and the neon sign that switches the coach between Off, Hints and Optimal. -->
+<!-- The strip over the table: the menu token, both teams' score coasters (this hand's five tricks as one row of tally
+     notches beneath them, each filled in the ink of the team that took it), and the neon sign that switches the
+     coach between Off, Hints and Optimal. -->
 <script lang="ts">
   import {LEARNING_LABEL, nextLearningMode, settings} from '../../app/settings.svelte.ts';
   import {pulse} from '../motion.ts';
@@ -8,12 +9,13 @@
 
   let {
     scores,
-    tricks,
+    trickWinners,
     pointsToWin,
     onmenu,
   }: {
     scores: [number, number];
-    tricks: [number, number];
+    /** the team that took each of this hand's tricks so far, in order */
+    trickWinners: (0 | 1)[];
     pointsToWin: number;
     onmenu: () => void;
   } = $props();
@@ -22,6 +24,9 @@
     {name: 'Us', team: 0},
     {name: 'Them', team: 1},
   ] as const;
+  /** a hand has five tricks */
+  const TRICKS_PER_HAND = [0, 1, 2, 3, 4] as const;
+  const tricksFor = (team: 0 | 1) => trickWinners.filter((winner) => winner === team).length;
 </script>
 
 <header
@@ -37,15 +42,19 @@
 
   <div class="scores">
     {#each teams as { name, team } (team)}
-      <div class={['score', {them: team === 1}]} data-team={team} aria-label="{name}: {scores[team]} of {pointsToWin}">
+      <div
+        class={['score', {them: team === 1}]}
+        data-team={team}
+        aria-label="{name}: {scores[team]} of {pointsToWin}, {tricksFor(team)} tricks this hand"
+      >
         <span class="coaster"><span class="points" {@attach pulse(scores[team])}>{scores[team]}</span></span>
-        <span class="notches" aria-label="{tricks[team]} tricks this hand">
-          {#each [0, 1, 2, 3, 4] as notch (notch)}
-            <i class={{on: notch < tricks[team]}}></i>
-          {/each}
-        </span>
       </div>
     {/each}
+    <span class="notches" aria-hidden="true">
+      {#each TRICKS_PER_HAND as trick (trick)}
+        <i class={{us: trickWinners[trick] === 0, them: trickWinners[trick] === 1}}></i>
+      {/each}
+    </span>
   </div>
 
   <button
@@ -81,17 +90,15 @@
   .header > :global(.token) {
     justify-self: start;
   }
+  /* the two coasters side by side, the hand's trick notches centered beneath them */
   .scores {
-    display: flex;
-    align-items: center;
-    gap: 14px;
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-items: center;
+    column-gap: 14px;
+    row-gap: 4px;
   }
-  /* the coaster, its trick notches beneath */
   .score {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
     color: var(--bottle);
   }
   .coaster {
@@ -114,23 +121,31 @@
     display: inline-block;
   }
   .notches {
+    grid-column: 1 / -1;
     display: flex;
-    gap: 3px;
+    gap: 5px;
   }
-  /* a team-ink ring on the coaster's cream, so an empty notch still reads on the dark wood */
+  /* an empty notch: a faint cream ring that still reads on the dark wood; a taken trick fills in its team's ink */
   .notches i {
-    width: 7px;
-    height: 7px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    border: 1.5px solid currentColor;
-    background: var(--coaster);
+    border: 1.5px solid rgb(239 226 196 / 0.55);
     transition:
       background-color var(--dur-base) var(--ease-out),
+      border-color var(--dur-base) var(--ease-out),
       transform var(--dur-base) var(--ease-spring);
   }
-  .notches i.on {
-    background: currentColor;
-    transform: scale(1.25);
+  .notches i.us,
+  .notches i.them {
+    border-color: var(--coaster);
+    transform: scale(1.2);
+  }
+  .notches i.us {
+    background: var(--bottle);
+  }
+  .notches i.them {
+    background: var(--brick);
   }
   /* a narrow phone: everything tightens so the scores still fit on the center line between token and sign */
   @media (max-width: 360px) {
@@ -139,24 +154,25 @@
       gap: 4px;
     }
     .scores {
-      gap: 10px;
+      column-gap: 10px;
     }
     .coaster {
       width: 40px;
       height: 40px;
     }
   }
-  /* the sign's words shrink with a narrow screen so "Optimal" always fits its board */
+  /* the sign's words shrink with a narrow screen so "Optimal", its longest word, sits clear of both screws */
   .neonSwitch :global(.neon) {
-    font-size: clamp(20px, 6.4vw, 26px) !important;
+    font-size: clamp(18px, 5.5vw, 23px) !important;
   }
   .neonSwitch {
     appearance: none;
     border: 0;
     background: none;
     padding: 0;
-    /* fixed: the sign's words change length, the scores must not shift */
-    width: clamp(78px, 24vw, 92px);
+    /* fixed: the sign's words change length, the scores must not shift. As wide as the header's side column allows
+       (93 px on a 320 px screen), so the words get room between the screws */
+    width: clamp(88px, 27vw, 108px);
     justify-self: end;
     /* the sign hangs on a dark backing board with two brass screws */
     border-radius: 10px;
@@ -167,7 +183,7 @@
     box-shadow:
       inset 0 0 0 1px rgb(255 220 170 / 0.12),
       0 4px 10px -4px rgb(0 0 0 / 0.8);
-    height: 48px;
+    height: 46px;
     display: grid;
     place-items: center;
   }

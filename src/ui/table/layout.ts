@@ -38,7 +38,6 @@ export interface Stage {
 
 /** the table plane's tilt away from you (the coaster uses the same) */
 export const TABLE_TILT_DEG = 34;
-export const CARD_ASPECT = 1.4;
 
 export interface CardState {
   card: Card;
@@ -48,8 +47,8 @@ export interface CardState {
   playable: boolean;
   /** yours, but not a legal play now (dimmed) */
   blocked: boolean;
-  /** where it was dealt from, in deal order (for the deal animation) */
-  dealIndex: number;
+  /** its packet in the deal (for the deal animation) */
+  deal: DealSlot;
 }
 
 const seatAngle = (seat: Seat) => [0, 90, 180, -90][seat];
@@ -290,7 +289,7 @@ export function layoutTable(
   const missing = DECK.filter((c) => !poses.has(c));
   if (missing.length) throw new Error('layoutTable: no place for ' + missing.join(', ') + ' in phase ' + game.phase);
 
-  const dealIndex = dealOrder(game);
+  const deal = dealSlots(game);
   return DECK.map((card) => {
     const placed = poses.get(card)!;
     return {
@@ -299,23 +298,46 @@ export function layoutTable(
       faceUp: placed.faceUp,
       playable: !!placed.playable,
       blocked: !!placed.blocked,
-      dealIndex: dealIndex.get(card) ?? 24,
+      deal: deal.get(card) ?? {packet: DEAL_PACKET_SIZES.length * 4, inPacket: 0, stacked: true},
     };
   });
 }
 
+/** where a card's deal puts it: which packet it flies in (in deal order) and its place within that packet */
+export interface DealSlot {
+  packet: number;
+  inPacket: number;
+  /** flies with its packet as one squared stack (the kitty under its upcard), not one card after another */
+  stacked: boolean;
+}
+/** the packet sizes a real dealer throws, seat by seat from the dealer's left: 3-2-3-2, then 2-3-2-3 */
+const DEAL_PACKET_SIZES = [
+  [3, 2, 3, 2],
+  [2, 3, 2, 3],
+] as const;
 /**
- * The order each card left the deck this hand (game.ts deals one at a time starting left of the dealer, and hands
- * keep their dealt order as cards leave them). Played and discarded cards keep no index: the deal animation only
- * runs at the start of a hand, when every card is still where it was dealt.
+ * How the deal animation throws the cards: packets of three and two round the table from the dealer's left, twice,
+ * then the upcard turned over on the kitty (the shuffle is game.ts's; who gets which card is the same either way).
+ * Played and discarded cards keep no slot: the deal animation only runs at the start of a hand, when every card is
+ * still where it was dealt.
  */
-function dealOrder(game: GameState): Map<Card, number> {
-  const order = new Map<Card, number>();
-  for (let seat = 0; seat < 4; seat++) {
-    const offset = (seat - game.dealer - 1 + 8) % 4;
-    game.hands[seat].forEach((card, k) => order.set(card, k * 4 + offset));
-  }
-  order.set(game.upcard, 20);
-  game.kitty.forEach((card, i) => order.set(card, 21 + i));
-  return order;
+function dealSlots(game: GameState): Map<Card, DealSlot> {
+  const slots = new Map<Card, DealSlot>();
+  const dealtSoFar = [0, 0, 0, 0];
+  DEAL_PACKET_SIZES.forEach((sizes, round) =>
+    sizes.forEach((size, fromLeft) => {
+      const seat = (game.dealer + 1 + fromLeft) % 4;
+      const packet = round * 4 + fromLeft;
+      for (let inPacket = 0; inPacket < size; inPacket++) {
+        const card = game.hands[seat][dealtSoFar[seat]++];
+        if (card) slots.set(card, {packet, inPacket, stacked: false});
+      }
+    }),
+  );
+  const kittyPacket = DEAL_PACKET_SIZES.length * 4;
+  // the upcard and the kitty under it move as one squared stack, the upcard turning over on top
+  [game.upcard, ...game.kitty].forEach((card, inPacket) =>
+    slots.set(card, {packet: kittyPacket, inPacket, stacked: true}),
+  );
+  return slots;
 }

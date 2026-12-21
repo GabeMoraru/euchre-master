@@ -16,21 +16,51 @@
   let fan: HTMLElement;
   let tilt = $state({x: 0, y: 0});
 
-  // the Jacks spread out of a squared pile, then turn over one by one
+  /** the intro's beats, in ms: the squared pile rises in face down, fans out, then each Jack turns over in turn */
+  const INTRO = {startDelay: 200, riseStagger: 50, rise: 360, fan: 520, flipStagger: 130, flip: 460, flipLift: 26};
+  /** one transform shape for every keyframe, so the browser tweens each part (no matrix shortcut through a flip) */
+  const jackTransform = (lift: number, fanDegrees: number, depth: number, turnDegrees: number, scale = 1) =>
+    `translateY(${lift}px) rotateZ(${fanDegrees}deg) translateZ(${depth}px) rotateY(${turnDegrees}deg) scale(${scale})`;
+
+  // the Jacks rise in as a face-down pile, fan out together, then turn over one by one, each lifting off the fan.
+  // The fade is on each side, never on the card: opacity on a 3D card flattens it, and its face would show through
+  // its back, mirrored.
   function spread(node: HTMLElement) {
     if (reducedMotion.matches) return;
     [...node.children].forEach((card, i) => {
       const offset = i - 1.5;
-      const spreadTo = `rotateZ(${offset * 15}deg) translateZ(${offset * 4}px) rotateY(0deg)`;
+      const fanDegrees = offset * 15,
+        depth = offset * 4;
+      const riseStart = i * INTRO.riseStagger;
+      const fanStart = 3 * INTRO.riseStagger + INTRO.rise;
+      const flipStart = fanStart + INTRO.fan + i * INTRO.flipStagger;
+      const duration = flipStart + INTRO.flip;
+      const at = (ms: number) => ms / duration;
       animate(
         card,
         [
-          {transform: 'rotateZ(0deg) translateZ(0px) rotateY(180deg)', opacity: 0},
-          {transform: 'rotateZ(0deg) translateZ(0px) rotateY(180deg)', opacity: 1, offset: 0.3},
-          {transform: spreadTo, opacity: 1},
+          {transform: jackTransform(48, 0, 0, 180, 0.92), offset: 0},
+          {transform: jackTransform(48, 0, 0, 180, 0.92), offset: at(riseStart), easing: EASE.out},
+          {transform: jackTransform(0, 0, 0, 180), offset: at(riseStart + INTRO.rise)},
+          {transform: jackTransform(0, 0, 0, 180), offset: at(fanStart), easing: EASE.out},
+          {transform: jackTransform(0, fanDegrees, depth, 180), offset: at(fanStart + INTRO.fan)},
+          {transform: jackTransform(0, fanDegrees, depth, 180), offset: at(flipStart), easing: 'ease-in'},
+          {
+            transform: jackTransform(-6, fanDegrees, depth + INTRO.flipLift, 90, 1.06),
+            offset: at(flipStart + INTRO.flip / 2),
+            easing: 'ease-out',
+          },
+          {transform: jackTransform(0, fanDegrees, depth, 0), offset: 1},
         ],
-        {duration: 1100, delay: 150 + i * 90, easing: EASE.out, fill: 'backwards'},
+        {duration, delay: INTRO.startDelay, easing: 'linear', fill: 'backwards'},
       );
+      for (const side of card.children)
+        animate(side, [{opacity: 0}, {opacity: 1}], {
+          duration: INTRO.rise * 0.7,
+          delay: INTRO.startDelay + riseStart,
+          easing: 'linear',
+          fill: 'backwards',
+        });
     });
   }
   function drag(event: PointerEvent) {
@@ -48,7 +78,7 @@
 <main class="home wood">
   <div class="sign" in:rise={{y: -16}}>
     <Neon text="Euchre" size={74} />
-    <Neon text="Master" tone="mustard" size={50} />
+    <Neon text="Master" tone="mustard" size={30} lettering="caps" />
   </div>
 
   <div
@@ -103,8 +133,10 @@
     transform: rotate(-4deg);
     margin-top: 4px;
   }
+  /* "Master" hangs centered under "Euchre" in spaced capitals, a second tube of another shape, so the sign reads as
+     one centered block */
   .sign :global(.neon:last-child) {
-    margin: -14px 0 0 90px;
+    margin-top: -6px;
   }
   .fan {
     align-self: center;

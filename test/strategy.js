@@ -3,8 +3,9 @@
    count. Imports the model's .ts files straight into Node (types are stripped natively). */
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {isTrump, shortName, SUIT_SYMBOL} from '../src/model/cards.ts';
-import {toneSegments} from '../src/model/advice.ts';
+import {DECK, isTrump, rankOf, shortName, SUIT_SYMBOL} from '../src/model/cards.ts';
+import {HINT_QUESTION_MAX_LENGTH, HINT_TEXT_MAX_LENGTH, toneSegments} from '../src/model/advice.ts';
+import {explainCost, visibleLength} from '../src/model/explain.ts';
 import {applyAction, DEFAULT_RULES, newGame, nextHand} from '../src/model/game.ts';
 import {makeRandom, shuffled} from '../src/model/random.ts';
 import {advise, botAction, chooseAction, DEFAULT_SAMPLES, heuristicAction} from '../src/model/strategy.ts';
@@ -60,19 +61,66 @@ function assertWellFormedAdvice(view, advice) {
     assert.ok(option.winChance >= 0 && option.winChance <= 1, 'winChance is a probability');
   }
   assert.ok(advice.why.trim().length > 0, 'why is not empty');
-  assert.ok(advice.steps.length >= 2 && advice.steps.length <= 4, `2-4 steps, got ${advice.steps.length}`);
+  assertFitsTheBoard(advice.why, 'why');
+  // forced: no walk-through, just `why`; otherwise one (decided hand) to three steps
+  if (view.legal.length === 1) assert.equal(advice.steps.length, 0, `a forced move has no steps: ${advice.why}`);
+  else assert.ok(advice.steps.length >= 1 && advice.steps.length <= 3, `1-3 steps, got ${advice.steps.length}`);
   for (const step of advice.steps) {
     assert.ok(step.question.trim().endsWith('?'), `a step asks a question: ${step.question}`);
+    assert.ok(
+      step.question.length <= HINT_QUESTION_MAX_LENGTH,
+      `question fits one line (${step.question.length}): ${step.question}`,
+    );
     assert.ok(step.answer.trim().length > 0, 'a step has an answer');
-    assert.ok(!/[<>]/.test(step.question + step.answer + advice.why), 'plain text, no HTML');
-    for (const text of [step.question, step.answer]) toneSegments(text);
+    assertFitsTheBoard(step.answer, 'answer');
+    assert.ok(!/What was led|Can you follow\?/.test(step.question), `no follow-suit reminder: ${step.question}`);
   }
-  toneSegments(advice.why);
-  const lastAnswer = advice.steps.at(-1).answer;
-  assert.ok(
-    mentionsMove(lastAnswer, advice.best),
-    `last step names the move ${JSON.stringify(advice.best)}: ${lastAnswer}`,
-  );
+  if (advice.steps.length) {
+    const lastAnswer = advice.steps.at(-1).answer;
+    assert.ok(
+      mentionsMove(lastAnswer, advice.best),
+      `last step names the move ${JSON.stringify(advice.best)}: ${lastAnswer}`,
+    );
+  }
+  assertNoKnownMistakes(view, advice);
+}
+
+/** plain text with balanced tone marks, short enough for the chalkboard on a 320 pt screen */
+function assertFitsTheBoard(text, what) {
+  assert.ok(!/[<>]/.test(text), `plain text, no HTML: ${text}`);
+  toneSegments(text);
+  assert.ok(visibleLength(text) <= HINT_TEXT_MAX_LENGTH, `${what} fits (${visibleLength(text)}): ${text}`);
+}
+
+/** guards for mistakes the coach used to make */
+function assertNoKnownMistakes(view, advice) {
+  const texts = [advice.why, ...advice.steps.flatMap((step) => [step.question, step.answer])];
+  const all = texts.join(' | ');
+  const best = advice.options[0];
+  assert.ok(!/save your trump|throw your lowest|might not hold|a good shot/i.test(all), `retired wording: ${all}`);
+  // win-chance words match the win chance
+  if (/should make it/.test(advice.why)) assert.ok(best.winChance >= 0.85, `"should make it" at ${best.winChance}`);
+  if (/good odds/.test(advice.why))
+    assert.ok(best.winChance >= 0.65 && best.winChance < 0.85, `"good odds" at ${best.winChance}`);
+  // "who called" once a hand, on the first lead
+  const tricksDone = view.tricks.filter((trick) => trick.winner !== null).length;
+  if (advice.steps.some((step) => step.question === 'Who called trump?'))
+    assert.equal(tricksDone, 0, 'who called trump is asked on the first lead only');
+  // a stopped loner is stopped: no "1 trick stops the 4 points" once the defenders have a trick
+  if (view.alone && /stops the 4 points/.test(all)) {
+    const defendersTricks = view.tricks.filter((t) => t.winner !== null && t.winner % 2 !== view.maker % 2).length;
+    assert.equal(defendersTricks, 0, `the loner is already stopped: ${all}`);
+  }
+  // "weakest" never names an ace while a weaker side card could go instead
+  const card = advice.best.card;
+  const saysPickIsWeakest = /weakest/.test(advice.why.replace(/\([^)]*\)/g, '')); // "(your weakest)" names another card
+  if (card && saysPickIsWeakest && rankOf(card) === 'A' && !isTrump(card, view.trump)) {
+    const others = view.legal.map((action) => action.card).filter((other) => other !== card);
+    assert.ok(
+      others.every((other) => isTrump(other, view.trump) || rankOf(other) === 'A'),
+      `"weakest" names an ace: ${advice.why}`,
+    );
+  }
 }
 
 for (const {name, rules} of RULE_VARIANTS)
@@ -84,6 +132,12 @@ for (const {name, rules} of RULE_VARIANTS)
       phasesSeen.add(view.phase);
       const advice = advise(view, {samples: 12});
       assertWellFormedAdvice(view, advice);
+      if (index % 5 === 0)
+        for (const option of advice.options.slice(1)) {
+          const cost = explainCost(view, option.action, advice);
+          assert.ok(cost.trim().length > 0, 'explainCost says something');
+          assertFitsTheBoard(cost, 'explainCost');
+        }
       assert.ok(
         view.legal.some((action) => sameAction(action, heuristicAction(view))),
         'heuristic action is legal',
@@ -220,7 +274,8 @@ test('must follow suit', () => {
   assert.deepEqual(view.legal, [{type: 'play', card: 'QC'}]);
   const advice = advise(view);
   assert.deepEqual(advice.best, {type: 'play', card: 'QC'});
-  assert.match(advice.steps[0].answer, /must play it/);
+  assert.deepEqual(advice.steps, [], 'a forced move gets no walk-through');
+  assert.match(advice.why, /must play it/);
 });
 
 test('a stuck dealer names a suit', () => {
@@ -244,6 +299,141 @@ test('a stuck dealer names a suit', () => {
     advice.steps.some((step) => /stick the dealer/i.test(step.answer)),
     'explains being stuck',
   );
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The coach's words: mistakes it used to make
+
+/** what a hint says, tone marks dropped */
+const plainText = (text) =>
+  toneSegments(text)
+    .map((segment) => segment.text)
+    .join('');
+
+/** the cards nobody named, dealt in deck order to the other seats (`sizes` cards each) and then the kitty */
+function dealTheRest(named, sizes) {
+  const rest = DECK.filter((card) => !named.includes(card));
+  const hands = sizes.map((size) => rest.splice(0, size));
+  return {hands, kitty: rest};
+}
+
+test('a partner’s off-suit winner that an opponent may trump is not called safe', () => {
+  // West called ♥. Partner won trick 1 with the A♠ and leads the K♠ (top ♠ left), East follows; West plays after you
+  // and ♠ has gone round once, so West may be out of it and trump
+  const state = {
+    ...newGame(DEFAULT_RULES, 1, 0),
+    phase: 'play',
+    turn: 0,
+    upcard: '9S',
+    upcardTaken: false,
+    hands: [
+      ['QH', '10H', 'KD', 'QD'],
+      ['JH', 'AH', 'KH', '9H'],
+      ['AC', 'KC', 'QC'],
+      ['10C', 'JC', 'JD'],
+    ],
+    kitty: ['9S', '10D', '9D', 'AD'],
+    bids: [
+      ...[1, 2, 3, 0].map((seat) => ({seat, round: 1, action: {type: 'pass'}})),
+      {seat: 1, round: 2, action: {type: 'call', suit: 'H', alone: false}},
+    ],
+    trump: 'H',
+    maker: 1,
+    tricks: [
+      {
+        leader: 1,
+        plays: [
+          {seat: 1, card: '10S'},
+          {seat: 2, card: 'AS'},
+          {seat: 3, card: 'QS'},
+          {seat: 0, card: '9C'},
+        ],
+        winner: 2,
+      },
+      {
+        leader: 2,
+        plays: [
+          {seat: 2, card: 'KS'},
+          {seat: 3, card: 'JS'},
+        ],
+        winner: null,
+      },
+    ],
+  };
+  const advice = advise(viewFor(state, 0));
+  const safety = advice.steps.find((step) => /safe\?/.test(step.question));
+  assert.ok(safety, `asks whether the partner's K♠ is safe: ${JSON.stringify(advice.steps)}`);
+  assert.doesNotMatch(plainText(safety.answer), /^(Yes|Likely)/, safety.answer);
+});
+
+test('forced to trump the partner: says so, without contradicting itself', () => {
+  // West called ♠. Your partner won trick 1 and leads the A♥, East follows; you hold only trump (and West, who may
+  // overtrump, plays after you)
+  const state = lastToPlayState([]);
+  state.hands = [
+    ['9S', '10S', 'QS', 'KS'],
+    ['JS', 'JC', 'QH', '10D'],
+    ['AD', 'KC', 'JH'],
+    ['AS', 'QC', '10H'],
+  ];
+  state.kitty = ['JD', 'QD', 'KD'];
+  state.tricks = [
+    {
+      leader: 1,
+      plays: [
+        {seat: 1, card: '9C'},
+        {seat: 2, card: 'AC'},
+        {seat: 3, card: '10C'},
+        {seat: 0, card: '9D'},
+      ],
+      winner: 2,
+    },
+    {
+      leader: 2,
+      plays: [
+        {seat: 2, card: 'AH'},
+        {seat: 3, card: 'KH'},
+      ],
+      winner: null,
+    },
+  ];
+  const advice = advise(viewFor(state, 0));
+  assert.match(advice.why, /must trump your partner/);
+  assert.deepEqual(advice.best, {type: 'play', card: '9S'}, 'the lowest trump');
+});
+
+test('the upcard as right bower is called the top trump', () => {
+  const hand = ['KS', 'QS', 'JH', '9C', 'QD'];
+  const {hands, kitty} = dealTheRest([...hand, 'JS'], [5, 5, 5]);
+  const advice = advise(viewFor(roundOneState(hand, 'JS', hands, kitty), 0));
+  assert.match(advice.steps[0].answer, /East.*right bower \(top trump\)/, advice.steps[0].answer);
+});
+
+test('round two names the strongest suit by the hand, not by search noise', () => {
+  // ♦ turned down; your partner deals (no "next" bonus for you): ♣ (A♣ Q♣) is plainly your best
+  const hand = ['QS', '9H', 'AC', 'QC', '9D'];
+  const {hands, kitty} = dealTheRest([...hand, 'KD'], [5, 5, 5]);
+  const state = {
+    ...newGame(DEFAULT_RULES, 1, 2),
+    phase: 'bid2',
+    turn: 0,
+    hands: [hand, ...hands],
+    upcard: 'KD',
+    kitty,
+    bids: [3, 0, 1, 2, 3].map((seat, index) => ({seat, round: index < 4 ? 1 : 2, action: {type: 'pass'}})),
+  };
+  const advice = advise(viewFor(state, 0));
+  const strongest = advice.steps.find((step) => /Strongest suit\?/.test(step.question));
+  assert.ok(strongest, 'asks for the strongest suit');
+  assert.match(plainText(strongest.answer), /^♣/, strongest.answer);
+});
+
+test('explainCost says what is wrong with a costly move', () => {
+  const view = viewFor(lastToPlayState(['JS', '9D', 'KH', 'QH', '10D']), 0);
+  const advice = advise(view);
+  assert.match(plainText(explainCost(view, {type: 'play', card: 'JS'}, advice)), /trumps your partner's winning A♣/);
+  assert.throws(() => explainCost(view, advice.best, advice), /coach’s own pick/);
+  assert.throws(() => explainCost(view, {type: 'play', card: 'AS'}, advice), /not one of the options/);
 });
 
 // ---------------------------------------------------------------------------------------------------------------

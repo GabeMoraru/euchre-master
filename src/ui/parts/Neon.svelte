@@ -1,5 +1,5 @@
-<!-- A neon tube sign in sign-painter script. Lighting up plays the tube's stutter-and-catch; dark it is a cold glass
-     tube. -->
+<!-- A neon tube sign in sign-painter script (or bent into tall spaced capitals). Lighting up plays the tube's
+     stutter-and-catch; dark it is a cold glass tube. -->
 <script lang="ts">
   import {animate} from '../../lib/motion.ts';
 
@@ -8,7 +8,8 @@
     lit = true,
     tone = 'pink',
     size = 26,
-  }: {text: string; lit?: boolean; tone?: 'pink' | 'mustard'; size?: number} = $props();
+    lettering = 'script',
+  }: {text: string; lit?: boolean; tone?: 'pink' | 'mustard'; size?: number; lettering?: 'script' | 'caps'} = $props();
   let element: HTMLElement;
 
   // each change of words or tone strikes the tube again
@@ -32,7 +33,7 @@
   });
 </script>
 
-<span bind:this={element} class={['neon', tone, {lit}]} style:font-size="{size}px">{text}</span>
+<span bind:this={element} class={['neon', tone, lettering, {lit}]} style:font-size="{size}px">{text}</span>
 
 <style>
   .neon {
@@ -47,6 +48,19 @@
     transition:
       color var(--dur-base) var(--ease-out),
       text-shadow var(--dur-base) var(--ease-out);
+  }
+  /* capitals: tall condensed tubes, widely spaced; the last letter's trailing space is given back on the left, so
+     the word stays centered */
+  .neon.caps {
+    font: 600 1em/1 var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.42em;
+    padding-left: calc(0.15em + 0.42em);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .neon {
+      transition-duration: 150ms;
+    }
   }
   .neon.lit.pink {
     color: #ffe6e2;

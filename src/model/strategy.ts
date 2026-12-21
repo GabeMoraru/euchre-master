@@ -23,6 +23,7 @@ import {
   effectiveSuitOf,
   encodeBid,
   heuristicDecision,
+  heuristicDecisionWithReason,
   INFERENCE_MADE_TRUMP,
   INFERENCE_PASSED_ROUND_ONE,
   INFERENCE_PASSED_ROUND_TWO,
@@ -68,9 +69,14 @@ export function advise(view: PlayerView, options: AdviseOptions = {}): Advice {
   const base = playoutFromView(view);
   const sampledHands = drawSampledHands(view, base, samples, random);
   const decisionCodes = view.legal.map((action) => encodeAction(view, action));
-  const values = decisionCodes.map((code) => evaluateDecision(base, sampledHands, samples, code, view.seat));
+  const pointsStillNeeded = view.scores.map((score) => view.rules.pointsToWin - score) as [number, number];
+  const values = decisionCodes.map((code) =>
+    evaluateDecision(base, sampledHands, samples, code, view.seat, pointsStillNeeded),
+  );
 
-  const ruleOfThumbCode = heuristicDecision(base);
+  // read right after the call: the playouts above overwrite the rule of thumb's reason scratch
+  const ruleOfThumb = heuristicDecisionWithReason(base);
+  const ruleOfThumbCode = ruleOfThumb.decision;
   const bestIndex = pickBestIndex(view.legal, values, decisionCodes.indexOf(ruleOfThumbCode), (index) =>
     base.phase === PHASE_PLAY || base.phase === PHASE_DISCARD ? rankOfCard(base.trump, decisionCodes[index]) : 0,
   );
@@ -78,7 +84,12 @@ export function advise(view: PlayerView, options: AdviseOptions = {}): Advice {
   const best = ranked[bestIndex];
   const others = ranked.filter((_, index) => index !== bestIndex).sort((a, b) => b.expectedPoints - a.expectedPoints);
   const optionsBestFirst = [best, ...others];
-  return {best: best.action, options: optionsBestFirst, ...explainDecision(view, best.action, optionsBestFirst)};
+  const ruleOfThumbAction = decodeDecision(view, ruleOfThumbCode);
+  return {
+    best: best.action,
+    options: optionsBestFirst,
+    ...explainDecision(view, optionsBestFirst, {action: ruleOfThumbAction, reason: ruleOfThumb.reason}),
+  };
 }
 
 /** what a bot plays at full strength: the advised action (your partner always; opponents on Hard) */
@@ -143,6 +154,8 @@ function evaluateDecision(
   samples: number,
   decisionCode: number,
   mySeat: Seat,
+  /** per team, the points that win the game: a hand can't score more than that for it (a loner at 9–9 buys nothing) */
+  pointsStillNeeded: readonly [number, number],
 ): DecisionValue {
   const myTeam = mySeat & 1;
   let totalPointsForMyTeam = 0;
@@ -154,10 +167,11 @@ function evaluateDecision(
     applyDecision(scratchPlayout, decisionCode);
     playToEnd(scratchPlayout);
     if (scratchPlayout.scoringTeam === NONE) continue;
+    const points = Math.min(scratchPlayout.points, pointsStillNeeded[scratchPlayout.scoringTeam]);
     if (scratchPlayout.scoringTeam === myTeam) {
-      totalPointsForMyTeam += scratchPlayout.points;
+      totalPointsForMyTeam += points;
       handsGoingOurWay++;
-    } else totalPointsForMyTeam -= scratchPlayout.points;
+    } else totalPointsForMyTeam -= points;
   }
   return {expectedPoints: totalPointsForMyTeam / samples, winChance: handsGoingOurWay / samples};
 }

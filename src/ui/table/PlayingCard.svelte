@@ -8,7 +8,7 @@
   import {DUR, EASE, REDUCED_FADE_MS, reducedMotion} from '../../lib/motion.ts';
   import CardBack from './CardBack.svelte';
   import CardFace from './CardFace.svelte';
-  import type {CardState, Pose} from './layout.ts';
+  import type {CardState, DealSlot, Pose} from './layout.ts';
 
   let {
     state: cardState,
@@ -71,7 +71,41 @@
     shown = to;
   }
 
-  function fly(target: Pose, dealFrom: Pose | null, dealIndex: number, slideWithTable = false) {
+  /** the deal's beats, in ms: every card gathers to the deck, then packets fly out one after another */
+  // the last packet lands within BEAT_MS.deal (app/table.svelte.ts), before the first bot bids
+  const DEAL = {gather: 260, packetGap: 100, inPacketGap: 30, sail: 400, lift: 46};
+  /** z-index while the deal runs: the deck's pile stacks in deal order, the next card to go on top */
+  const dealZIndex = (slot: DealSlot) => 1000 - slot.packet * 5 - slot.inPacket;
+  /** keyframes per sail: enough samples that the eased, lifted path reads as one smooth curve */
+  const SAIL_SAMPLES = 8;
+  const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
+  const smoothstep = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  /**
+   * A dealt card's flight from the deck to its spot, as keyframes between `startOffset` and 1: it slows as it lands,
+   * rises off the table mid-way, and stays face down until the last part of the flight, where a card dealt to you
+   * turns over as it settles into your hand.
+   */
+  function sailFrames(from: Pose, to: Pose, startOffset: number): Keyframe[] {
+    return Array.from({length: SAIL_SAMPLES + 1}, (_, sample) => {
+      const time = sample / SAIL_SAMPLES;
+      const along = easeOutCubic(time);
+      const arch = 4 * time * (1 - time);
+      const pose = lerp(from, to, along);
+      pose.rotateY = from.rotateY + (to.rotateY - from.rotateY) * smoothstep((time - 0.45) / 0.55);
+      pose.z += DEAL.lift * arch;
+      pose.scale *= 1 + 0.05 * arch;
+      return {transform: poseTransform(pose), offset: startOffset + (1 - startOffset) * time};
+    });
+  }
+
+  /** the same spot and face, whatever whole turns separate the two angles */
+  const samePose = (a: Pose, b: Pose) =>
+    (['x', 'y', 'z', 'rotateX', 'rotateY', 'scale'] as const).every((k) => Math.abs(a[k] - b[k]) < 0.01) &&
+    Math.abs(((((a.rotateZ - b.rotateZ) % 360) + 540) % 360) - 180) < 0.01;
+
+  function fly(target: Pose, dealFrom: Pose | null, dealSlot: DealSlot, slideWithTable = false) {
+    // already flying there (a re-render that changed nothing about this card): let the flight, a deal above all, finish
+    if (!dealFrom && running && running.animation.playState === 'running' && samePose(running.to, target)) return;
     // a card's first placement in a fresh hand starts from the deck
     const from = currentPose() ?? dealFrom ?? undefined;
     // turn the short way round (from the deck, in a deal): the same angle, a whole turn nearer
@@ -94,18 +128,18 @@
     let frames: Keyframe[];
     let duration: number;
     if (dealFrom) {
-      // gather into the dealer's deck, wait for this card's turn, then sail out and land
-      const gather = 280,
-        wait = dealIndex * 48,
-        sail = 380;
-      duration = gather + wait + sail;
-      const arc = {...lerp(dealFrom, to, 0.55), z: 70, scale: Math.max(dealFrom.scale, to.scale) * 1.04};
+      // gather into the dealer's deck (turning the short way), wait for this card's packet, then sail out and land
+      const wait = dealSlot.packet * DEAL.packetGap + (dealSlot.stacked ? 0 : dealSlot.inPacket * DEAL.inPacketGap);
+      duration = DEAL.gather + wait + DEAL.sail;
+      const sailStart = (DEAL.gather + wait) / duration;
+      const deck = {
+        ...dealFrom,
+        rotateZ: from.rotateZ + ((((dealFrom.rotateZ - from.rotateZ) % 360) + 540) % 360) - 180,
+      };
       frames = [
-        {transform: poseTransform(from), offset: 0},
-        {transform: poseTransform(dealFrom), offset: gather / duration},
-        {transform: poseTransform(dealFrom), offset: (gather + wait) / duration},
-        {transform: poseTransform(arc), offset: (gather + wait + sail * 0.55) / duration},
-        {transform: poseTransform(to), offset: 1},
+        {transform: poseTransform(from), offset: 0, easing: 'cubic-bezier(0.45, 0, 0.25, 1)'},
+        {transform: poseTransform(deck), offset: DEAL.gather / duration},
+        ...sailFrames(deck, to, sailStart),
       ];
     } else if (slideWithTable) {
       // the table moved, not the card: no lift, the coaster's and seat plates' own slide (Coaster, SeatPlates)
@@ -120,7 +154,7 @@
       duration = turned ? 420 : 260;
       frames = [{transform: poseTransform(from)}, {transform: poseTransform(to)}];
     }
-    element.style.zIndex = String(900 + to.layer);
+    element.style.zIndex = String(dealFrom ? dealZIndex(dealSlot) : 900 + to.layer);
     const animation = element.animate(frames, {duration, easing: dealFrom ? 'linear' : EASE.out});
     running = {animation, from, to};
     animation.onfinish = () => {
@@ -137,7 +171,7 @@
     lastStageGeometryKey = stageGeometryKey;
     untrack(() => {
       if (dealNow) lastDealKey = dealNow.key;
-      fly(to, dealNow?.from ?? null, cardState.dealIndex, stageMoved);
+      fly(to, dealNow?.from ?? null, cardState.deal, stageMoved);
     });
   });
 
@@ -176,7 +210,7 @@
     // fly from where the finger let go: to the coaster when flicked, else back into the hand
     shown = released;
     if (flicked) onplay(cardState.card);
-    else fly(home, null, 0);
+    else fly(home, null, cardState.deal);
   }
 
   function activate() {
@@ -265,10 +299,17 @@
   .playable:active .front {
     filter: brightness(1.04);
   }
-  .recommended .front {
-    outline: 2.5px solid var(--neon-mustard);
-    outline-offset: 2px;
-    animation: neonHum 1.6s var(--ease-out) infinite alternate;
+  /* the coach's pick: a neon ring round the card whose glow breathes; only the ring layer's opacity animates (an
+     animated box-shadow repainted the card every frame) */
+  .recommended .front::before {
+    content: '';
+    position: absolute;
+    inset: -4.5px;
+    border-radius: 11%/7.8%;
+    border: 2.5px solid var(--neon-mustard);
+    box-shadow: 0 0 20px 2px rgb(255 196 74 / 0.55);
+    pointer-events: none;
+    animation: neonHum 1.6s ease-in-out infinite alternate;
   }
   .highlighted .front {
     outline: 2px dashed var(--chalk);
@@ -276,20 +317,12 @@
   }
   @keyframes neonHum {
     from {
-      box-shadow:
-        0 0 0 rgb(255 196 74 / 0),
-        0 6px 14px -4px rgb(12 6 2 / 0.7);
-    }
-    to {
-      box-shadow:
-        0 0 22px 2px rgb(255 196 74 / 0.55),
-        0 6px 14px -4px rgb(12 6 2 / 0.7);
+      opacity: 0.55;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .recommended .front {
+    .recommended .front::before {
       animation: none;
-      box-shadow: 0 0 18px 2px rgb(255 196 74 / 0.5);
     }
   }
 </style>

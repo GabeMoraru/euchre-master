@@ -137,15 +137,39 @@
   .suit.red svg {
     fill: var(--brick);
   }
+  /* the coach's pick: a neon ring a little outside the button that breathes. The ring is its own layer and only its
+     scale and opacity change, eased both ways, so it swells and settles smoothly on the GPU (an animated outline
+     offset repainted every frame and stepped by whole pixels) */
   .glow {
-    outline: 2.5px solid var(--neon-mustard);
-    outline-offset: 3px;
-    animation: glowHum 1.4s var(--ease-out) infinite alternate;
+    position: relative;
   }
+  .glow::after {
+    content: '';
+    position: absolute;
+    /* the ring is an outline off a box the button's own size: an outline never widens what the button holds */
+    inset: 0;
+    border-radius: inherit;
+    outline: 2.5px solid var(--neon-mustard);
+    outline-offset: 4px;
+    box-shadow: 0 0 10px 3px rgb(255 196 74 / 0.45);
+    pointer-events: none;
+    will-change: transform, opacity;
+    animation: glowHum 1.6s ease-in-out infinite alternate;
+  }
+  /* Alone is a bare label: its ring hugs a rounded box round it */
+  .alone.glow::after {
+    border-radius: 10px;
+    outline-offset: 4px;
+  }
+  /* the ring never scales past the button's own box (that would count as overflowing it): it breathes in from there */
   @keyframes glowHum {
+    from {
+      transform: scale(0.96);
+      opacity: 0.7;
+    }
     to {
-      outline-color: #fff1c4;
-      outline-offset: 5px;
+      transform: scale(1);
+      opacity: 1;
     }
   }
   .alone {
@@ -226,7 +250,7 @@
     text-shadow: 0 1px 6px rgb(12 6 2 / 0.9);
   }
   @media (prefers-reduced-motion: reduce) {
-    .glow {
+    .glow::after {
       animation: none;
     }
   }

@@ -1,10 +1,42 @@
 /* Tokens and base styles. Look: a late-night Midwest tavern table (walnut, printed beer coasters, chalk, neon).
    Motion curves and durations live here only (lib/motion.ts reads them). Component styles sit in their components. */
-@import '@fontsource/yellowtail/latin-400.css';
-@import '@fontsource/alfa-slab-one/latin-400.css';
-@import '@fontsource/barlow-condensed/latin-500.css';
-@import '@fontsource/barlow-condensed/latin-600.css';
-@import '@fontsource/barlow-condensed/latin-700.css';
+/* The fonts' latin subsets, woff2 only: every Safari this app supports reads it, so the @fontsource CSS's woff
+   fallbacks would only add files to the deploy. */
+@font-face {
+  font-family: 'Yellowtail';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/yellowtail/files/yellowtail-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Alfa Slab One';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/alfa-slab-one/files/alfa-slab-one-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2') format('woff2');
+}
 
 :root {
   /* wood */

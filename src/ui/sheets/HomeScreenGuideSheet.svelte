@@ -740,6 +740,8 @@
     text-align: right;
     font: 700 17px/1.15 var(--font-ui);
     color: var(--coaster);
+    /* two even lines on a narrow screen, never one word left alone */
+    text-wrap: balance;
   }
   .done {
     width: 100%;

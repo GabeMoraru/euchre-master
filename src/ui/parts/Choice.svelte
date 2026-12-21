@@ -1,7 +1,5 @@
-<!-- A segmented choice (coach mode, house rules): a mustard token slides to the pick. -->
+<!-- A segmented choice (opponents, house rules): a mustard token slides to the pick. -->
 <script lang="ts" generics="T extends string | number | boolean">
-  import {glide} from '../../lib/motion.ts';
-
   let {
     id,
     options,
@@ -9,7 +7,6 @@
     onpick,
   }: {id: string; options: {value: T; label: string}[]; value: T; onpick: (value: T) => void} = $props();
 
-  let token: HTMLElement | undefined;
   const pickedIndex = $derived(
     Math.max(
       0,
@@ -17,28 +14,21 @@
     ),
   );
 
-  /** puts the token over option `index` (the token is the group's first child, the options follow) */
-  function cover(tokenElement: HTMLElement, index: number) {
-    const target = tokenElement.parentElement!.children[index + 1] as HTMLElement;
-    tokenElement.style.left = target.offsetLeft + 'px';
-    tokenElement.style.width = target.offsetWidth + 'px';
-  }
-  // the token slides from the old pick to the new one (FLIP)
-  function pick(next: T) {
-    if (next === value || !token) return;
-    const tokenElement = token;
-    glide([tokenElement], () => {
-      onpick(next);
-      cover(
-        tokenElement,
-        options.findIndex((o) => o.value === next),
-      );
-    });
-  }
-  /** attachment: the token sits on the pick, and moves with it when the value changes from elsewhere */
-  function placeToken(node: HTMLElement) {
-    token = node;
-    cover(node, pickedIndex);
+  /**
+   * Attachment: the token sits on the pick and, when the pick changes (a tap here or elsewhere), slides and stretches
+   * to it with a CSS transition on translate and width (both together: a slide that kept the old width snapped).
+   * It is measured again whenever the options change size (the web font arriving after the first layout).
+   */
+  function placeToken(token: HTMLElement) {
+    const target = token.parentElement!.children[pickedIndex + 1] as HTMLElement;
+    const cover = () => {
+      token.style.translate = `${target.offsetLeft}px 0`;
+      token.style.width = `${target.offsetWidth}px`;
+    };
+    cover();
+    const resized = new ResizeObserver(cover);
+    resized.observe(target);
+    return () => resized.disconnect();
   }
 </script>
 
@@ -49,7 +39,7 @@
       role="radio"
       aria-checked={option.value === value}
       data-value={String(option.value)}
-      onclick={() => pick(option.value)}
+      onclick={() => option.value !== value && onpick(option.value)}
     >
       {option.label}
     </button>
@@ -67,8 +57,12 @@
   }
   .pickToken {
     position: absolute;
+    left: 0;
     top: 4px;
     bottom: 4px;
+    transition:
+      translate var(--dur-base) var(--ease-out),
+      width var(--dur-base) var(--ease-out);
     border-radius: 999px;
     background: var(--mustard);
     box-shadow:
@@ -80,7 +74,7 @@
     appearance: none;
     border: 0;
     background: none;
-    min-height: 40px;
+    min-height: 44px;
     min-width: 58px;
     padding: 0 14px;
     border-radius: 999px;

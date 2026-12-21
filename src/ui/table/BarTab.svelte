@@ -7,6 +7,7 @@
   import Neon from '../parts/Neon.svelte';
   import SuitText from '../parts/SuitText.svelte';
   import {HEADER_PX} from './stage.ts';
+  import {rise} from '../motion.ts';
 
   let {
     game,
@@ -56,9 +57,9 @@
             offset: 0.55,
           },
           {
-            // and they come down to rest, scattered on the table
+            // and they come down onto the table and fade, leaving no clutter round the receipt
             transform: `translate(${Math.cos(angle) * distance * 1.15}px, ${Math.sin(angle) * distance * 0.6 + 150}px) rotate(${540 + i * 40}deg) scale(.85)`,
-            opacity: 1,
+            opacity: 0,
           },
         ],
         {duration: 1800, delay: 200 + i * 18, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'both'},
@@ -69,8 +70,8 @@
 
 {#if over}
   <!-- the end of the game gets its own moment over the table: the sign lights, the final score, the caps fly -->
-  <div class="scrim" aria-hidden="true"></div>
-  <div class="finale" id="finale" style:--header="{HEADER_PX}px">
+  <div class="scrim" aria-hidden="true" out:rise|global={{y: 0, duration: 220}}></div>
+  <div class="finale" id="finale" style:--header="{HEADER_PX}px" out:rise|global={{y: -12, duration: 220}}>
     <Neon text={weWon ? 'You win!' : 'They win'} tone={weWon ? 'mustard' : 'pink'} size={58} />
     <p class="final" aria-label="Final score: us {game.scores[0]}, them {game.scores[1]}">
       <span class="side us"><b>{game.scores[0]}</b>Us</span>
@@ -85,14 +86,15 @@
   </div>
 {/if}
 
-<div class="tabWrap">
+<!-- settled: the receipt sinks away as the next hand is dealt -->
+<div class="tabWrap" out:rise|global={{y: 60, duration: 240}}>
   <article class="tab" {@attach slideUp} id="barTab" data-outcome={result.outcome}>
     <h2 class={['headline', {ours}]}>{words.headline}</h2>
     <p class="detail"><SuitText text={words.detail} /></p>
     <dl class="lines">
       <div>
         <dt>Hand {game.handNumber}</dt>
-        <dd class="points">+{result.points} {ours ? 'us' : 'them'}</dd>
+        <dd class={['points', {ours}]}>+{result.points} {ours ? 'us' : 'them'}</dd>
       </div>
       {#if decisions.made}
         <div>
@@ -100,10 +102,13 @@
           <dd>{decisions.matched} of {decisions.made}</dd>
         </div>
       {/if}
-      <div class="total">
-        <dt>Score</dt>
-        <dd>{game.scores[0]} – {game.scores[1]}</dd>
-      </div>
+      <!-- at the game's end the finale above shows the final score -->
+      {#if !over}
+        <div class="total">
+          <dt>Score</dt>
+          <dd>{game.scores[0]} – {game.scores[1]}</dd>
+        </div>
+      {/if}
     </dl>
     <div class="buttons">
       {#if over}
@@ -179,9 +184,13 @@
   .total dd {
     font: 20px var(--font-slab);
   }
+  /* in the team's ink, like the headline above it: bottle for us, brick for them */
   .points {
     font: 22px var(--font-slab);
     color: var(--brick);
+  }
+  .points.ours {
+    color: var(--bottle);
   }
   .buttons {
     display: flex;
