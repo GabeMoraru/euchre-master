@@ -1,6 +1,6 @@
 <!-- Your bid, on printed coasters over your hand. Round one: pass, or order the upcard up (pick it up when you deal).
      Round two: pass, or name one of the other three suits. "Alone" sends your partner to sit out. In Optimal mode the
-     coach's pick glows. Also says what the table is waiting for when it isn't a bid. -->
+     coach's pick glows. When it isn't your bid, one line on what to do on your turn. -->
 <script lang="ts">
   import {SUIT_NAME, SUITS, suitOf, type Suit} from '../../model/cards.ts';
   import {legalActions, type Action, type GameState} from '../../model/game.ts';

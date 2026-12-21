@@ -1,7 +1,7 @@
 <!-- The card table: header, the coaster, all 24 cards in 3D, the seat plates, the coach's chalkboard, your bid bar,
      and the bar tab between hands. Reads `table` and `coach` (app/table.svelte.ts) and calls its actions. -->
 <script lang="ts">
-  import {effectiveSuit, SEAT_NAME, SUIT_NAME, type Card, type Seat} from '../../model/cards.ts';
+  import {effectiveSuit, SUIT_NAME, type Card, type Seat} from '../../model/cards.ts';
   import {currentTrick, type Action} from '../../model/game.ts';
   import {
     act,
@@ -73,22 +73,18 @@
     return won;
   });
 
-  const nameOf = (seat: Seat) => (seat === 0 ? 'You' : seat === 2 ? 'Your partner' : SEAT_NAME[seat]);
+  // only what you need to act on: whose turn it is shows on the seat plates, a trick's winner on the coaster, so the
+  // bots' turns and each trick's result say nothing here (a line changing every beat was distracting)
   const status = $derived.by((): string => {
     if (game.phase === 'thrownIn') return 'Everyone passed. Thrown in.';
-    if (resting) {
-      const winner = game.tricks[table.collectedTricks].winner!;
-      return winner === 0 ? 'You take the trick' : `${nameOf(winner)} takes it`;
-    }
-    if (yours && game.phase === 'discard') return 'Tap a card to bury it';
-    if (yours && game.phase === 'play') {
+    if (resting || !yours) return '';
+    if (game.phase === 'discard') return 'Tap a card to bury it';
+    if (game.phase === 'play') {
       const trick = currentTrick(game);
       if (!trick?.plays.length) return 'Your lead: tap a card or flick it up';
       return `${SUIT_NAME[effectiveSuit(trick.plays[0].card, game.trump!)]} led: follow if you can`;
     }
-    if (!decisionPhase) return '';
-    const verb = game.phase === 'play' ? 'to play' : game.phase === 'discard' ? 'picks up and buries' : 'to bid';
-    return `${nameOf(game.turn)} ${verb}…`;
+    return '';
   });
 
   // ---- notes and moves
