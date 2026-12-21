@@ -3,7 +3,7 @@ import {mount} from 'svelte';
 import App from './App.svelte';
 import {registerServiceWorker, watchForNewBuild} from './app/update.ts';
 import {table} from './app/table.svelte.ts';
-import {ui} from './app/ui.svelte.ts';
+import {offerHomeScreenGuideOnFirstVisit, ui} from './app/ui.svelte.ts';
 import {installPressFeedback} from './ui/motion.ts';
 
 // the screen's real height (see --screen in app.css)
@@ -19,6 +19,9 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).has('fresh')) {
 
 installPressFeedback();
 mount(App, {target: document.body});
+// a first visit in Safari: once the front door has lit up, show how to add the app to the Home Screen
+const HOME_SCREEN_GUIDE_DELAY_MS = 1200;
+setTimeout(offerHomeScreenGuideOnFirstVisit, HOME_SCREEN_GUIDE_DELAY_MS);
 
 // production bundles (the test build too): a deploy while the app is open reloads into it, but only between games
 // or hands, with no sheet open (the saved game resumes)
