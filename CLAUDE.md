@@ -65,7 +65,8 @@ reach modules through `window.T` (dev and test builds expose every module's expo
   each; the rest on one). A new test file goes in a group (one in none fails CI); keep the jobs' times even.
 - `deploy.yml` publishes CI's build when `main`'s tree is the one CI built, else builds `main`; it also keeps
   `node_modules` and Chromium caches warm on `main` (PR runs can only read `main`'s caches).
-- GitHub Pages under `/euchre-master/`: every URL relative (`base: './'`). `public/sw.js` (production only): offline
+- GitHub Pages at `https://euchremaster.com/` (custom domain; DNS at Porkbun): every URL relative (`base: './'`), so
+  the app also runs under a sub-path (`test/update.js` serves it under `/euchre-master/`). `public/sw.js` (production only): offline
   launch; pages network-first (revalidated past the HTTP cache), `assets/` cache-first, same scope only.
   `app/update.ts` reloads into a new deploy at launch and on return to the app, only between hands or games, with no
   sheet open (the saved game resumes).
