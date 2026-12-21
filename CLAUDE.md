@@ -6,7 +6,7 @@ the owner's app forma.
 **Audience: iPhone users only**, running the app from its Safari "Add to Home Screen" icon (standalone). Design, test
 and fix for that first (320×568, 390×844, 440×956; `mobile.js`): fit and read well on a small touch screen, keep taps
 and animation fast on a phone CPU/GPU and battery. Desktop works but is out of scope. Look: retro Midwest tavern
-(walnut, printed beer coasters, chalk, neon), pinned by the owner: `PRODUCT.md`, `DESIGN.md`.
+(walnut, printed beer coasters, a menu card, neon), pinned by the owner: `PRODUCT.md`, `DESIGN.md`.
 
 Commands and layout: README. Gate: `npm run check` and `npm test` (CI runs both). Keep UI text short. Name things
 verbosely (`wait_until_obs_is_saved`, not `wait`); fail fast with explicit errors. Changing a path, name or rule

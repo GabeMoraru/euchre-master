@@ -1,6 +1,6 @@
 ---
 name: Euchre Master
-description: A late-night Midwest tavern card table on an iPhone: walnut, printed beer coasters, chalk and neon.
+description: A late-night Midwest tavern card table on an iPhone: walnut, printed beer coasters, a menu card and neon.
 colors:
   walnut-0: "#1c120b"
   walnut-1: "#2b1a0f"
@@ -65,8 +65,8 @@ typography:
     letterSpacing: "0.16em"
 rounded:
   plate: "4px"
-  chalk-button: "8px"
-  chalkboard: "10px"
+  ink-button: "8px"
+  menu-card: "10px"
   coaster-button: "13px"
   sheet: "22px"
   round: "50%"
@@ -100,23 +100,23 @@ components:
     textColor: "{colors.walnut-0}"
     rounded: "{rounded.round}"
     size: "44px"
-  chalkboard:
-    backgroundColor: "{colors.slate}"
-    textColor: "{colors.chalk}"
-    rounded: "{rounded.chalkboard}"
+  menu-card:
+    backgroundColor: "{colors.card-stock}"
+    textColor: "{colors.ink-black}"
+    rounded: "{rounded.menu-card}"
     padding: "12px 16px"
-  chalk-button:
-    backgroundColor: "{colors.slate}"
-    textColor: "{colors.chalk}"
-    rounded: "{rounded.chalk-button}"
+  ink-button:
+    backgroundColor: "{colors.card-stock}"
+    textColor: "{colors.ink-black}"
+    rounded: "{rounded.ink-button}"
     padding: "0 14px"
-    height: "40px"
-  chalk-button-strong:
-    backgroundColor: "{colors.chalk}"
-    textColor: "{colors.slate}"
-    rounded: "{rounded.chalk-button}"
+    height: "44px"
+  ink-button-strong:
+    backgroundColor: "{colors.ink-black}"
+    textColor: "{colors.card-stock}"
+    rounded: "{rounded.ink-button}"
     padding: "0 14px"
-    height: "40px"
+    height: "44px"
   score-coaster:
     backgroundColor: "{colors.coaster}"
     textColor: "{colors.bottle}"
@@ -142,7 +142,7 @@ components:
 
 **Creative North Star: "The Tavern Table at Closing Time"**
 
-You sit at a lacquered walnut table under a hanging lamp. Everything you touch is a bar object: cards are printed card stock, buttons are matte die-cut beer mats, the menu is a round wooden token, tricks land on a giant printed coaster, the coach writes on the chalk specials board, and the learning mode is a neon sign that hums on. The world is warm, dark and lamp-lit; the only cold light in the room is neon.
+You sit at a lacquered walnut table under a hanging lamp. Everything you touch is a bar object: cards are printed card stock, buttons are matte die-cut beer mats, the menu is a round wooden token, tricks land on a giant printed coaster, the coach writes on a printed menu card in a wooden holder, and the learning mode is a neon sign that hums on. The world is warm, dark and lamp-lit; the only cold light in the room is neon.
 
 The table is the interface. Play happens where the cards are, in CSS 3D with the table tilted away from you; decisions sit on a coaster bar above your hand, not in dialogs. Rejected: flat green felt, sprite cards in a grid, glossy pill buttons, a modal for every choice.
 
@@ -156,7 +156,7 @@ The table is the interface. Play happens where the cards are, in CSS 3D with the
 
 ## Colors
 
-Lamp-lit walnut underneath, a two-ink printed coaster on top, chalk and neon for the coach.
+Lamp-lit walnut underneath, a two-ink printed coaster on top, a printed menu card and neon for the coach.
 
 ### Primary
 
@@ -170,9 +170,10 @@ Lamp-lit walnut underneath, a two-ink printed coaster on top, chalk and neon for
 
 ### Tertiary
 
-- **Neon Mustard** (#ffc44a): the "Optimal" tube and everything Optimal points at (recommended-card outline and hum, the best odds bar, focus ring).
+- **Neon Mustard** (#ffc44a): the "Optimal" tube and everything Optimal points at (recommended-card outline and hum, focus ring).
 - **Neon Pink** (#ff5a5f): the "Hint" tube only.
-- **Chalk Slate** (#23292a, raised #2e3536) with **Chalk** (#f1ede2) and **Chalk Dim** (#b9b6ac): the coach's board and its writing. **Chalk Red** (#ff9585) is the red suits' pips in any text (`SuitText`: never the emoji ♥♦); black suits are white chalk (ink black on paper). The coach's words carry no other color: what helps or hurts you is bold, so red only ever means a suit.
+- **Chalk Slate** (#23292a, raised #2e3536) with **Chalk** (#f1ede2) and **Chalk Dim** (#b9b6ac): bid bubbles and "sits out" tags. **Chalk Red** (#ff9585) is the red suits' pips in text on dark grounds (`SuitText`: never the emoji ♥♦), where black suits are white chalk.
+- The coach's **menu card** is card stock printed in the cards' own inks: **Ink Black** text and black-suit pips, **Brick** red-suit pips and the pick's headline, **Ink Dim** (#6e5c47) for secondary lines, walnut (#5a3a22) for a hint's answer. Its words carry no other color: what helps or hurts you is bold, so red only ever means a suit (or a costly move's warning).
 
 ### Neutral
 
@@ -196,7 +197,7 @@ Lamp-lit walnut underneath, a two-ink printed coaster on top, chalk and neon for
 
 - **Sign** (400, 40px, 1): bar-tab verdict; neon signs scale up from it on Home.
 - **Sheet Title** (400, 34px, 1.1): bottom-sheet headings.
-- **Coach Title** (400, 26px, 1; 22px compact): the chalk board's headline.
+- **Coach Title** (400, 26px, 1; 22px compact): the menu card's headline.
 - **Numeral** (400, 21px score, 64px final score, 19px card index): every number that matters.
 - **Button** (400, 19px, 0.02em): coaster button labels; 21px on Home's doors.
 - **Body** (500, 17px, 1.35): coach lines, status, receipt detail; 15px in compact coach.
@@ -212,7 +213,7 @@ One screen, no scrolling on the table. Geometry is computed in `src/ui/table/sta
 - Card width `clamp(50, min(20vw, 9.4vh), 88)`, height ×1.4. Hand fan centered 20px above the bottom inset, spread ≤8.5° per card.
 - Bid bar 60px, 16px above the hand.
 - Trick coaster centered at 50% width, radius `clamp(84, 37vw, 170)`, tilted 34° into the table (`TABLE_TILT_DEG`), stage `perspective: 1000px`, origin 50% 40%.
-- With the coach shown the coaster rises to make 108px (screens under 700px tall) or 150px of room for the chalkboard; with it off the coaster centers between partner and bid bar.
+- With the coach shown the coaster rises to make 108px (screens under 700px tall) or 150px of room for the coach card; with it off the coaster centers between partner and bid bar.
 
 Edges inset 10 to 12px on the table, 20 to 24px on Home and sheets. Short screens (`max-height: 640px`) tighten Home; narrow screens (`max-width: 360px`) shrink round coasters to 48px. Targets stay at least 44px.
 
@@ -226,7 +227,7 @@ Depth is physical: objects cast soft, dark, downward shadows onto wood, and the 
 - Token: `inset 0 -3px 0 rgb(0 0 0 / 0.25), 0 4px 10px -3px rgb(0 0 0 / 0.7)`.
 - Card: `0 1px 0 rgb(0 0 0 / 0.25), 0 6px 14px -4px rgb(12 6 2 / 0.7)`.
 - Trick coaster: `drop-shadow(0 18px 14px rgb(8 4 2 / 0.55))`.
-- Chalkboard: wooden frame insets (#6b4527, #3b2414), inner `0 2px 14px rgb(0 0 0 / 0.5)`, outer `0 10px 24px -10px rgb(0 0 0 / 0.85)`.
+- Menu card: wooden holder insets (#6b4527, #3b2414), a brick hairline 3px inside the rim, outer `0 10px 24px -10px rgb(0 0 0 / 0.85)`.
 - Sheet: `0 -14px 40px rgb(0 0 0 / 0.6)`. Bar tab: `drop-shadow(0 12px 18px rgb(0 0 0 / 0.6))`.
 - Neon glow: stacked text-shadows 2/6/14/28px in the tube color.
 
@@ -234,7 +235,7 @@ Depth is physical: objects cast soft, dark, downward shadows onto wood, and the 
 
 ## Shapes
 
-Die-cut and round. Beer mats are rounded squares (13px); coasters, tokens, score coasters, the trump stamp and Pass/suit buttons are circles. Cards are 8%/5.7% rounded. Chalkboard 10px inside a wooden frame; sheets 22px top corners; seat plates 4px. The bar tab has a torn zigzag top edge (7px teeth, 14px pitch). Printed borders are double rules (thick ink, board gap, thin ink), never a single hairline.
+Die-cut and round. Beer mats are rounded squares (13px); coasters, tokens, score coasters, the trump stamp and Pass/suit buttons are circles. Cards are 8%/5.7% rounded. Menu card 10px inside a wooden holder; sheets 22px top corners; seat plates 4px. The bar tab has a torn zigzag top edge (7px teeth, 14px pitch). Printed borders are double rules (thick ink, board gap, thin ink), never a single hairline.
 
 ## Components
 
@@ -250,7 +251,7 @@ Die-cut and round. Beer mats are rounded squares (13px); coasters, tokens, score
 
 **Playing card.** 3D card with front and back faces (`backface-visibility: hidden`), placed by a pose (`x, y, z, rotateX/Y/Z, scale`) and flown between poses with WAAPI: deals throw 3-2 packets in eased, lifted arcs out of the dealer's deck (your cards turn over as they land), plays take `min(620, 360 + distance × 0.45)` ms. Unplayable cards wear a walnut veil; the Optimal pick has a neon-mustard outline that hums; a hint highlight is a dashed chalk outline. Trump cards get a mustard tab printed on in the bottom-left corner, the one a fan leaves showing; on the bowers it grows and reads RB or LB in the index slab.
 
-**Chalkboard coach.** Slate panel in a wooden frame. Script headline, condensed chalk lines written in by `chalkIn` (left-to-right wipe), dashed chalk buttons (strong variant solid chalk), and an odds list in the coach's order (best average points first): each option's bar of its chance to win the hand grows with the percent at its end, colored by how far it trails the pick in points (green close, mustard behind, chalk red where Hints would ask "Sure?"); a small header says the percents are the chance to win the hand; when a likelier move ranks lower, one dim note under a dashed chalk rule names why the pick scores more (a euchre costs 2, a march scores 2, a loner scores 4).
+**Menu card coach.** A cream printed card in a wooden holder, so suits show in the cards' own inks. Brick script headline for the pick (ink black for "Think it through"), condensed lines written in by `chalkIn` (left-to-right wipe), dashed ink buttons (strong variant solid ink), and an odds list in the coach's order (best average points first): each option's bar of its chance to win the hand grows with the percent at its end, colored by how far it trails the pick in points (bottle close, mustard behind, brick where Hints would ask "Sure?"); a small header centered over the bars says they are the chance to win the hand; when a likelier move ranks lower, one dim note under a dashed rule names why the pick scores more (a euchre costs 2, a march scores 2, a loner scores 4).
 
 **Neon sign.** Script text (or spaced condensed capitals, as in the front door's MASTER) as a glass tube: unlit is a faint stroked outline; lit adds the stacked glow in neon mustard (Optimal) or neon pink (Hint), transitioning over the base duration.
 

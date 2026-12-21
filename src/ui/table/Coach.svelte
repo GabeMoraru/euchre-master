@@ -1,4 +1,4 @@
-<!-- The coach's chalkboard between the coaster and your hand. Hints: one leading question at a time; you reveal its
+<!-- The coach's menu card between the coaster and your hand. Hints: one leading question at a time; you reveal its
      answer, then the next, until the last names the move (a forced move has no steps: just its reason). Optimal: the
      best move and why, then up to five options in the coach's order, each a bar of its chance to win the hand colored
      by how far it falls behind the pick in points; when a likelier move ranks lower, one line says why.
@@ -29,7 +29,7 @@
     advice: Advice | null;
     mode: LearningMode;
     nudge: Nudge | null;
-    /** a short chalk note (why a card can't be played), shown in any mode */
+    /** a short note (why a card can't be played), shown in any mode */
     note: string | null;
     /** a short screen: one line at a time */
     compact: boolean;
@@ -116,7 +116,7 @@
 </script>
 
 {#if showing}
-  <section class={['chalkboard coach', {compact}]} transition:rise|global {@attach slideOnResize} aria-live="polite">
+  <section class={['menuCard coach', {compact}]} transition:rise|global {@attach slideOnResize} aria-live="polite">
     {#key branch}
       <div class="content" in:rise|global={{y: 8}}>
         {#if nudge}
@@ -126,13 +126,13 @@
             <ChalkText text={nudge.reason} />
           </p>
           <div class="actions">
-            <button class="chalkButton" id="rethink" onclick={ondismiss}>Rethink</button>
-            <button class="chalkButton strong" id="playAnyway" onclick={onconfirm}>Do it anyway</button>
+            <button class="inkButton" id="rethink" onclick={ondismiss}>Rethink</button>
+            <button class="inkButton strong" id="playAnyway" onclick={onconfirm}>Do it anyway</button>
           </div>
         {:else if note}
           {#key note}<p class="line note" in:chalkIn><SuitText text={note} /></p>{/key}
         {:else if advice && mode === 'optimal'}
-          <h2 class="title neonPick"><span><SuitText text={describeAction(advice.best)} /></span></h2>
+          <h2 class="title pick"><span><SuitText text={describeAction(advice.best)} /></span></h2>
           {#key advice}
             <p class="line" in:chalkIn>
               <ChalkText text={isCloseCall ? 'Close call: any of these is fine.' : advice.why} />
@@ -142,7 +142,7 @@
             <ol class="odds">
               <li class="oddsHead" aria-hidden="true">
                 <span>{cardActionVerb ? `If you ${cardActionVerb}…` : ''}</span>
-                <span>Chance to win the hand</span>
+                <span class="overBars">Chance to win the hand</span>
               </li>
               {#each shownOptions as { option, winPercent, tone }, i (i)}
                 <li class={{best: i === 0}} data-gap-tone={tone}>
@@ -177,12 +177,12 @@
           <div class="actions">
             <span class="count">{stepsShown} of {advice.steps.length}</span>
             {#if !answerShown}
-              <button class="chalkButton" id="showAnswer" in:popIn onclick={() => (answerShown = true)}>
+              <button class="inkButton" id="showAnswer" in:popIn onclick={() => (answerShown = true)}>
                 {lastStep ? 'Show me the move' : 'Show answer'}
               </button>
             {:else if !lastStep}
               <button
-                class="chalkButton"
+                class="inkButton"
                 id="nextHint"
                 in:popIn
                 onclick={() => {
@@ -216,7 +216,7 @@
   .title {
     margin: 0;
     font: 26px/1 var(--font-script);
-    color: var(--chalk);
+    color: var(--ink-black);
     display: flex;
     align-items: baseline;
     gap: 8px;
@@ -227,43 +227,33 @@
   .count {
     font: 600 13px var(--font-ui);
     letter-spacing: 0.12em;
-    color: var(--chalk-dim);
+    color: var(--ink-dim);
   }
-  .neonPick {
-    color: #fff4d6;
-    text-shadow:
-      0 0 4px var(--neon-mustard),
-      0 0 14px rgb(255 196 74 / 0.7);
+  /* the pick is the card's headline, printed in brick */
+  .pick {
+    color: var(--brick);
   }
-  /* the pick's pip is a neon tube too: a lit red tube in a red suit, the sign's own color in a black one */
-  .neonPick {
-    --pip-red: #ffb3a8;
-  }
-  .neonPick :global(.pip) {
+  .pick :global(.pip) {
     /* the script's slanted last letter leans right: room so the pip never touches it */
     margin-left: 0.16em;
-    filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 5px var(--neon-mustard));
-  }
-  .neonPick :global(.pip.red) {
-    filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 5px var(--neon-pink));
   }
   .line {
     margin: 0;
     font: 500 17px/1.3 var(--font-ui);
-    color: var(--chalk);
+    color: var(--ink-black);
     text-wrap: pretty;
   }
+  /* the answer under its question: walnut ink, a little heavier */
   .answer {
-    color: #ffe9a8;
+    color: var(--walnut-3);
+    font-weight: 600;
   }
   .costly {
     font-weight: 700;
-  }
-  .question {
-    color: var(--chalk);
+    color: var(--brick);
   }
   .note {
-    color: #ffd2c8;
+    color: var(--brick);
   }
   .compact {
     padding: 8px 12px;
@@ -281,21 +271,21 @@
     justify-content: flex-end;
     margin-top: 2px;
   }
-  .chalkButton {
+  .inkButton {
     appearance: none;
     min-height: 44px;
     padding: 0 14px;
     border-radius: 8px;
-    border: 1.5px dashed rgb(241 237 226 / 0.6);
-    background: rgb(241 237 226 / 0.06);
-    color: var(--chalk);
+    border: 1.5px dashed color-mix(in srgb, var(--ink-black) 45%, transparent);
+    background: color-mix(in srgb, var(--ink-black) 4%, transparent);
+    color: var(--ink-black);
     font: 600 16px var(--font-ui);
     letter-spacing: 0.04em;
   }
-  .chalkButton.strong {
+  .inkButton.strong {
     border-style: solid;
-    background: var(--chalk);
-    color: var(--slate);
+    background: var(--ink-black);
+    color: var(--card-stock);
   }
   /* one grid for every row, so the bars line up whatever the labels' widths */
   .odds {
@@ -306,6 +296,8 @@
     grid-template-columns: max-content 1fr;
     column-gap: 10px;
     row-gap: 2px;
+    /* each bar's rail leaves this much room after it for the percent at the bar's end */
+    --pct-room: 34px;
   }
   .odds li {
     display: grid;
@@ -313,26 +305,26 @@
     grid-template-columns: subgrid;
     align-items: center;
     font: 500 15px/1.25 var(--font-ui);
-    color: var(--chalk-dim);
+    color: var(--ink-dim);
   }
   .odds li.best {
-    color: var(--chalk);
+    color: var(--ink-black);
     font-weight: 700;
   }
-  /* what the list is (left) and what its percents mean (right), over the bars */
+  /* what the list is over the labels; what its percents mean, centered over the bars' rails */
   .odds li.oddsHead {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
     margin-top: 2px;
     font: 700 11px var(--font-ui);
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--chalk-dim);
+    color: var(--ink-dim);
   }
-  /* the bar runs 0 to 100% of the rail, the rail leaving room after it for the percent at the bar's end */
+  .overBars {
+    text-align: center;
+    padding-right: var(--pct-room);
+  }
+  /* the bar runs 0 to 100% of the rail */
   .track {
-    --pct-room: 34px;
     position: relative;
     display: flex;
     align-items: center;
@@ -346,7 +338,7 @@
     right: var(--pct-room);
     height: 6px;
     border-radius: 3px;
-    background: rgb(241 237 226 / 0.12);
+    background: color-mix(in srgb, var(--ink-black) 12%, transparent);
   }
   .fill {
     position: relative;
@@ -357,14 +349,15 @@
     transform-origin: left;
     animation: grow 600ms var(--ease-out) both;
   }
+  /* the card's inks: bottle as good as the pick, mustard behind, brick costly */
   [data-gap-tone='close'] .fill {
-    background: var(--chalk-green);
+    background: var(--bottle);
   }
   [data-gap-tone='behind'] .fill {
-    background: var(--neon-mustard);
+    background: var(--mustard);
   }
   [data-gap-tone='costly'] .fill {
-    background: var(--chalk-red);
+    background: var(--brick);
   }
   .pct {
     position: relative;
@@ -372,13 +365,13 @@
     font-variant-numeric: tabular-nums;
     animation: fadeIn 600ms var(--ease-out) both;
   }
-  /* a note under the list, not another row of it: set off by a dashed chalk rule */
+  /* a note under the list, not another row of it: set off by a dashed rule */
   .tradeOff {
     margin: 4px 0 0;
     padding-top: 6px;
-    border-top: 1px dashed rgb(241 237 226 / 0.3);
+    border-top: 1px dashed color-mix(in srgb, var(--ink-black) 30%, transparent);
     font: 500 14px/1.3 var(--font-ui);
-    color: var(--chalk-dim);
+    color: var(--ink-dim);
   }
   @media (prefers-reduced-motion: reduce) {
     .fill,
