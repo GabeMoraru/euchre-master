@@ -5,6 +5,7 @@
   import {describeResult} from '../../app/table.svelte.ts';
   import {arrive, animate, EASE} from '../../lib/motion.ts';
   import Neon from '../parts/Neon.svelte';
+  import {HEADER_PX} from './stage.ts';
 
   let {
     game,
@@ -68,7 +69,7 @@
 {#if over}
   <!-- the end of the game gets its own moment over the table: the sign lights, the final score, the caps fly -->
   <div class="scrim" aria-hidden="true"></div>
-  <div class="finale" id="finale">
+  <div class="finale" id="finale" style:--header="{HEADER_PX}px">
     <Neon text={weWon ? 'You win!' : 'They win'} tone={weWon ? 'mustard' : 'pink'} size={58} />
     <p class="final" aria-label="Final score: us {game.scores[0]}, them {game.scores[1]}">
       <span class="side us"><b>{game.scores[0]}</b>Us</span>
@@ -202,7 +203,8 @@
     left: 50%;
     width: min(88%, 340px);
     translate: -50% 0;
-    top: calc(var(--safe-top) + 78px);
+    /* 12 px under the header */
+    top: calc(var(--safe-top) + var(--header) + 12px);
     padding: 14px 16px 18px;
     border-radius: 18px;
     /* its own dark board, hung over the dimmed room: nothing on the table runs through it */

@@ -2,9 +2,12 @@
    header, the coach and the bid bar. One function so the card layer, the coaster and the overlays agree. Pure. */
 import type {Stage} from './layout.ts';
 
-/** the header's strip under the status bar: a gap clear of the status bar and Dynamic Island, then its 58 px row */
-export const HEADER_GAP_UNDER_STATUS_BAR_PX = 8;
-export const HEADER_PX = HEADER_GAP_UNDER_STATUS_BAR_PX + 58;
+/** the header's strip under the status bar: a gap clear of the status bar and Dynamic Island, then its 58 px row. The gap
+    also clears the soft blur iOS 26 draws under the status bar of a Home Screen app, which reaches a little below
+    safe-area-inset-top and no page can turn off. */
+export const HEADER_GAP_UNDER_STATUS_BAR_PX = 20;
+export const HEADER_ROW_PX = 58;
+export const HEADER_PX = HEADER_GAP_UNDER_STATUS_BAR_PX + HEADER_ROW_PX;
 /** the bid bar's height above your hand */
 export const BAR_PX = 60;
 
