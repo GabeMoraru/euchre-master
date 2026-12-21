@@ -1,13 +1,16 @@
-<!-- How to play: the deal, trump and the bowers (shown with real cards), bidding, playing, scoring and the coach. Numbers
-     it states come from the model. -->
+<!-- How to play: the deal, trump and the bowers (shown with real cards), bidding, playing, scoring and the coach (and,
+     in Safari, a way back to the Add to Home Screen guide). Numbers it states come from the model. -->
 <script lang="ts">
   import {CARDS_PER_HAND, scoreHand, TRICKS_PER_HAND} from '../../model/game.ts';
   import {sortHand, type Card} from '../../model/cards.ts';
   import {settings} from '../../app/settings.svelte.ts';
+  import {canAddToHomeScreen} from '../../lib/platform.ts';
   import {reveal} from '../motion.ts';
   import CardFace from '../table/CardFace.svelte';
 
   // hearts as trump, strongest first: the right bower, the left bower (a diamond!), then A K Q 10 9
+  let {onaddtohomescreen}: {onaddtohomescreen: () => void} = $props();
+
   const POINTS = {
     made: scoreHand(0, false, 3).points,
     march: scoreHand(0, false, 5).points,
@@ -85,6 +88,14 @@
       engine, and nobody at this table peeks at hidden cards.
     </p>
   </section>
+
+  {#if canAddToHomeScreen()}
+    <section>
+      <h3>Play full screen</h3>
+      <p>Add Euchre Master to your Home Screen: it opens like an app, even offline.</p>
+      <button class="coasterButton" id="openHomeScreenGuide" onclick={onaddtohomescreen}>Show me how</button>
+    </section>
+  {/if}
 </div>
 
 <style>

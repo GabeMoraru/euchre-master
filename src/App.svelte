@@ -6,6 +6,7 @@
   import Sheet from './ui/parts/Sheet.svelte';
   import Home from './ui/screens/Home.svelte';
   import Table from './ui/screens/Table.svelte';
+  import HomeScreenGuideSheet from './ui/sheets/HomeScreenGuideSheet.svelte';
   import HowToSheet from './ui/sheets/HowToSheet.svelte';
   import MenuSheet from './ui/sheets/MenuSheet.svelte';
   import SvgDefs from './ui/table/SvgDefs.svelte';
@@ -46,6 +47,10 @@
   </Sheet>
 {:else if ui.sheet === 'howTo'}
   <Sheet title="How to play" onclose={closeSheet} bind:this={sheet}>
-    <HowToSheet />
+    <HowToSheet onaddtohomescreen={() => (ui.sheet = 'addToHomeScreen')} />
+  </Sheet>
+{:else if ui.sheet === 'addToHomeScreen'}
+  <Sheet title="Add to Home Screen" onclose={closeSheet} bind:this={sheet}>
+    <HomeScreenGuideSheet ondone={() => sheet?.close()} />
   </Sheet>
 {/if}

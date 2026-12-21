@@ -83,6 +83,12 @@ export function showScene({name, learning}) {
       state = newGame(rules, seed, 3);
       sheet = 'howTo';
       break;
+    case 'addToHomeScreen':
+      // the guide over the front door, as a first visit in Safari shows it (its clip held still by pace.scale)
+      table.game = null;
+      screen = 'home';
+      sheet = 'addToHomeScreen';
+      break;
     default:
       throw new Error('unknown scene ' + name);
   }
@@ -128,4 +134,5 @@ export const SCENES = [
   ['gameOver', 'hints'],
   ['menu', 'hints'],
   ['howTo', 'hints'],
+  ['addToHomeScreen', 'hints'],
 ];
