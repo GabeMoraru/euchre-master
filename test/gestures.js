@@ -145,10 +145,23 @@ const settled = () =>
     const thrown = p.locator('[data-playable]').first();
     const thrownCard = await thrown.getAttribute('data-card');
     const b1 = await thrown.boundingBox();
-    await p.mouse.move(b1.x + b1.width / 2, b1.y + b1.height / 2);
-    await p.mouse.down();
-    for (let i = 1; i <= 2; i++) await p.mouse.move(b1.x + b1.width / 2, b1.y + b1.height / 2 - i * 28);
-    await p.mouse.up();
+    // the app reads the finger's speed from the events' times: set them, or a busy machine makes the flick slow
+    const mouse = await p.context().newCDPSession(p);
+    const thrownAt = Date.now() / 1000;
+    const mouseAt = (type, upPx, afterMs) =>
+      mouse.send('Input.dispatchMouseEvent', {
+        type,
+        x: b1.x + b1.width / 2,
+        y: b1.y + b1.height / 2 - upPx,
+        button: 'left',
+        buttons: type === 'mouseReleased' ? 0 : 1,
+        clickCount: 1,
+        timestamp: thrownAt + afterMs / 1000,
+      });
+    await mouseAt('mousePressed', 0, 0);
+    await mouseAt('mouseMoved', 28, 16);
+    await mouseAt('mouseMoved', 56, 32);
+    await mouseAt('mouseReleased', 56, 40);
     assert.equal(
       await p.evaluate((card) => T.table.game.tricks.at(-1).plays.some((play) => play.card === card), thrownCard),
       true,

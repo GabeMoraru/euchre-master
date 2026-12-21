@@ -114,8 +114,14 @@ try {
   assert.match(await entryScript(), /-next-/, 'a slow launch shows the saved page');
   await page.waitForEvent('load', {timeout: 15000});
   pageDelayMs = 0;
+  // now and then the saved page shows at once and the worker's copy is not refreshed: the first reload still shows it,
+  // and that load's own check reloads onto the deploy
+  await page.waitForFunction(
+    () => !/-next-/.test(document.querySelector('script[type="module"][src]')?.getAttribute('src') ?? '-next-'),
+    null,
+    {timeout: 15000},
+  );
   await page.waitForSelector('#deal');
-  assert.doesNotMatch(await entryScript(), /-next-/, 'the launch check reloads onto the deploy');
   console.log('Passed a slow launch that showed the saved page reloads onto the new deploy');
   assert.deepEqual(errors, []);
 } finally {
