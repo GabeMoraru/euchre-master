@@ -259,7 +259,7 @@ Die-cut and round. Beer mats are rounded squares (13px); coasters, tokens, score
 
 **Bar tab.** Hand-settlement receipt (#f7efdc with faint green ruling, torn top) that rises from the bottom: script verdict (bottle if ours, brick if theirs), line items, slab total. Game end dims the room and drops bottle caps.
 
-**Sheet.** Walnut bottom sheet with drag handle, script title and a close token; slides up on `--ease-sheet` and follows the finger when flicked down.
+**Sheet.** Walnut bottom sheet with a script title and a close token (no drag handle); slides up on `--ease-sheet` and follows the finger when pulled down by its header, or by its content once scrolled to the top.
 
 ## Do's and Don'ts
 
