@@ -2,7 +2,7 @@
 // coaster slides in whole with the table),
 // sitting back down slides the cards in with the table (in place, their own View Transition snapshot), flicking a card up tosses it onto the coaster spinning a whole
 // turn (its shadow with it), a quick short flick plays too while a short slow drag springs back, a sheet flicked down
-// by its handle closes, and a euchre or a march tosses the scoring team's score coaster (a plain make, a resumed game
+// by its header or pulled down from the top of its content closes (not mid-scroll), and a euchre or a march tosses the scoring team's score coaster (a plain make, a resumed game
 // do not).
 import assert from 'node:assert/strict';
 import open, {launch, setAnimationSpeed} from './support/app.js';
@@ -166,14 +166,34 @@ const settled = () =>
     await p.mouse.up();
     assert.equal(await p.evaluate(() => T.table.game.tricks.at(-1).plays.length), 0, 'a short drag does not play');
 
-    // a sheet flicked down by its handle closes
+    // a sheet flicked down by its header closes
     await p.evaluate(showScene, {name: 'menu', learning: 'off'});
     await p.waitForFunction(settled, null, {timeout: 6000});
-    const handle = await p.locator('#sheet .handle').boundingBox();
-    await p.mouse.move(handle.x + handle.width / 2, handle.y + 8);
+    const header = await p.locator('#sheet h2').boundingBox();
+    await p.mouse.move(header.x + 8, header.y + 8);
     await p.mouse.down();
-    for (let i = 1; i <= 6; i++) await p.mouse.move(handle.x + handle.width / 2, handle.y + 8 + i * 40);
+    for (let i = 1; i <= 6; i++) await p.mouse.move(header.x + 8, header.y + 8 + i * 40);
     await p.mouse.up();
+    await p.waitForFunction(() => T.ui.sheet === null, null, {timeout: 3000});
+
+    // a real touch pull down on the content: scrolls it back up mid-way, closes the sheet once at the top
+    const touch = await p.context().newCDPSession(p);
+    const pullDown = async (x, y) => {
+      const point = (dy) => [{x, y: y + dy}];
+      await touch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: point(0)});
+      for (let i = 1; i <= 6; i++)
+        await touch.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: point(i * 40)});
+      await touch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+    };
+    await p.evaluate(showScene, {name: 'howTo', learning: 'off'});
+    await p.waitForFunction(settled, null, {timeout: 6000});
+    const content = await p.locator('#sheet .body').boundingBox();
+    await p.locator('#sheet .body').evaluate((body) => (body.scrollTop = 300));
+    await pullDown(content.x + content.width / 2, content.y + 40);
+    await p.waitForTimeout(400);
+    assert.notEqual(await p.evaluate(() => T.ui.sheet), null, 'a pull down mid-scroll scrolls, the sheet stays');
+    await p.locator('#sheet .body').evaluate((body) => (body.scrollTop = 0));
+    await pullDown(content.x + content.width / 2, content.y + 40);
     await p.waitForFunction(() => T.ui.sheet === null, null, {timeout: 3000});
 
     // a big hand tosses the scoring team's coaster; a plain make, or a scored hand already on the table when it opens,
@@ -230,7 +250,9 @@ const settled = () =>
     assert.deepEqual(await tossesOn('euchre', {resumed: true}), [], 'a resumed, scored hand does not toss');
 
     assert.deepEqual(errors, []);
-    console.log('Passed motion (gestures): deal, flick to play, quick flick, short drag, sheet flick, coaster toss');
+    console.log(
+      'Passed motion (gestures): deal, flick to play, quick flick, short drag, sheet flick, sheet pull, coaster toss',
+    );
   } finally {
     await browser.close();
   }

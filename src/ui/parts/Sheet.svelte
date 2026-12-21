@@ -1,5 +1,5 @@
 <!-- A bottom sheet: a walnut-framed card that rises over the dimmed room, and drops away when closed (close button,
-     a tap on the room, Escape, or a flick down on its handle). -->
+     a tap on the room, Escape, or a pull down on its header, or on its content when scrolled to the top). -->
 <script lang="ts">
   import type {Snippet} from 'svelte';
   import {arrive, EASE, reducedMotion, REDUCED_FADE_MS} from '../../lib/motion.ts';
@@ -27,28 +27,90 @@
     panel.animate(frames, {duration, easing: EASE.in, fill: 'forwards'}).onfinish = onclose;
   }
 
-  // flick the handle down to dismiss; a short drag springs back
+  // pulled down by its header, or by its content when scrolled to the top, the sheet follows the finger: a flick or a
+  // long pull closes it, a short one springs back
   let dragStart: {y: number; time: number} | null = null;
-  function handleDown(event: PointerEvent) {
-    dragStart = {y: event.clientY, time: event.timeStamp};
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-  }
-  function handleMove(event: PointerEvent) {
-    if (!dragStart) return;
-    const dy = Math.max(0, event.clientY - dragStart.y);
+  let dragDistance = 0;
+  function startDrag(y: number, time: number) {
+    dragStart = {y, time};
+    dragDistance = 0;
     panel.dataset.dragging = 'true';
-    panel.style.transform = `translateY(${dy}px)`;
   }
-  function handleUp(event: PointerEvent) {
+  function moveDrag(y: number) {
     if (!dragStart) return;
-    const dy = Math.max(0, event.clientY - dragStart.y);
-    const speed = dy / Math.max(1, event.timeStamp - dragStart.time);
+    dragDistance = Math.max(0, y - dragStart.y);
+    panel.style.transform = `translateY(${dragDistance}px)`;
+  }
+  /** `releasedAt` null: the gesture was cancelled, so spring back */
+  function endDrag(releasedAt: number | null) {
+    if (!dragStart) return;
+    const speed = releasedAt === null ? 0 : dragDistance / Math.max(1, releasedAt - dragStart.time);
+    const flicked = releasedAt !== null && (dragDistance > 120 || (dragDistance > 30 && speed > 0.6));
     dragStart = null;
     delete panel.dataset.dragging;
-    if (dy > 120 || (dy > 30 && speed > 0.6)) return close();
-    panel.animate([{transform: `translateY(${dy}px)`}, {transform: 'none'}], {duration: 300, easing: EASE.spring});
+    if (flicked) return close();
+    panel.animate([{transform: `translateY(${dragDistance}px)`}, {transform: 'none'}], {
+      duration: 300,
+      easing: EASE.spring,
+    });
     panel.style.transform = '';
   }
+
+  const dragByHeader = (header: HTMLElement) => {
+    const onPointerDown = (event: PointerEvent) => {
+      if ((event.target as Element).closest('button')) return; // the close token keeps its own tap
+      startDrag(event.clientY, event.timeStamp);
+      header.setPointerCapture(event.pointerId);
+    };
+    const onPointerMove = (event: PointerEvent) => moveDrag(event.clientY);
+    const onPointerUp = (event: PointerEvent) => endDrag(event.timeStamp);
+    const onPointerCancel = () => endDrag(null);
+    header.addEventListener('pointerdown', onPointerDown);
+    header.addEventListener('pointermove', onPointerMove);
+    header.addEventListener('pointerup', onPointerUp);
+    header.addEventListener('pointercancel', onPointerCancel);
+    return () => {
+      header.removeEventListener('pointerdown', onPointerDown);
+      header.removeEventListener('pointermove', onPointerMove);
+      header.removeEventListener('pointerup', onPointerUp);
+      header.removeEventListener('pointercancel', onPointerCancel);
+    };
+  };
+
+  // touch events, not pointer events: only a non-passive touchmove can keep WebKit from scrolling (or rubber-banding)
+  // the content, and it must decide on the first move
+  const pullDownAtTop = (body: HTMLElement) => {
+    let touchStart: {x: number; y: number; time: number} | null = null;
+    const onTouchStart = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      touchStart = event.touches.length === 1 ? {x: touch.clientX, y: touch.clientY, time: event.timeStamp} : null;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (touchStart) {
+        const dx = touch.clientX - touchStart.x;
+        const dy = touch.clientY - touchStart.y;
+        const pullsDownAtTop = body.scrollTop <= 0 && dy > 0 && dy >= Math.abs(dx);
+        if (pullsDownAtTop) startDrag(touchStart.y, touchStart.time);
+        touchStart = null;
+      }
+      if (!dragStart) return;
+      event.preventDefault();
+      moveDrag(touch.clientY);
+    };
+    const onTouchEnd = (event: TouchEvent) => endDrag(event.timeStamp);
+    const onTouchCancel = () => endDrag(null);
+    body.addEventListener('touchstart', onTouchStart, {passive: true});
+    body.addEventListener('touchmove', onTouchMove, {passive: false});
+    body.addEventListener('touchend', onTouchEnd);
+    body.addEventListener('touchcancel', onTouchCancel);
+    return () => {
+      body.removeEventListener('touchstart', onTouchStart);
+      body.removeEventListener('touchmove', onTouchMove);
+      body.removeEventListener('touchend', onTouchEnd);
+      body.removeEventListener('touchcancel', onTouchCancel);
+    };
+  };
 </script>
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && close()} />
@@ -64,17 +126,7 @@
   aria-label={title}
   id="sheet"
 >
-  <div
-    class="handle"
-    onpointerdown={handleDown}
-    onpointermove={handleMove}
-    onpointerup={handleUp}
-    onpointercancel={() => (dragStart = null)}
-    aria-hidden="true"
-  >
-    <i></i>
-  </div>
-  <header class="head">
+  <header class="head" {@attach dragByHeader}>
     <h2>{title}</h2>
     <button class="token" id="closeSheet" aria-label="Close" onclick={close}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -82,7 +134,7 @@
       </svg>
     </button>
   </header>
-  <div class="body">{@render children()}</div>
+  <div class="body" {@attach pullDownAtTop}>{@render children()}</div>
 </div>
 
 <style>
@@ -109,23 +161,12 @@
       0 -14px 40px rgb(0 0 0 / 0.6);
     padding-bottom: var(--safe-bottom);
   }
-  .handle {
-    display: grid;
-    place-items: center;
-    height: 22px;
-    touch-action: none;
-  }
-  .handle i {
-    width: 44px;
-    height: 5px;
-    border-radius: 3px;
-    background: rgb(246 236 214 / 0.3);
-  }
   .head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 16px 6px 20px;
+    padding: 16px 16px 6px 20px;
+    touch-action: none;
   }
   h2 {
     margin: 0;
