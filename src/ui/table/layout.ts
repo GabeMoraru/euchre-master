@@ -47,6 +47,8 @@ export interface CardState {
   playable: boolean;
   /** yours, but not a legal play now (dimmed) */
   blocked: boolean;
+  /** lies on the coaster in the trick in play (or resting there): a card arriving here is tossed onto it */
+  inTrick: boolean;
   /** its packet in the deal (for the deal animation) */
   deal: DealSlot;
 }
@@ -147,7 +149,10 @@ export function layoutTable(
     recommended = null,
   }: {collectedTricks: number; highlight?: readonly Card[]; recommended?: Card | null},
 ): CardState[] {
-  const poses = new Map<Card, {pose: Pose; faceUp: boolean; playable?: boolean; blocked?: boolean}>();
+  const poses = new Map<
+    Card,
+    {pose: Pose; faceUp: boolean; playable?: boolean; blocked?: boolean; inTrick?: boolean}
+  >();
   const {coasterRadius} = stage;
   const restingTrick = game.tricks.find((t, i) => t.winner !== null && i >= collectedTricks);
   const trickOnCoaster = restingTrick ?? game.tricks.find((t) => t.winner === null);
@@ -237,7 +242,7 @@ export function layoutTable(
         pose.z = 14;
         pose.scale = 0.8;
       }
-      poses.set(play.card, {pose, faceUp: true});
+      poses.set(play.card, {pose, faceUp: true, inTrick: true});
     });
   }
   // ...swept tricks: small squared stacks in front of the winner, crossed so they can be counted
@@ -298,6 +303,7 @@ export function layoutTable(
       faceUp: placed.faceUp,
       playable: !!placed.playable,
       blocked: !!placed.blocked,
+      inTrick: !!placed.inTrick,
       deal: deal.get(card) ?? {packet: DEAL_PACKET_SIZES.length * 4, inPacket: 0, stacked: true},
     };
   });

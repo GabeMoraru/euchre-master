@@ -1,10 +1,17 @@
 // Run with Playwright. Reduced motion moves nothing: every tap of every scene (the crawler of taps.js) starts only
 // short fades (≤150 ms) and color changes, and no View Transition. With motion: a new hand deals every card out of the
-// dealer's deck, flicking a card up plays it onto the coaster, and a sheet flicked down by its handle closes cleanly.
+// dealer's deck, flicking a card up tosses it onto the coaster (its shadow with it; the coaster jolts as it lands), a
+// quick short flick plays too while a short slow drag springs back, and a sheet flicked down by its handle closes.
 import assert from 'node:assert/strict';
 import open, {launch, setAnimationSpeed} from './support/app.js';
 import {crawlEveryTap, firstShard, SHARD} from './support/crawl.js';
 import {showScene} from './support/scenes.js';
+
+/** nothing on the page is moving but the endless hums */
+const settled = () =>
+  !document
+    .getAnimations()
+    .some((a) => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity);
 
 (async () => {
   const browser = await launch();
@@ -45,14 +52,7 @@ import {showScene} from './support/scenes.js';
 
     // flick to play: drag a playable card up and let go
     await p.evaluate(showScene, {name: 'lead', learning: 'off'});
-    await p.waitForFunction(
-      () =>
-        !document
-          .getAnimations()
-          .some((a) => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity),
-      null,
-      {timeout: 6000},
-    );
+    await p.waitForFunction(settled, null, {timeout: 6000});
     const card = p.locator('[data-playable]').first();
     const played = await card.getAttribute('data-card');
     const box = await card.boundingBox();
@@ -66,9 +66,35 @@ import {showScene} from './support/scenes.js';
     const flick = await p.evaluate((played) => {
       const trick = T.table.game.tricks.at(-1);
       const element = document.querySelector(`[data-card="${played}"]`);
-      return {onCoaster: trick.plays.some((pl) => pl.card === played), flying: element.getAnimations().length > 0};
+      return {
+        onCoaster: trick.plays.some((pl) => pl.card === played),
+        flying: element.getAnimations().length > 0,
+        // its shadow on the table flies with it, and the coaster jolts when it lands
+        shadowFlying: element.querySelector('.shadow').getAnimations().length > 0,
+        coasterJolts: document.querySelector('#coaster').getAnimations().length > 0,
+      };
     }, played);
-    assert.deepEqual(flick, {onCoaster: true, flying: true}, 'a flicked card is played and flies to the coaster');
+    assert.deepEqual(
+      flick,
+      {onCoaster: true, flying: true, shadowFlying: true, coasterJolts: true},
+      'a flicked card is tossed onto the coaster, its shadow with it, and the coaster jolts',
+    );
+
+    // a quick throw counts before the line: a short, fast flick up plays the card too
+    await p.evaluate(showScene, {name: 'lead', learning: 'off'});
+    await p.waitForFunction(settled, null, {timeout: 6000});
+    const thrown = p.locator('[data-playable]').first();
+    const thrownCard = await thrown.getAttribute('data-card');
+    const b1 = await thrown.boundingBox();
+    await p.mouse.move(b1.x + b1.width / 2, b1.y + b1.height / 2);
+    await p.mouse.down();
+    for (let i = 1; i <= 2; i++) await p.mouse.move(b1.x + b1.width / 2, b1.y + b1.height / 2 - i * 28);
+    await p.mouse.up();
+    assert.equal(
+      await p.evaluate((card) => T.table.game.tricks.at(-1).plays.some((play) => play.card === card), thrownCard),
+      true,
+      'a quick flick up plays the card',
+    );
 
     // a short drag springs back without playing
     await p.evaluate(showScene, {name: 'lead', learning: 'off'});
@@ -92,7 +118,7 @@ import {showScene} from './support/scenes.js';
     await p.waitForFunction(() => T.ui.sheet === null, null, {timeout: 3000});
 
     assert.deepEqual(errors, []);
-    console.log('Passed motion (gestures): deal, flick to play, short drag, sheet flick');
+    console.log('Passed motion (gestures): deal, flick to play, quick flick, short drag, sheet flick');
   } finally {
     await browser.close();
   }

@@ -8,6 +8,7 @@
   import {popIn, popOut, stamp} from '../motion.ts';
   import {animate, DUR, EASE} from '../../lib/motion.ts';
   import {TABLE_TILT_DEG} from './layout.ts';
+  import type {Landing} from './cardFlight.ts';
 
   let {
     x,
@@ -17,6 +18,7 @@
     trump,
     maker,
     resting,
+    landing,
     oncollect,
   }: {
     x: number;
@@ -29,6 +31,8 @@
     maker: Seat | null;
     /** a finished trick rests on it: a tap sweeps it to the winner */
     resting: boolean;
+    /** the latest card tossed onto it: it jolts along the card's path as the card touches down */
+    landing: Landing | null;
     oncollect: () => void;
   } = $props();
 
@@ -62,6 +66,25 @@
         {transform: `translate(0px, 0px) ${restingTransform} scale(1)`},
       ],
       {duration: DUR.slow, easing: EASE.out},
+    );
+  });
+
+  /** a landing card shoves the coaster a few px along its path, and the board gives a little under it */
+  const LANDING_SHOVE_PX = 4;
+  let seenLandingId = -1;
+  $effect(() => {
+    const latest = landing;
+    if (!latest || latest.id <= seenLandingId) return;
+    seenLandingId = latest.id;
+    const shove = LANDING_SHOVE_PX * latest.strength;
+    animate(
+      coaster,
+      [
+        {translate: '0 0', scale: '1'},
+        {translate: `${latest.direction.x * shove}px ${latest.direction.y * shove}px`, scale: '0.988', offset: 0.22},
+        {translate: '0 0', scale: '1'},
+      ],
+      {duration: DUR.base, delay: latest.delayMs, easing: EASE.out},
     );
   });
 </script>
