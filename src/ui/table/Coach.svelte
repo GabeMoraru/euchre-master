@@ -6,6 +6,7 @@
   import type {Advice} from '../../model/advice.ts';
   import {describeAction} from './describe.ts';
   import ChalkText from './ChalkText.svelte';
+  import SuitText from '../parts/SuitText.svelte';
   import {NEAR_TIE_POINTS} from '../../model/strategy.ts';
   import type {LearningMode} from '../../app/settings.svelte.ts';
   import type {Nudge} from '../../app/table.svelte.ts';
@@ -81,7 +82,7 @@
         {#if nudge}
           <h2 class="title">Sure?</h2>
           <p class="line" in:chalkIn>
-            <b class="costly">{describeAction(nudge.action)} could cost you.</b>
+            <b class="costly"><SuitText text={describeAction(nudge.action)} /> could cost you.</b>
             <ChalkText text={nudge.advice.steps[0]?.question ?? ''} />
           </p>
           <div class="actions">
@@ -89,9 +90,9 @@
             <button class="chalkButton strong" id="playAnyway" onclick={onconfirm}>Do it anyway</button>
           </div>
         {:else if note}
-          {#key note}<p class="line note" in:chalkIn>{note}</p>{/key}
+          {#key note}<p class="line note" in:chalkIn><SuitText text={note} /></p>{/key}
         {:else if advice && mode === 'optimal'}
-          <h2 class="title neonPick">{describeAction(advice.best)}</h2>
+          <h2 class="title neonPick"><span><SuitText text={describeAction(advice.best)} /></span></h2>
           {#key advice}<p class="line" in:chalkIn><ChalkText text={advice.why} /></p>{/key}
           {#if !compact}
             <p class="oddsHead">Average points this hand</p>
@@ -99,7 +100,7 @@
               {#each shownOptions as { option, tag, shownPoints }, i (i)}
                 <li class={{best: i === 0}}>
                   <span class="what">
-                    {describeAction(option.action)}{#if tag}<em class="tag">{tag}</em>{/if}
+                    <SuitText text={describeAction(option.action)} />{#if tag}<em class="tag">{tag}</em>{/if}
                   </span>
                   <span class="track"><span class="fill" style:width={barWidth(shownPoints)}></span></span>
                   <span class="pct">{points(shownPoints)}</span>
@@ -178,6 +179,18 @@
       0 0 4px var(--neon-mustard),
       0 0 14px rgb(255 196 74 / 0.7);
   }
+  /* the pick's pip is a neon tube too: a lit red tube in a red suit, the sign's own color in a black one */
+  .neonPick {
+    --pip-red: #ffb3a8;
+  }
+  .neonPick :global(.pip) {
+    /* the script's slanted last letter leans right: room so the pip never touches it */
+    margin-left: 0.16em;
+    filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 5px var(--neon-mustard));
+  }
+  .neonPick :global(.pip.red) {
+    filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 5px var(--neon-pink));
+  }
   .line {
     margin: 0;
     font: 500 17px/1.3 var(--font-ui);
@@ -189,7 +202,6 @@
   }
   .costly {
     font-weight: 700;
-    color: var(--chalk-red);
   }
   .question {
     color: var(--chalk);

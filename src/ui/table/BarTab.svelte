@@ -5,6 +5,7 @@
   import {describeResult} from '../../app/table.svelte.ts';
   import {arrive, animate, EASE} from '../../lib/motion.ts';
   import Neon from '../parts/Neon.svelte';
+  import SuitText from '../parts/SuitText.svelte';
   import {HEADER_PX} from './stage.ts';
 
   let {
@@ -87,7 +88,7 @@
 <div class="tabWrap">
   <article class="tab" {@attach slideUp} id="barTab" data-outcome={result.outcome}>
     <h2 class={['headline', {ours}]}>{words.headline}</h2>
-    <p class="detail">{words.detail}</p>
+    <p class="detail"><SuitText text={words.detail} /></p>
     <dl class="lines">
       <div>
         <dt>Hand {game.handNumber}</dt>
@@ -151,6 +152,9 @@
   .detail {
     margin: 4px 0 8px;
     font: 500 17px var(--font-ui);
+    /* printed on paper: suits in the cards' own inks */
+    --pip-red: var(--brick);
+    --pip-black: var(--ink-black);
   }
   .lines {
     margin: 0 0 12px;

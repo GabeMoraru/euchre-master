@@ -7,6 +7,7 @@
   import {canAddToHomeScreen} from '../../lib/platform.ts';
   import {reveal} from '../motion.ts';
   import CardFace from '../table/CardFace.svelte';
+  import SuitText from '../parts/SuitText.svelte';
 
   // hearts as trump, strongest first: the right bower, the left bower (a diamond!), then A K Q 10 9
   let {onaddtohomescreen}: {onaddtohomescreen: () => void} = $props();
@@ -40,7 +41,7 @@
         <div class="mini"><CardFace {card} trump="H" /></div>
       {/each}
     </div>
-    <p class="caption">Hearts trump, strongest to weakest. Note the J♦. RB and LB mark the bowers.</p>
+    <p class="caption"><SuitText text="♥ trump, strongest to weakest. Note the J♦. RB and LB mark the bowers." /></p>
   </section>
 
   <section>
@@ -84,8 +85,8 @@
     <h3>The coach</h3>
     <p>
       Tap the neon sign to switch the coach. <b>Hints</b> asks questions that lead to the move, and checks a costly
-      move. <b>Optimal</b> shows the best move and why. <span class="good">Green</span> helps you,
-      <span class="bad">red</span> hurts. The bots use the same engine and never see hidden cards.
+      move. <b>Optimal</b> shows the best move and why, the deciding words in bold. The bots use the same engine and never
+      see hidden cards.
     </p>
   </section>
 
@@ -117,16 +118,6 @@
   }
   b {
     color: var(--coaster);
-  }
-  .good,
-  .bad {
-    font-weight: 700;
-  }
-  .good {
-    color: var(--chalk-green);
-  }
-  .bad {
-    color: var(--chalk-red);
   }
   .cards {
     display: flex;

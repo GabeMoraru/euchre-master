@@ -2,7 +2,8 @@
      and the maker's badge once trump is made. What each player bid sits in a chalk bubble on the coaster, in front of
      them, so the plates stay one short row. -->
 <script lang="ts">
-  import {SEAT_NAME, SUIT_NAME, type Seat} from '../../model/cards.ts';
+  import {SEAT_NAME, SUIT_NAME, SUIT_SYMBOL, type Seat} from '../../model/cards.ts';
+  import SuitText from '../parts/SuitText.svelte';
   import type {Bid, GameState} from '../../model/game.ts';
   import {popIn} from '../motion.ts';
   import {TABLE_TILT_DEG} from './layout.ts';
@@ -18,7 +19,7 @@
     if (action.type === 'pass') return 'Pass';
     const alone = 'alone' in action && action.alone ? ' — alone!' : '';
     if (action.type === 'orderUp') return (bid.seat === game.dealer ? 'Pick it up' : 'Order up') + alone;
-    if (action.type === 'call') return SUIT_NAME[action.suit] + alone;
+    if (action.type === 'call') return SUIT_SYMBOL[action.suit] + alone;
     return null;
   }
   /** the latest bid each seat made this hand, shown while bidding */
@@ -94,7 +95,7 @@
         data-bubble-seat={seat}
         transition:popIn|global
       >
-        {bubbles[seat]}
+        <SuitText text={bubbles[seat]} />
       </span>
     {/key}
   {/if}

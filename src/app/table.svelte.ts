@@ -1,7 +1,7 @@
 /* The game in progress and its pacing: the bots take their turns after a beat, a finished trick rests on the
    coaster before it slides to its winner, a hand ends with the bar tab. State changes go through `commit`, which
    saves the game and schedules whatever happens next. Components read `table` and `coach` and call the actions. */
-import {SEAT_NAME, SUIT_NAME, teamOf, type Seat, type Suit} from '../model/cards.ts';
+import {SEAT_NAME, SUIT_SYMBOL, teamOf, type Seat, type Suit} from '../model/cards.ts';
 import {applyAction, newGame, nextHand, type Action, type GameState, type HandResult} from '../model/game.ts';
 import type {Advice, OptionValue} from '../model/advice.ts';
 import {advise, botAction, chooseAction} from '../model/strategy.ts';
@@ -192,7 +192,7 @@ export function describeResult(result: HandResult, trump: Suit): {headline: stri
   const makersAreUs = teamOf(result.maker) === 0;
   const who = result.maker === HUMAN ? 'You' : result.maker === 2 ? 'Your partner' : SEAT_NAME[result.maker];
   const tricks = result.makerTricks === 1 ? '1 trick' : `${result.makerTricks} tricks`;
-  const detail = `${who} called ${SUIT_NAME[trump]}${result.alone ? ' alone' : ''} and took ${tricks}.`;
+  const detail = `${who} called ${SUIT_SYMBOL[trump]}${result.alone ? ' alone' : ''} and took ${tricks}.`;
   const headline = {
     made: makersAreUs ? 'Made it' : 'They made it',
     march: makersAreUs ? 'March!' : 'They marched',
