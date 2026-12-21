@@ -1,7 +1,7 @@
 <!-- The coach's menu card between the coaster and your hand. Hints: one leading question at a time; you reveal its
      answer, then the next, until the last names the move (a forced move has no steps: just its reason). Optimal: the
      best move and why, then up to five options in the coach's order, each a bar of its chance to win the hand colored
-     by how far it falls behind the pick in points; when a likelier move ranks lower, one line says why.
+     by how far it falls behind the pick in points; when a move at least as likely ranks lower, one line says why.
      Also writes the "sure?" nudge for a costly move, and why a card can't be played. -->
 <script lang="ts">
   import {shortName, type Card} from '../../model/cards.ts';
@@ -76,7 +76,7 @@
 
   /**
    * The options as shown, in the coach's order: best average points first (a euchre costs 2, a sweep earns 2, a loner
-   * 4), so a likelier move can rank below a richer one; `likelierThanPick` says so.
+   * 4), so a likelier move can rank below a richer one; `rivalOfPick` says so.
    */
   const shownOptions = $derived.by(() => {
     if (!advice) return [];
@@ -92,11 +92,16 @@
   const isCloseCall = $derived(shownOptions.length > 1 && shownOptions.every(({tone}) => tone === 'close'));
   /** how many percentage points likelier a lower row must be before the board explains why it ranks lower */
   const LIKELIER_GAP_PERCENT = 3;
-  /** the likeliest option clearly likelier than the pick, if any: it ranks lower because it scores less */
-  const likelierThanPick = $derived.by(() => {
+  /**
+   * The likeliest lower option that wins at least as often as the pick, if its rank needs saying: it is clearly likelier,
+   * or as likely yet colored behind (a bar as long as the pick's in another ink reads as a mistake otherwise).
+   */
+  const rivalOfPick = $derived.by(() => {
     const [pick, ...others] = shownOptions;
     const likeliest = others.toSorted((a, b) => b.winPercent - a.winPercent)[0];
-    return pick && likeliest && likeliest.winPercent - pick.winPercent >= LIKELIER_GAP_PERCENT ? likeliest : null;
+    if (!pick || !likeliest) return null;
+    const gapPercent = likeliest.winPercent - pick.winPercent;
+    return gapPercent >= LIKELIER_GAP_PERCENT || (gapPercent >= 0 && likeliest.tone !== 'close') ? likeliest : null;
   });
   const isBid = (action: Action) => action.type === 'orderUp' || action.type === 'call';
   const isAlone = (action: Action) => isBid(action) && 'alone' in action && action.alone;
@@ -120,14 +125,18 @@
     {#key branch}
       <div class="content" in:rise|global={{y: 8}}>
         {#if nudge}
-          <h2 class="title">Sure?</h2>
+          <!-- a short screen drops the headline: the line in brick already asks it -->
+          {#if !compact}
+            <h2 class="title">Sure?</h2>
+          {/if}
           <p class="line" in:chalkIn>
             <b class="costly"><SuitText text={describeAction(nudge.action)} /> could cost you.</b>
             <ChalkText text={nudge.reason} />
           </p>
+          <!-- the coach's way out is the strong button; going ahead anyway is printed in the warning's brick -->
           <div class="actions">
-            <button class="inkButton" id="rethink" onclick={ondismiss}>Rethink</button>
-            <button class="inkButton strong" id="playAnyway" onclick={onconfirm}>Do it anyway</button>
+            <button class="inkButton warn" id="playAnyway" onclick={onconfirm}>Do it anyway</button>
+            <button class="inkButton strong" id="rethink" onclick={ondismiss}>Rethink</button>
           </div>
         {:else if note}
           {#key note}<p class="line note" in:chalkIn><SuitText text={note} /></p>{/key}
@@ -145,19 +154,19 @@
                 <span class="overBars">Chance to win the hand</span>
               </li>
               {#each shownOptions as { option, winPercent, tone }, i (i)}
-                <li class={{best: i === 0}} data-gap-tone={tone}>
+                <li class={{best: i === 0}} data-gap-tone={tone} style:--row-index={i}>
                   <span class="what"><SuitText text={optionLabel(option.action)} /></span>
-                  <span class="track" style:--win-fraction={winPercent / 100}>
-                    <span class="fill"></span><span class="pct">{winPercent}%</span>
-                  </span>
+                  <span class="rail" style:--win-fraction={winPercent / 100}><span class="fill"></span></span>
+                  <span class="pct">{winPercent}%</span>
                 </li>
               {/each}
             </ol>
-            {#if likelierThanPick && !isCloseCall}
+            {#if rivalOfPick && !isCloseCall}
               <p class="tradeOff">
-                <SuitText text={optionLabel(likelierThanPick.option.action)} /> wins more often, but
+                <SuitText text={optionLabel(rivalOfPick.option.action)} /> wins
+                {rivalOfPick.winPercent > shownOptions[0].winPercent ? 'more' : 'as'} often, but
                 <SuitText text={optionLabel(advice.best)} /> scores more:
-                {whyItScoresMore(advice.best, likelierThanPick.option.action)}.
+                {whyItScoresMore(advice.best, rivalOfPick.option.action)}.
               </p>
             {/if}
           {/if}
@@ -175,7 +184,12 @@
             <p class="line answer" in:chalkIn><ChalkText text={step.answer} /></p>
           {/if}
           <div class="actions">
-            <span class="count">{stepsShown} of {advice.steps.length}</span>
+            <!-- how far through the questions you are: a pip per question, inked as you reach it -->
+            <span class="stepPips" role="img" aria-label="Question {stepsShown} of {advice.steps.length}">
+              {#each {length: advice.steps.length}, i (i)}
+                <span class={['stepPip', {reached: i < stepsShown}]}></span>
+              {/each}
+            </span>
             {#if !answerShown}
               <button class="inkButton" id="showAnswer" in:popIn onclick={() => (answerShown = true)}>
                 {lastStep ? 'Show me the move' : 'Show answer'}
@@ -221,13 +235,29 @@
     align-items: baseline;
     gap: 8px;
   }
-  .actions .count {
+  .stepPips {
     margin-right: auto;
+    display: flex;
+    gap: 6px;
+    padding-left: 2px;
   }
-  .count {
-    font: 600 13px var(--font-ui);
-    letter-spacing: 0.12em;
-    color: var(--ink-dim);
+  /* an empty printed ring; reached, it fills with ink and pops (reduced motion: the ink just fades in) */
+  .stepPip {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink-black) 45%, transparent);
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .stepPip.reached {
+    background-color: var(--ink-black);
+    box-shadow: none;
+    animation: pipIn var(--dur-base) var(--ease-spring);
+  }
+  @keyframes pipIn {
+    from {
+      transform: scale(0.4);
+    }
   }
   /* the pick is the card's headline, printed in brick */
   .pick {
@@ -271,35 +301,52 @@
     justify-content: flex-end;
     margin-top: 2px;
   }
+  /* a button printed on the card: its ink's double rule (thick, a gap of card, thin), like the beer mats' */
   .inkButton {
+    --ink: var(--ink-black);
     appearance: none;
+    border: 0;
     min-height: 44px;
-    padding: 0 14px;
+    padding: 0 16px;
     border-radius: 8px;
-    border: 1.5px dashed color-mix(in srgb, var(--ink-black) 45%, transparent);
-    background: color-mix(in srgb, var(--ink-black) 4%, transparent);
-    color: var(--ink-black);
+    background: transparent;
+    color: var(--ink);
     font: 600 16px var(--font-ui);
     letter-spacing: 0.04em;
+    white-space: nowrap;
+    box-shadow:
+      inset 0 0 0 1.5px var(--ink),
+      inset 0 0 0 3.5px var(--card-stock),
+      inset 0 0 0 4.2px color-mix(in srgb, var(--ink) 50%, transparent);
+    transition: transform var(--dur-fast) var(--ease-out);
   }
+  .inkButton:active {
+    transform: translateY(1px) scale(0.98);
+  }
+  /* the move the coach would make: solid ink, a thin card-stock rule inside */
   .inkButton.strong {
-    border-style: solid;
-    background: var(--ink-black);
+    background: var(--ink);
     color: var(--card-stock);
+    box-shadow:
+      inset 0 0 0 3px var(--ink),
+      inset 0 0 0 3.8px color-mix(in srgb, var(--card-stock) 55%, transparent);
   }
-  /* one grid for every row, so the bars line up whatever the labels' widths */
+  .inkButton.warn {
+    --ink: var(--brick);
+  }
+  /* one grid for every row, so the labels, bars and percents line up in columns whatever the labels' widths */
   .odds {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: max-content 1fr;
+    grid-template-columns: max-content 1fr 3.6ch;
     column-gap: 10px;
     row-gap: 2px;
-    /* each bar's rail leaves this much room after it for the percent at the bar's end */
-    --pct-room: 34px;
   }
   .odds li {
+    position: relative;
+    isolation: isolate;
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
@@ -311,6 +358,15 @@
     color: var(--ink-black);
     font-weight: 700;
   }
+  /* the pick's row is marked over in mustard, the menu card's one spot color, as a pen would mark a menu */
+  .odds li.best::before {
+    content: '';
+    position: absolute;
+    inset: -1px -7px;
+    z-index: -1;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--mustard) 30%, transparent);
+  }
   /* what the list is over the labels; what its percents mean, centered over the bars' rails */
   .odds li.oddsHead {
     margin-top: 2px;
@@ -319,35 +375,25 @@
     text-transform: uppercase;
     color: var(--ink-dim);
   }
+  /* the header names the percents' column, so it ends over them */
   .overBars {
-    text-align: center;
-    padding-right: var(--pct-room);
+    grid-column: 2 / -1;
+    text-align: right;
   }
-  /* the bar runs 0 to 100% of the rail */
-  .track {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    height: 18px;
-  }
-  .track::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: var(--pct-room);
+  /* the bar runs 0 to 100% of the rail; the rows draw in one after another, top down */
+  .rail {
+    display: block;
     height: 6px;
     border-radius: 3px;
     background: color-mix(in srgb, var(--ink-black) 12%, transparent);
   }
   .fill {
-    position: relative;
-    flex: none;
-    width: calc((100% - var(--pct-room)) * var(--win-fraction));
-    height: 6px;
-    border-radius: 3px;
+    display: block;
+    width: calc(100% * var(--win-fraction));
+    height: 100%;
+    border-radius: inherit;
     transform-origin: left;
-    animation: grow 600ms var(--ease-out) both;
+    animation: grow 600ms var(--ease-out) calc(var(--row-index) * 60ms) both;
   }
   /* the card's inks: bottle as good as the pick, mustard behind, brick costly */
   [data-gap-tone='close'] .fill {
@@ -360,10 +406,10 @@
     background: var(--brick);
   }
   .pct {
-    position: relative;
-    font-size: 13px;
+    font-size: 14px;
     font-variant-numeric: tabular-nums;
-    animation: fadeIn 600ms var(--ease-out) both;
+    text-align: right;
+    animation: fadeIn 600ms var(--ease-out) calc(var(--row-index) * 60ms) both;
   }
   /* a note under the list, not another row of it: set off by a dashed rule */
   .tradeOff {
@@ -375,7 +421,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .fill,
-    .pct {
+    .pct,
+    .stepPip.reached {
       animation: none;
     }
   }
