@@ -1,4 +1,5 @@
-<!-- The menu: opponents, auto-play, house rules for the next game, new game, how to play, home. The coach is switched by the
+<!-- The menu: opponents, auto-play, house rules for the next game, new game, how to play, Add to Home Screen (its demo,
+     again), home. The coach is switched by the
      neon sign in the header, nowhere else. -->
 <script lang="ts">
   import {GAME_LENGTHS} from '../../model/game.ts';
@@ -6,9 +7,18 @@
   import {settings} from '../../app/settings.svelte.ts';
   import {hasGameInProgress, table} from '../../app/table.svelte.ts';
   import Choice from '../parts/Choice.svelte';
+  import {canAddToHomeScreen} from '../../lib/platform.ts';
   import {rise} from '../motion.ts';
 
-  let {onnewgame, onhowto, onhome}: {onnewgame: () => void; onhowto: () => void; onhome: () => void} = $props();
+  let {
+    onnewgame,
+    onhowto,
+    onaddtohomescreen,
+    onhome,
+  }: {onnewgame: () => void; onhowto: () => void; onaddtohomescreen: () => void; onhome: () => void} = $props();
+
+  // always: in Safari it is the way to add the app; anywhere else (the Home Screen app, a desktop) the demo watched again
+  const homeScreenGuideLabel = canAddToHomeScreen() ? 'Add to Home Screen' : 'Home Screen guide';
 
   const rulesDiffer = $derived(
     !!table.game &&
@@ -83,6 +93,7 @@
 <div class="actions">
   <button class="coasterButton primary" id="newGame" onclick={onnewgame}>New game</button>
   <button class="coasterButton" id="openHowTo" onclick={onhowto}>How to play</button>
+  <button class="coasterButton" id="openHomeScreenGuide" onclick={onaddtohomescreen}>{homeScreenGuideLabel}</button>
   <button class="coasterButton" id="goHome" onclick={onhome}>Home</button>
 </div>
 

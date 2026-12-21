@@ -1,8 +1,10 @@
 // Run with Playwright. The Add to Home Screen guide: a first visit in iPhone Safari opens it by itself, once ever
-// (a reload or a later visit doesn't); How to play opens it again. It plays every step, fits small phones without
-// scrolling, and pauses. Opened from the Home Screen, or in another browser, it never shows.
+// (a reload or a later visit doesn't); How to play opens it again. It plays every step (the touch dot presses each tap
+// only once it is on it), fits small phones without scrolling, and pauses. Opened from the Home Screen, or in another
+// browser, it never offers itself, but the Menu still plays it again on request.
 import assert from 'node:assert/strict';
 import open, {launch} from './support/app.js';
+import {showScene} from './support/scenes.js';
 
 const IPHONE_SAFARI =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
@@ -34,7 +36,14 @@ const OFFER_WAIT_MS = 3900;
           assert.equal(await guide.count(), 0, `no guide (${where})`);
           await p.locator('#howTo').tap();
           await p.locator('#sheet').waitFor();
-          assert.equal(await p.locator('#openHomeScreenGuide').count(), 0, `How to play offers no guide (${where})`);
+          assert.equal(await p.locator('#howToHomeScreenGuide').count(), 0, `How to play offers no guide (${where})`);
+          // the Menu plays it again
+          await p.evaluate(showScene, {name: 'menu', learning: 'off'});
+          const replay = p.locator('#openHomeScreenGuide');
+          assert.equal((await replay.innerText()).trim(), 'Home Screen guide', `the Menu offers it (${where})`);
+          await replay.scrollIntoViewIfNeeded();
+          await replay.tap();
+          await guide.waitFor({timeout: 3000}).catch(() => assert.fail(`the Menu plays the guide again (${where})`));
           assert.deepEqual(errors, []);
           return;
         }
@@ -46,8 +55,10 @@ const OFFER_WAIT_MS = 3900;
         });
         assert.equal(fit, 0, `the guide fits without scrolling (${where})`);
 
-        // every scene plays, fast: the touch dot rests on the element each tap names, and is gone on the Home Screen
-        await p.evaluate(() => (T.pace.scale = 0.3));
+        // every scene plays: the touch dot presses the element each tap names only once it is on it, and is gone
+        // on the Home Screen
+        // real time: each scene holds long enough for its dot to land even on a loaded CI runner
+        await p.evaluate(() => (T.pace.scale = 1));
         await p.locator('#homeScreenGuidePlay').tap(); // pause, then play: the clock restarts at the new pace
         await p.locator('#homeScreenGuidePlay').tap();
         for (let scene = 0; scene < 6; scene++)
@@ -63,10 +74,14 @@ const OFFER_WAIT_MS = 3900;
                   b = touch.getBoundingClientRect();
                 const x = b.left + b.width / 2,
                   y = b.top + b.height / 2;
-                return x > a.left && x < a.right && y > a.top && y < a.bottom;
+                const onTarget = x > a.left && x < a.right && y > a.top && y < a.bottom;
+                // a press anywhere else is the bug this guards: wait for the press, then it must be on target
+                if (!touch.classList.contains('pressing')) return false;
+                if (!onTarget) throw new Error(`scene ${scene}: the dot pressed off its target`);
+                return true;
               },
               scene,
-              {timeout: 5000},
+              {timeout: 10000},
             )
             .catch(() => assert.fail(`the dot presses scene ${scene}'s tap, or hides on the Home Screen (${where})`));
 
@@ -88,8 +103,8 @@ const OFFER_WAIT_MS = 3900;
 
         // How to play opens it again
         await p.locator('#howTo').tap();
-        await p.locator('#openHomeScreenGuide').scrollIntoViewIfNeeded();
-        await p.locator('#openHomeScreenGuide').tap();
+        await p.locator('#howToHomeScreenGuide').scrollIntoViewIfNeeded();
+        await p.locator('#howToHomeScreenGuide').tap();
         await guide.waitFor({timeout: 3000}).catch(() => assert.fail('How to play opens the guide'));
         assert.deepEqual(errors, []);
       }),

@@ -1,5 +1,6 @@
 <!-- Add to Home Screen: a looping, miniature iOS 26 Safari that shows where each tap is. Scene k shows the screen
-     before tap k; the touch dot travels to the element marked data-target={k} and presses it. Scenes change by
+     before tap k; once the miniature has settled, the touch dot travels to the element marked data-target={k}, and
+     only once it is there presses it (the dot's ring and the target's highlight, `pressedStep`). Scenes change by
      transform and opacity (CSS below); the clip's clock runs at the table's pace (`pace.scale`), so tests can freeze it
      or run it fast. -->
 <script lang="ts">
@@ -18,8 +19,10 @@
     {say: 'Then deal in from your Home Screen', ms: 2800},
   ];
   const TAPS = SCENES.length - 1;
-  // longer than a scene's entrance (.share: 0.42s); the dot's press waits for it (.touch b)
+  // a scene's entrance (.share: 0.42s) is over by then; the dot aims once it has finished
   const SETTLE_MS = 450;
+  // the press: after the dot's travel (.touch, 0.48 s); it waits for the dot if the aim ran late
+  const PRESS_AT_MS = 1100;
   const ICON = './icons/icon-180.png';
   const APP_NAME = 'Euchre';
   const HOST = location.host;
@@ -44,8 +47,15 @@
 
   let step = $state(0);
   let screen: HTMLElement;
-  // the touch dot: where it is and whether it shows (it rests unseen in the middle while the Home Screen shows)
+  // the touch dot: where it is and whether it shows. Unseen, it rests low in the middle (`resting`): before the first
+  // tap and once the app is open, so it always fades in there and glides to its target, never in from a corner
   let touch = $state({x: 0, y: 0, shown: false});
+  let touchElement: HTMLElement;
+  /** the scene whose tap is being pressed (its target lights up), -1 between presses */
+  let pressedStep = $state(-1);
+  /** the current scene's aim, done once the dot has been sent on its way (a slow page can finish it late) */
+  let aimed: Promise<void> = Promise.resolve();
+  const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
   /** the center of `element` in `root`'s own (unscaled) coordinates, where it shows now */
   function centerWithin(element: HTMLElement, root: HTMLElement) {
@@ -57,27 +67,65 @@
 
   // the clip's clock: the current scene's events are timers; pausing keeps how far into the scene it was
   let playing = $state(true);
+  /** the current scene's events (by index) that have run */
+  // bookkeeping, never rendered
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const firedEvents = new Set<number>();
   let sceneElapsedMs = 0,
     resumedAt = 0,
     timers: ReturnType<typeof setTimeout>[] = [];
-  function aim(scene: number) {
+  const resting = () => ({x: screen.offsetWidth / 2, y: screen.offsetHeight * 0.6, shown: false});
+  /** moves the dot to the scene's target once everything in the miniature has landed: measured mid-slide (a slow
+      phone, a busy page), the dot would press where the target was, not where it ends up. The dot's own motion is
+      not waited on: it is what moves next. */
+  async function aim(scene: number) {
+    // a timer can fire after the guide closed: bind:this has already cleared `screen`
+    if (!screen) return;
+    const sliding = screen
+      .getAnimations({subtree: true})
+      .filter(
+        (animation) =>
+          animation.effect?.getComputedTiming().iterations !== Infinity &&
+          !touchElement.contains((animation.effect as KeyframeEffect | null)?.target ?? null),
+      );
+    await Promise.allSettled(sliding.map((animation) => animation.finished));
+    if (step !== scene || !screen?.isConnected) return;
     const target = screen.querySelector<HTMLElement>(`[data-target="${scene}"]`);
-    touch = target
-      ? {...centerWithin(target, screen), shown: true}
-      : {x: screen.offsetWidth / 2, y: screen.offsetHeight * 0.6, shown: false};
+    touch = target ? {...centerWithin(target, screen), shown: true} : resting();
+  }
+  /** presses the scene's target once the dot has arrived on it */
+  async function press(scene: number) {
+    // after the aim, however late it ran, and once its move has started (a frame later), when the dot has landed
+    await aimed;
+    await nextFrame();
+    await nextFrame();
+    if (!touchElement) return; // closed meanwhile
+    await Promise.allSettled(touchElement.getAnimations().map((animation) => animation.finished));
+    if (step === scene && touch.shown) pressedStep = scene;
   }
   function schedule() {
     resumedAt = performance.now();
     const scene = step;
-    // the dot moves once the scene has slid in and settled, presses, then the next scene shows
+    // the dot moves once the scene has slid in and settled, presses once it has landed, then the next scene shows
     const events: [number, () => void][] = [
-      [SETTLE_MS * pace.scale, () => aim(scene)],
+      [SETTLE_MS * pace.scale, () => (aimed = aim(scene))],
+      ...(scene < TAPS ? [[PRESS_AT_MS * pace.scale, () => void press(scene)] as [number, () => void]] : []),
       [SCENES[scene].ms * pace.scale, () => show((scene + 1) % SCENES.length)],
     ];
-    // a pause past the scene's end (a late timer) still moves on at once; only the earlier events are skipped
+    // after a pause, every event that hasn't run yet runs, the overdue ones at once: going by the clock alone, a pause
+    // just after an event's time but before its timer ran (a busy page) would skip it for good
     timers = events
-      .filter(([at], i) => i === events.length - 1 || at > sceneElapsedMs)
-      .map(([at, run]) => setTimeout(run, Math.max(0, at - sceneElapsedMs)));
+      .map((event, index) => [event, index] as const)
+      .filter(([, index]) => !firedEvents.has(index))
+      .map(([[at, run], index]) =>
+        setTimeout(
+          () => {
+            firedEvents.add(index);
+            run();
+          },
+          Math.max(0, at - sceneElapsedMs),
+        ),
+      );
   }
   function stop() {
     timers.forEach(clearTimeout);
@@ -85,6 +133,8 @@
   }
   function show(scene: number) {
     stop();
+    firedEvents.clear();
+    pressedStep = -1;
     step = scene;
     sceneElapsedMs = 0;
     schedule();
@@ -97,6 +147,7 @@
     playing = !playing;
   }
   onMount(() => {
+    touch = resting(); // before the first frame, so it starts there instead of travelling there
     schedule();
     return stop;
   });
@@ -125,7 +176,7 @@
           <div class="bar">
             <span class="round">{@render glyph(PATH.back)}</span>
             <span class="url">
-              <span class={['menuButton', step === 0 && 'hit']} data-target="0">{@render glyph(PATH.menu)}</span>
+              <span class={['menuButton', pressedStep === 0 && 'hit']} data-target="0">{@render glyph(PATH.menu)}</span>
               <span class="host">{HOST}</span>{@render glyph(PATH.reload)}
             </span>
             <span class="round">{@render glyph(PATH.tabs)}</span>
@@ -135,7 +186,7 @@
 
         <div class="menu">
           <span>{@render glyph(PATH.siri)}Ask Siri</span>
-          <span class={[step === 1 && 'hit']} data-target="1">{@render glyph(PATH.share)}Share</span>
+          <span class={[pressedStep === 1 && 'hit']} data-target="1">{@render glyph(PATH.share)}Share</span>
           <span>{@render glyph(PATH.bookmark)}Add to Bookmarks</span>
           <span>{@render glyph(PATH.page)}Find on Page</span>
           <span>{@render glyph(PATH.zoom)}Page Zoom</span>
@@ -158,7 +209,7 @@
             <span><i>{@render glyph(PATH.bookmark)}</i>Bookmarks</span>
             <span><i>{@render glyph(PATH.glasses)}</i>Reading List</span>
             <span>
-              <i class={['more', step === 2 && 'hit']} data-target="2">{@render glyph(PATH.more)}</i>
+              <i class={['more', pressedStep === 2 && 'hit']} data-target="2">{@render glyph(PATH.more)}</i>
               {step >= 3 ? 'View Less' : 'View More'}
             </span>
           </div>
@@ -166,14 +217,16 @@
             <span>{@render glyph(PATH.bookmark)}Add Bookmark to…</span>
             <span>{@render glyph(PATH.star)}Add to Favorites</span>
             <span>{@render glyph(PATH.page)}Find on Page</span>
-            <span class={[step === 3 && 'hit']} data-target="3">{@render glyph(PATH.add)}Add to Home Screen</span>
+            <span class={[pressedStep === 3 && 'hit']} data-target="3">
+              {@render glyph(PATH.add)}Add to Home Screen
+            </span>
           </div>
         </div>
 
         <div class="add">
           <div class="addHead">
             <span>Cancel</span><b>Add to Home Screen</b><span
-              class={['addButton', step === 4 && 'hit']}
+              class={['addButton', pressedStep === 4 && 'hit']}
               data-target="4"
             >
               Add
@@ -195,7 +248,11 @@
           </div>
         </div>
 
-        <i class={['touch', touch.shown && 'shown']} style:translate="{touch.x}px {touch.y}px">
+        <i
+          class={['touch', touch.shown && 'shown', pressedStep === step && 'pressing']}
+          style:translate="{touch.x}px {touch.y}px"
+          bind:this={touchElement}
+        >
           {#key step}<b></b>{/key}
         </i>
       </div>
@@ -632,7 +689,7 @@
   /* the tapped element lights up as the dot presses it */
   .screen .hit {
     background: #ffffff33;
-    transition: background-color 0.12s 1s;
+    transition: background-color 0.12s;
   }
   .screen .more.hit {
     background: #5d5c69;
@@ -665,7 +722,9 @@
     box-shadow:
       0 0 0 1px #0003,
       0 4px 12px #0007;
-    animation: press 0.4s var(--ease-out) 0.94s both;
+  }
+  .pressing b {
+    animation: press 0.4s var(--ease-out);
   }
   .touch b::after {
     content: '';
@@ -674,7 +733,9 @@
     border: 2px solid #fff;
     border-radius: 50%;
     opacity: 0;
-    animation: ring 0.5s ease-out 1.04s;
+  }
+  .pressing b::after {
+    animation: ring 0.5s ease-out 0.1s;
   }
   @keyframes press {
     40% {

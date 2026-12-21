@@ -94,7 +94,7 @@
     <section>
       <h3>Play full screen</h3>
       <p>Add Euchre Master to your Home Screen: it opens like an app, even offline.</p>
-      <button class="coasterButton" id="openHomeScreenGuide" onclick={onaddtohomescreen}>Show me how</button>
+      <button class="coasterButton" id="howToHomeScreenGuide" onclick={onaddtohomescreen}>Show me how</button>
     </section>
   {/if}
 </div>
