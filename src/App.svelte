@@ -43,6 +43,7 @@
         sheet?.close();
       }}
       onhowto={() => (ui.sheet = 'howTo')}
+      onaddtohomescreen={() => (ui.sheet = 'addToHomeScreen')}
       onhome={goHome}
     />
   </Sheet>
