@@ -239,18 +239,22 @@ button {
   height: 22px;
 }
 
-/* chalkboard panel */
-.chalkboard {
-  background-color: var(--slate);
-  background-image:
-    radial-gradient(90% 80% at 30% 20%, rgb(255 255 255 / 0.06), transparent 70%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23c)'/%3E%3C/svg%3E");
-  color: var(--chalk);
+/* the coach's card: a printed tavern menu card on cream stock in a wooden holder, with a brick hairline inside the
+   rim. Light stock, so suits print in the cards' own inks: black spades and clubs, red hearts and diamonds. */
+.menuCard {
+  --ink-dim: #6e5c47;
+  --pip-black: var(--ink-black);
+  --pip-red: var(--ink-red);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.33 0 0 0 0 0.18 0 0 0 0.12 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23p)'/%3E%3C/svg%3E"),
+    var(--card-stock);
+  color: var(--ink-black);
   border-radius: 10px;
   box-shadow:
     inset 0 0 0 5px #6b4527,
     inset 0 0 0 6px #3b2414,
-    inset 0 2px 14px rgb(0 0 0 / 0.5),
+    inset 0 0 0 8px var(--card-stock),
+    inset 0 0 0 9px color-mix(in srgb, var(--brick) 50%, transparent),
     0 10px 24px -10px rgb(0 0 0 / 0.85);
 }
 
