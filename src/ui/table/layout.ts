@@ -88,11 +88,12 @@ const onTable = (x: number, y: number, rotateZ: number, faceUp: boolean, scale: 
   layer,
 });
 
-/** the deal's deck: a squared-up pile by the dealer, pulled in toward the coaster */
+/** the deal's deck (and the kitty after round one): a squared-up pile by the dealer */
 export function deckPose(stage: Stage, dealer: Seat, layer = 0): Pose {
   const anchor = seatAnchor(stage, dealer);
-  const x = anchor.x + (stage.coasterX - anchor.x) * 0.45;
-  const y = anchor.y + (stage.coasterY - anchor.y) * 0.45;
+  // close to the dealer, off the coaster so it never sits among the trick's cards
+  const x = anchor.x + (stage.coasterX - anchor.x) * 0.26;
+  const y = anchor.y + (stage.coasterY - anchor.y) * 0.26;
   return {...onTable(x, y, seatAngle(dealer), false, 0.62, layer), z: layer * 0.6};
 }
 

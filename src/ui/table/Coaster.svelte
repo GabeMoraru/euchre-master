@@ -48,8 +48,6 @@
       });
     });
   });
-
-  const RING_TEXT = 'Euchre Master ✦ Right Bower ✦ Left Bower ✦ Next ✦ Going Alone ✦';
 </script>
 
 <!-- role is button only while a trick rests on it (then it is focusable) -->
@@ -69,18 +67,17 @@
   aria-label={resting ? 'Sweep the trick to its winner' : undefined}
   id="coaster"
 >
+  <!-- kept quiet on purpose: the cards on it are what you read. Two ink rules, a green ring, a small diamond at each
+       seat, and a faint house mark under the cards. -->
   <svg viewBox="-100 -100 200 200" aria-hidden="true">
-    <defs>
-      <path id="ringPath" d="M0 -78a78 78 0 1 1 -0.01 0" />
-    </defs>
     <circle r="99" class="board" />
     <circle r="95" class="inkRing" />
     <circle r="91" class="inkRing thin" />
-    <text class="ringText"><textPath href="#ringPath" textLength="485">{RING_TEXT}</textPath></text>
-    <circle r="66" class="greenRing" />
-    <circle r="62" class="inkRing thin" />
-    <text y="14" text-anchor="middle" class="logo">Euchre</text>
-    <text y="34" text-anchor="middle" class="tag">tavern rules</text>
+    <circle r="72" class="greenRing" />
+    {#each [0, 90, 180, 270] as degrees (degrees)}
+      <path d="M0 -87l4 5-4 5-4-5Z" class="seatMark" transform="rotate({degrees})" />
+    {/each}
+    <text y="9" text-anchor="middle" class="mark">Em</text>
   </svg>
   {#if trump}
     {#key trump}
@@ -123,23 +120,16 @@
   .greenRing {
     fill: none;
     stroke: var(--bottle);
-    stroke-width: 7;
+    stroke-width: 4;
+    opacity: 0.85;
   }
-  .ringText {
-    font: 600 12.5px var(--font-ui);
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+  .seatMark {
     fill: var(--brick);
   }
-  .logo {
-    font: 44px var(--font-script);
+  .mark {
+    font: 40px var(--font-script);
     fill: var(--brick);
-  }
-  .tag {
-    font: 600 10px var(--font-ui);
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
-    fill: var(--bottle);
+    opacity: 0.16;
   }
   .stamp {
     position: absolute;
