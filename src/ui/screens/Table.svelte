@@ -105,11 +105,19 @@
     game.tricks.slice(0, table.collectedTricks).flatMap((t) => (t.winner === null ? [] : [(t.winner % 2) as 0 | 1])),
   );
 
+  /** why the card you just tapped can't be played, for a moment */
+  let note = $state<string | null>(null);
+  /** your one legal move's reason, with the coach on: a single line, so the bid bar says it and the menu card stays away */
+  const forcedMoveReason = $derived(
+    settings.learning !== 'off' && yours && advice?.options.length === 1 ? advice.why : null,
+  );
   // only what you need to act on: whose turn it is shows on the seat plates, a trick's winner on the coaster, so the
   // bots' turns and each trick's result say nothing here (a line changing every beat was distracting)
   const status = $derived.by((): string => {
     if (game.phase === 'thrownIn') return 'Everyone passed. Thrown in.';
     if (resting || !yours) return '';
+    if (note) return note;
+    if (forcedMoveReason) return forcedMoveReason;
     if (game.phase === 'discard') return 'Tap a card to bury it';
     // following needs no line: the cards you can't play are dimmed, and the leader's mark lights on the coaster
     if (game.phase === 'play' && !currentTrick(game)?.plays.length) return 'Your lead: tap a card or flick it up';
@@ -117,7 +125,6 @@
   });
 
   // ---- notes and moves
-  let note = $state<string | null>(null);
   let noteTimer: ReturnType<typeof setTimeout> | undefined;
   function blocked() {
     const trick = currentTrick(game);
@@ -129,6 +136,7 @@
   }
   function play(card: Card) {
     if (!yours) return;
+    note = null;
     act(game.phase === 'discard' ? {type: 'discard', card} : {type: 'play', card});
   }
   const bid = (action: Action) => act(action);
@@ -186,10 +194,9 @@
 
   <div class="coachSlot" style:top="{geometry.coachTop}px" style:height="{geometry.coachBottom - geometry.coachTop}px">
     <Coach
-      advice={yours ? advice : null}
+      advice={yours && !forcedMoveReason ? advice : null}
       mode={settings.learning}
       nudge={table.nudge}
-      {note}
       {compact}
       weCalledTrump={game.maker === null ? null : game.maker % 2 === 0}
       onhighlight={(cardsToShow) => {

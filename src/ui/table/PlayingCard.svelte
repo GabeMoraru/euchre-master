@@ -6,6 +6,7 @@
   import {onDestroy, tick, untrack} from 'svelte';
   import {longName, type Card, type Suit} from '../../model/cards.ts';
   import {
+    animate,
     DUR,
     EASE,
     OPENING_DEAL_SLIDE_FRACTION,
@@ -498,7 +499,8 @@
     if (cardState.playable) onplay(cardState.card);
     else if (cardState.blocked) {
       onblocked(cardState.card);
-      element.animate(
+      animate(
+        element,
         [{translate: '0 0'}, {translate: '-7px 0'}, {translate: '6px 0'}, {translate: '-3px 0'}, {translate: '0 0'}],
         {duration: 300, easing: EASE.out},
       );

@@ -1,6 +1,7 @@
 <!-- Your bid, on printed coasters over your hand. Round one: pass, or order the upcard up (pick it up when you deal).
      Round two: pass, or name one of the other three suits. "Alone" sends your partner to sit out. In Optimal mode the
-     coach's pick glows. When it isn't your bid, one line on what to do on your turn. -->
+     coach's pick glows. When it isn't your bid, one line on your turn: what to do, why your one
+     legal card is forced (the coach), or why the card you tapped can't be played. -->
 <script lang="ts">
   import {SUIT_NAME, SUITS, suitOf, type Suit} from '../../model/cards.ts';
   import {legalActions, type Action, type GameState} from '../../model/game.ts';
@@ -100,7 +101,9 @@
     {/key}
   {:else}
     {#key status}
-      <p class="status" in:rise|global={{y: 8}} aria-live="polite"><SuitText text={status} /></p>
+      <p class="status" in:rise|global={{y: 8}} out:rise|global={{y: 8, duration: 200}} aria-live="polite">
+        <SuitText text={status} />
+      </p>
     {/key}
   {/if}
 </div>
@@ -239,11 +242,13 @@
     }
   }
   .status {
-    /* at the top of the strip: a lifted card in your hand reaches up into its lower half */
-    align-self: start;
-    margin: 6px 0 0;
+    /* at the top of the strip (60px, stage.ts BAR_PX): a lifted card in your hand reaches up into its lower half, so
+       a second line grows up onto the open wood */
+    align-self: end;
+    margin: 0 0 calc(54px - 1lh);
     text-align: center;
-    font: 600 17px var(--font-ui);
+    text-wrap: balance;
+    font: 600 17px/1.25 var(--font-ui);
     letter-spacing: 0.04em;
     color: var(--text);
     /* lamp-lit lettering on the wood grain: a soft dark halo keeps it legible over light streaks */
