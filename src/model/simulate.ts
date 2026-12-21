@@ -785,43 +785,73 @@ export function createDealPlan(
 const RANDOM_DEAL_ATTEMPTS = 24;
 const scratchOrder = new Int8Array(CARD_COUNT);
 const scratchCapacities = new Int8Array(5);
+/** where each entry of the plan goes in the deal being made */
+const scratchDestinations = new Int8Array(CARD_COUNT);
+/** random swaps tried per card to even out a constrained deal */
+const MIXING_SWAPS_PER_CARD = 4;
 
-/** Deals the plan's cards into `hands` (4 seats) and returns the kitty mask. Destinations are drawn in proportion
-    to the room left, which is a uniform deal when nothing is constrained. Falls back to a search if unlucky. */
+/** Deals the plan's cards into `hands` (4 seats) and returns the kitty mask; every deal that fits is about equally
+    likely. Destinations are drawn in proportion to the room left, which is uniform when nothing is constrained;
+    a constrained deal is then mixed. Falls back to a search if unlucky. */
 export function dealHiddenCards(plan: DealPlan, random: () => number, hands: Int32Array): number {
-  const count = plan.cards.length;
-  for (let attempt = 0; attempt < RANDOM_DEAL_ATTEMPTS; attempt++) {
-    for (let i = 0; i < count; i++) scratchOrder[i] = i;
-    shuffleRange(scratchOrder, 0, plan.constrainedCount, random);
-    shuffleRange(scratchOrder, plan.constrainedCount, count, random);
-    scratchCapacities.set(plan.capacities);
-    hands.set(plan.knownHands);
-    let kitty = 0;
-    let dealt = true;
-    for (let i = 0; i < count && dealt; i++) {
-      const entry = scratchOrder[i];
-      const destinations = plan.destinations[entry];
-      let room = 0;
-      for (let destination = 0; destination < 5; destination++)
-        if (destinations & (1 << destination)) room += scratchCapacities[destination];
-      if (!room) {
-        dealt = false;
-        break;
-      }
-      let pick = Math.floor(random() * room);
-      let destination = 0;
-      for (; destination < 5; destination++) {
-        if (!(destinations & (1 << destination))) continue;
-        if (pick < scratchCapacities[destination]) break;
-        pick -= scratchCapacities[destination];
-      }
-      scratchCapacities[destination]--;
-      if (destination === KITTY) kitty |= bitOf(plan.cards[entry]);
-      else hands[destination] |= bitOf(plan.cards[entry]);
-    }
-    if (dealt) return kitty;
+  let dealt = false;
+  for (let attempt = 0; attempt < RANDOM_DEAL_ATTEMPTS && !dealt; attempt++) dealt = tryRandomDeal(plan, random);
+  if (!dealt) dealBySearch(plan);
+  if (plan.constrainedCount) mixDeal(plan, random);
+  hands.set(plan.knownHands);
+  let kitty = 0;
+  for (let entry = 0; entry < plan.cards.length; entry++) {
+    const destination = scratchDestinations[entry];
+    if (destination === KITTY) kitty |= bitOf(plan.cards[entry]);
+    else hands[destination] |= bitOf(plan.cards[entry]);
   }
-  return dealBySearch(plan, hands);
+  return kitty;
+}
+
+/** fills `scratchDestinations`; false when a card finds no room (voids left it nowhere to go) */
+function tryRandomDeal(plan: DealPlan, random: () => number): boolean {
+  const count = plan.cards.length;
+  for (let i = 0; i < count; i++) scratchOrder[i] = i;
+  shuffleRange(scratchOrder, 0, plan.constrainedCount, random);
+  shuffleRange(scratchOrder, plan.constrainedCount, count, random);
+  scratchCapacities.set(plan.capacities);
+  for (let i = 0; i < count; i++) {
+    const entry = scratchOrder[i];
+    const destinations = plan.destinations[entry];
+    let room = 0;
+    for (let destination = 0; destination < 5; destination++)
+      if (destinations & (1 << destination)) room += scratchCapacities[destination];
+    if (!room) return false;
+    let pick = Math.floor(random() * room);
+    let destination = 0;
+    for (; destination < 5; destination++) {
+      if (!(destinations & (1 << destination))) continue;
+      if (pick < scratchCapacities[destination]) break;
+      pick -= scratchCapacities[destination];
+    }
+    scratchCapacities[destination]--;
+    scratchDestinations[entry] = destination;
+  }
+  return true;
+}
+
+/** Swaps random pairs of cards that may take each other's place. Placing constrained cards one by one favours some
+    deals over others; a swap is as likely as its reverse, so mixing evens them out. */
+function mixDeal(plan: DealPlan, random: () => number): void {
+  const count = plan.cards.length;
+  for (let swap = 0; swap < MIXING_SWAPS_PER_CARD * count; swap++) {
+    const first = Math.floor(random() * count);
+    const second = Math.floor(random() * count);
+    const firstDestination = scratchDestinations[first];
+    const secondDestination = scratchDestinations[second];
+    if (
+      !(plan.destinations[first] & (1 << secondDestination)) ||
+      !(plan.destinations[second] & (1 << firstDestination))
+    )
+      continue;
+    scratchDestinations[first] = secondDestination;
+    scratchDestinations[second] = firstDestination;
+  }
 }
 
 function shuffleRange(items: Int8Array, start: number, end: number, random: () => number): void {
@@ -834,29 +864,21 @@ function shuffleRange(items: Int8Array, start: number, end: number, random: () =
 }
 
 /** exhaustive backtracking: only reached when voids make the random deal keep failing */
-function dealBySearch(plan: DealPlan, hands: Int32Array): number {
+function dealBySearch(plan: DealPlan): void {
   const count = plan.cards.length;
   const capacities = Int8Array.from(plan.capacities);
-  const chosen = new Int8Array(count);
   const place = (entry: number): boolean => {
     if (entry === count) return true;
     for (let destination = 0; destination < 5; destination++) {
       if (!(plan.destinations[entry] & (1 << destination)) || !capacities[destination]) continue;
       capacities[destination]--;
-      chosen[entry] = destination;
+      scratchDestinations[entry] = destination;
       if (place(entry + 1)) return true;
       capacities[destination]++;
     }
     return false;
   };
   if (!place(0)) throw new Error('dealHiddenCards: no deal fits what this seat has seen (inconsistent view)');
-  hands.set(plan.knownHands);
-  let kitty = 0;
-  for (let entry = 0; entry < count; entry++) {
-    if (chosen[entry] === KITTY) kitty |= bitOf(plan.cards[entry]);
-    else hands[chosen[entry]] |= bitOf(plan.cards[entry]);
-  }
-  return kitty;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -886,12 +908,19 @@ export function biddingConsistencyWeight(
   for (const inference of inferences) {
     const handAtBid = hands[inference.seat] | inference.playedBySeat;
     const threshold = MAKE_TRUMP_THRESHOLD + INFERENCE_MARGIN;
+    // the turned-down suit can't be called in round two, so naming the upcard's suit means ordering it up
+    const calledStrength =
+      inference.kind !== INFERENCE_MADE_TRUMP
+        ? 0
+        : inference.trump === printedSuitIndexOfCard(upcard)
+          ? roundOneStrength(handAtBid, inference.seat, dealer, upcard)
+          : handStrength(handAtBid, inference.trump);
     const contradicted =
       inference.kind === INFERENCE_PASSED_ROUND_ONE
         ? roundOneStrength(handAtBid, inference.seat, dealer, upcard) >= threshold
         : inference.kind === INFERENCE_PASSED_ROUND_TWO
           ? roundTwoBestSuit(handAtBid, inference.seat, dealer, upcard).strength >= threshold
-          : handStrength(handAtBid, inference.trump) < MAKE_TRUMP_THRESHOLD - 2 * INFERENCE_MARGIN;
+          : calledStrength < MAKE_TRUMP_THRESHOLD - 2 * INFERENCE_MARGIN;
     if (contradicted) weight *= CONTRADICTED_BID_WEIGHT;
   }
   return weight;

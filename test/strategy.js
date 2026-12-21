@@ -9,7 +9,8 @@ import {explainCost, visibleLength} from '../src/model/explain.ts';
 import {applyAction, DEFAULT_RULES, newGame, nextHand} from '../src/model/game.ts';
 import {makeRandom, shuffled} from '../src/model/random.ts';
 import {advise, botAction, chooseAction, DEFAULT_SAMPLES, heuristicAction} from '../src/model/strategy.ts';
-import {viewFor} from '../src/model/view.ts';
+import {createDealPlan, dealHiddenCards} from '../src/model/simulate.ts';
+import {hiddenCards, viewFor} from '../src/model/view.ts';
 
 const RULE_VARIANTS = [
   {name: 'stick the dealer', rules: {...DEFAULT_RULES, stickTheDealer: true}},
@@ -540,4 +541,97 @@ test(`advise is fast at the default ${DEFAULT_SAMPLES} samples`, () => {
   const median = all[all.length >> 1];
   assert.ok(median < 25, `median ${median.toFixed(1)} ms`);
   assert.ok(all.at(-1) < 120, `worst ${all.at(-1).toFixed(1)} ms`);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The words are true
+
+test('hints and "Sure?" reasons never contradict the table or the pick', () => {
+  for (const {rules} of RULE_VARIANTS)
+    for (const state of randomPositions(700, rules, 77)) {
+      const view = viewFor(state, state.turn);
+      const advice = advise(view, {samples: 40});
+      const {best} = advice;
+      const words = [advice.why, ...advice.steps.flatMap((step) => [step.question, step.answer])]
+        .map(plainText)
+        .join(' | ');
+      const costs = advice.options.slice(1).map((option) => ({
+        chosen: option.action,
+        text: plainText(explainCost(view, option.action, advice)),
+      }));
+      const partnerIsOut = view.sittingOut === (view.seat + 2) % 4;
+      if (partnerIsOut) assert.doesNotMatch(words, /partner/i, 'a partner who sits out plays no part');
+      if (view.phase === 'bid1' && view.dealer === view.seat)
+        assert.doesNotMatch(words, /If they take it\?|on defense/, 'a turned-down suit cannot be called');
+      if (view.phase === 'bid1' && best.alone && view.dealer === (view.seat + 2) % 4)
+        assert.match(words, /sits out/, 'a loner’s partner does not get the upcard');
+      if (view.phase === 'bid2' && best.type === 'pass') assert.doesNotMatch(words, /"next"/, words);
+      if (view.phase === 'bid2' && !view.legal.some((action) => action.type === 'pass'))
+        assert.doesNotMatch(words, /passing is worse/, 'a stuck dealer cannot pass');
+      if (view.phase === 'play') {
+        // "sure" is for a trump, or when no trump is left to ruff it
+        const {unseen, knownHeld} = hiddenCards(view);
+        const trumpIsOut = [...unseen, ...knownHeld.keys()].some((card) => isTrump(card, view.trump));
+        if (/Sure to win|(?<!Nothing )is sure to win|Can you win it\? \| Yes/.test(words))
+          assert.ok(isTrump(best.card, view.trump) || !trumpIsOut, `not sure: ${words}`);
+        if (/(may|can) trump it/.test(words)) assert.ok(trumpIsOut, `no trump is out: ${words}`);
+        for (const {chosen, text} of costs)
+          if (/throw a weaker card/.test(text))
+            assert.ok(
+              !isTrump(best.card, view.trump) || isTrump(chosen.card, view.trump),
+              `the pick is not a throw-away: ${chosen.card}: ${text}`,
+            );
+      }
+      for (const {text} of costs) {
+        const odds = text.match(/\((\d+)% vs (\d+)% to win\)/);
+        if (odds) assert.ok(Number(odds[1]) < Number(odds[2]), `the odds argue for the costly move: ${text}`);
+      }
+    }
+});
+
+test('hidden cards are dealt evenly around shown voids', () => {
+  // seats 0-2 want 2, 1, 1 cards, the kitty 4; cards 0-3 may not go to seat 0, cards 2-3 may not go to seat 1
+  const capacities = [2, 1, 1, 0, 4];
+  const destinationsOf = (card) => (card < 2 ? 0b10110 : card < 4 ? 0b10100 : 0b10111);
+  const cards = [0, 1, 2, 3, 4, 5, 6, 7];
+  const exact = cards.map(() => [0, 0, 0, 0, 0]);
+  let dealCount = 0;
+  const room = [...capacities];
+  const placed = [];
+  const enumerate = (card) => {
+    if (card === cards.length) {
+      dealCount++;
+      placed.forEach((destination, index) => exact[index][destination]++);
+      return;
+    }
+    for (let destination = 0; destination < 5; destination++) {
+      if (!room[destination] || !(destinationsOf(card) & (1 << destination))) continue;
+      room[destination]--;
+      placed[card] = destination;
+      enumerate(card + 1);
+      room[destination]++;
+    }
+  };
+  enumerate(0);
+
+  const plan = createDealPlan(cards, capacities, destinationsOf, [0, 0, 0, 0]);
+  const random = makeRandom(5);
+  const hands = new Int32Array(4);
+  const sampled = cards.map(() => [0, 0, 0, 0, 0]);
+  const samples = 20000;
+  for (let sample = 0; sample < samples; sample++) {
+    const kitty = dealHiddenCards(plan, random, hands);
+    for (const card of cards)
+      [...hands, kitty].forEach((mask, destination) => {
+        if (mask & (1 << card)) sampled[card][destination]++;
+      });
+  }
+  for (const card of cards)
+    for (let destination = 0; destination < 5; destination++) {
+      const [got, want] = [sampled[card][destination] / samples, exact[card][destination] / dealCount];
+      assert.ok(
+        Math.abs(got - want) < 0.03,
+        `card ${card} to ${destination}: ${got.toFixed(3)}, exactly ${want.toFixed(3)}`,
+      );
+    }
 });

@@ -14,6 +14,7 @@ import {
   bidIsAlone,
   bitCount,
   bidSuit,
+  CARD_COUNT,
   cardAt,
   cardIndex,
   copyPlayout,
@@ -77,8 +78,9 @@ export function advise(view: PlayerView, options: AdviseOptions = {}): Advice {
   // read right after the call: the playouts above overwrite the rule of thumb's reason scratch
   const ruleOfThumb = heuristicDecisionWithReason(base);
   const ruleOfThumbCode = ruleOfThumb.decision;
+  const isCardChoice = base.phase === PHASE_PLAY || base.phase === PHASE_DISCARD;
   const bestIndex = pickBestIndex(view.legal, values, decisionCodes.indexOf(ruleOfThumbCode), (index) =>
-    base.phase === PHASE_PLAY || base.phase === PHASE_DISCARD ? rankOfCard(base.trump, decisionCodes[index]) : 0,
+    isCardChoice ? cardCostToSpend(base.trump, decisionCodes[index]) : 0,
   );
   const ranked: OptionValue[] = view.legal.map((action, index) => ({action, ...values[index]}));
   const best = ranked[bestIndex];
@@ -196,6 +198,10 @@ function pickBestIndex(
     if (isNearTie(index) && cardCost(index) < cardCost(cheapestIndex)) cheapestIndex = index;
   return cheapestIndex;
 }
+
+/** any trump costs more to spend than any off-suit card */
+const cardCostToSpend = (trump: number, card: number) =>
+  rankOfCard(trump, card) + (effectiveSuitOf(trump, card) === trump ? CARD_COUNT : 0);
 
 const isAloneAction = (action: Action) => (action.type === 'orderUp' || action.type === 'call') && action.alone;
 
