@@ -181,6 +181,8 @@ export function layoutTable(
   const handScale = 1;
   const spreadDeg = Math.min(8.5, 34 / Math.max(1, handCount - 1));
   const handWidth = stage.cardWidth * 0.62;
+  /** where each of your cards lands in the deal: face down on the table, squared up, before you pick the hand up */
+  const yourDealtCards = new Map<Card, {order: number; landing: Pose}>();
   yourHand.forEach((card, i) => {
     const centered = i - (handCount - 1) / 2;
     const isPlayable = yourTurn && (game.phase === 'discard' || game.phase === 'play') && legal.has(card);
@@ -203,6 +205,20 @@ export function layoutTable(
       playable: isPlayable,
       blocked: isBlocked,
       inYourHand: true,
+    });
+    yourDealtCards.set(card, {
+      order: i,
+      landing: {
+        ...onTable(
+          stage.coasterX + centered * handWidth * 0.34,
+          stage.handY + stage.cardWidth * 0.12,
+          centered * spreadDeg * 0.3,
+          false,
+          0.94,
+          300 + i,
+        ),
+        z: i * 0.6,
+      },
     });
   });
 
@@ -305,9 +321,11 @@ export function layoutTable(
   const missing = DECK.filter((c) => !poses.has(c));
   if (missing.length) throw new Error('layoutTable: no place for ' + missing.join(', ') + ' in phase ' + game.phase);
 
-  const deal = dealSlots(game);
+  const {slots: deal, yourLastCard} = dealSlots(game);
   return DECK.map((card) => {
     const placed = poses.get(card)!;
+    const dealt = deal.get(card);
+    const yours = yourDealtCards.get(card);
     return {
       card,
       pose: placed.pose,
@@ -316,7 +334,9 @@ export function layoutTable(
       blocked: !!placed.blocked,
       inTrick: !!placed.inTrick,
       inYourHand: !!placed.inYourHand,
-      deal: deal.get(card) ?? {packet: DEAL_PACKET_SIZES.length * 4, inPacket: 0, stacked: true},
+      deal: dealt
+        ? {...dealt, reveal: yours && yourLastCard ? {...yours, yourLastCard} : null}
+        : {packet: DEAL_PACKET_SIZES.length * 4, inPacket: 0, stacked: true, reveal: null},
     };
   });
 }
@@ -327,6 +347,11 @@ export interface DealSlot {
   inPacket: number;
   /** flies with its packet as one squared stack (the kitty under its upcard), not one card after another */
   stacked: boolean;
+  /**
+   * Dealt to you: it lands face down at `landing` (your hand squared up on the table) and, once your last card is
+   * down, you pick the hand up: the cards turn over and fan out in `order`, left to right.
+   */
+  reveal: {order: number; landing: Pose; yourLastCard: {packet: number; inPacket: number}} | null;
 }
 /** the packet sizes a real dealer throws, seat by seat from the dealer's left: 3-2-3-2, then 2-3-2-3 */
 const DEAL_PACKET_SIZES = [
@@ -339,8 +364,12 @@ const DEAL_PACKET_SIZES = [
  * Played and discarded cards keep no slot: the deal animation only runs at the start of a hand, when every card is
  * still where it was dealt.
  */
-function dealSlots(game: GameState): Map<Card, DealSlot> {
-  const slots = new Map<Card, DealSlot>();
+function dealSlots(game: GameState): {
+  slots: Map<Card, Omit<DealSlot, 'reveal'>>;
+  yourLastCard: {packet: number; inPacket: number} | null;
+} {
+  const slots = new Map<Card, Omit<DealSlot, 'reveal'>>();
+  let yourLastCard: {packet: number; inPacket: number} | null = null;
   const dealtSoFar = [0, 0, 0, 0];
   DEAL_PACKET_SIZES.forEach((sizes, round) =>
     sizes.forEach((size, fromLeft) => {
@@ -348,7 +377,9 @@ function dealSlots(game: GameState): Map<Card, DealSlot> {
       const packet = round * 4 + fromLeft;
       for (let inPacket = 0; inPacket < size; inPacket++) {
         const card = game.hands[seat][dealtSoFar[seat]++];
-        if (card) slots.set(card, {packet, inPacket, stacked: false});
+        if (!card) continue;
+        slots.set(card, {packet, inPacket, stacked: false});
+        if (seat === 0) yourLastCard = {packet, inPacket};
       }
     }),
   );
@@ -357,7 +388,7 @@ function dealSlots(game: GameState): Map<Card, DealSlot> {
   [game.upcard, ...game.kitty].forEach((card, inPacket) =>
     slots.set(card, {packet: kittyPacket, inPacket, stacked: true}),
   );
-  return slots;
+  return {slots, yourLastCard};
 }
 
 /** where a card comes back from when you sit down again at a game in progress, and how long it waits to start */

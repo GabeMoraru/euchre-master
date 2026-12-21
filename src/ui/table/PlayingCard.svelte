@@ -57,7 +57,7 @@
   let glint: HTMLElement;
   /** the pose last given to the element (what an interrupted animation was heading to) */
   let shown: Pose | undefined;
-  let running: {animation: Animation; companions: Animation[]; from: Pose; to: Pose} | undefined;
+  let running: {animation: Animation; companions: Animation[]; frames: FlightFrame[]; to: Pose} | undefined;
   let lastDealKey: number | undefined;
   let lastStageGeometryKey: string | undefined;
 
@@ -74,11 +74,23 @@
       layer: b.layer,
     };
   };
-  /** where the card is drawn right now, mid-flight included */
+  /**
+   * Where the card is drawn right now, mid-flight included: between the flight's own frames (a deal, an arc or a throw
+   * is far from a straight line from start to end), so a flight cut short goes on from the spot the card had reached.
+   */
   function currentPose(): Pose | undefined {
     if (!running || running.animation.playState !== 'running') return shown;
     const progress = running.animation.effect?.getComputedTiming().progress ?? 1;
-    return lerp(running.from, running.to, progress ?? 1);
+    return poseAlong(running.frames, progress ?? 1);
+  }
+  /** a flight's pose at `progress`, between the frames around it (frames without an offset spread evenly, as WAAPI's) */
+  function poseAlong(frames: FlightFrame[], progress: number): Pose {
+    const offsetOf = (index: number) => frames[index].offset ?? index / Math.max(1, frames.length - 1);
+    const next = frames.findIndex((_, index) => offsetOf(index) >= progress);
+    if (next <= 0) return frames[next === 0 ? 0 : frames.length - 1].pose;
+    const start = offsetOf(next - 1),
+      end = offsetOf(next);
+    return lerp(frames[next - 1].pose, frames[next].pose, end > start ? (progress - start) / (end - start) : 1);
   }
 
   /** the card, its shadow and its glint, drawn at one pose (no animation) */
@@ -114,11 +126,11 @@
   const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
   const smoothstep = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
   /**
-   * A dealt card's flight from the deck to its spot, as frames between `startOffset` and 1: it slows as it lands,
-   * rises off the table mid-way, and stays face down until the last part of the flight, where a card dealt to you
-   * turns over as it settles into your hand.
+   * A dealt card's flight from the deck to its spot, as frames between `startOffset` and `endOffset`: it slows as it
+   * lands, rises off the table mid-way, and stays face down until the last part of the flight, turning over there if it
+   * lands face up.
    */
-  function sailFrames(from: Pose, to: Pose, startOffset: number): FlightFrame[] {
+  function sailFrames(from: Pose, to: Pose, startOffset: number, endOffset = 1): FlightFrame[] {
     return Array.from({length: SAIL_SAMPLES + 1}, (_, sample) => {
       const time = sample / SAIL_SAMPLES;
       const along = easeOutCubic(time);
@@ -127,6 +139,27 @@
       pose.rotateY = from.rotateY + (to.rotateY - from.rotateY) * smoothstep((time - 0.45) / 0.55);
       pose.z += DEAL.lift * arch;
       pose.scale *= 1 + 0.05 * arch;
+      return {pose, offset: startOffset + (endOffset - startOffset) * time};
+    });
+  }
+
+  /** picking your hand up after the deal, ms: each card turns over and fans out, one after another, left to right */
+  const REVEAL = {afterLastCardLands: 90, stagger: 60, turn: 380, lift: 38, samples: 8};
+  /** z-index of your cards from the moment they leave the deck: over the deck's pile, stacked left to right */
+  const YOUR_DEALT_Z_INDEX = 1100;
+  /**
+   * Your card picked up off the table, as frames between `startOffset` and 1: it stands up out of the squared hand,
+   * turning over as it rises toward you, and settles into its place in the fan.
+   */
+  function revealFrames(from: Pose, to: Pose, startOffset: number): FlightFrame[] {
+    return Array.from({length: REVEAL.samples + 1}, (_, sample) => {
+      const time = sample / REVEAL.samples;
+      const along = easeOutCubic(time);
+      const rise = Math.sin(Math.PI * time);
+      const pose = lerp(from, to, along);
+      pose.rotateY = from.rotateY + (to.rotateY - from.rotateY) * smoothstep(time * 1.15);
+      pose.z += REVEAL.lift * rise;
+      pose.scale *= 1 + 0.06 * rise;
       return {pose, offset: startOffset + (1 - startOffset) * time};
     });
   }
@@ -167,7 +200,37 @@
     let duration: number;
     let easing = EASE.out;
     let delay = 0;
-    if (dealFrom) {
+    /** your dealt card's stacking through the deal: under the cards dealt before it in the deck, then over the pile */
+    let zIndexFrames: Keyframe[] | undefined;
+    if (dealFrom && dealSlot.reveal) {
+      // dealt to you: gather, sail out face down into your squared-up hand on the table, wait for your last card, then
+      // pick the hand up: each card turns over and fans out in its turn
+      const {order, landing, yourLastCard} = dealSlot.reveal;
+      const sailFrom = DEAL.gather + dealSlot.packet * DEAL.packetGap + dealSlot.inPacket * DEAL.inPacketGap;
+      const lastCardLands =
+        DEAL.gather + yourLastCard.packet * DEAL.packetGap + yourLastCard.inPacket * DEAL.inPacketGap + DEAL.sail;
+      const revealFrom = lastCardLands + REVEAL.afterLastCardLands + order * REVEAL.stagger;
+      duration = revealFrom + REVEAL.turn;
+      const deck = {
+        ...dealFrom,
+        rotateZ: from.rotateZ + ((((dealFrom.rotateZ - from.rotateZ) % 360) + 540) % 360) - 180,
+      };
+      const landed = {...landing, rotateZ: to.rotateZ + landing.rotateZ - target.rotateZ};
+      frames = [
+        {pose: from, offset: 0, easing: 'cubic-bezier(0.45, 0, 0.25, 1)'},
+        {pose: deck, offset: DEAL.gather / duration},
+        ...sailFrames(deck, landed, sailFrom / duration, (sailFrom + DEAL.sail) / duration),
+        ...revealFrames(landed, to, revealFrom / duration),
+      ];
+      easing = 'linear';
+      const leftDeck = sailFrom / duration;
+      zIndexFrames = [
+        {zIndex: dealZIndex(dealSlot)},
+        {zIndex: dealZIndex(dealSlot), offset: leftDeck},
+        {zIndex: YOUR_DEALT_Z_INDEX + order, offset: leftDeck},
+        {zIndex: YOUR_DEALT_Z_INDEX + order},
+      ];
+    } else if (dealFrom) {
       // gather into the dealer's deck (turning the short way), wait for this card's packet, then sail out and land
       const wait = dealSlot.packet * DEAL.packetGap + (dealSlot.stacked ? 0 : dealSlot.inPacket * DEAL.inPacketGap);
       duration = DEAL.gather + wait + DEAL.sail;
@@ -234,7 +297,8 @@
         timing,
       ),
     ];
-    running = {animation, companions, from, to};
+    if (zIndexFrames) companions.push(element.animate(zIndexFrames, timing));
+    running = {animation, companions, frames, to};
     animation.onfinish = () => {
       // a flight can finish after the table has gone (back to the home screen): nothing left to restack
       if (running?.animation !== animation || !element) return;
