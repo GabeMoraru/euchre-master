@@ -5,6 +5,7 @@
   import type {Card} from '../../model/cards.ts';
   import type {Advice} from '../../model/advice.ts';
   import {describeAction} from './describe.ts';
+  import ChalkText from './ChalkText.svelte';
   import {NEAR_TIE_POINTS} from '../../model/strategy.ts';
   import type {LearningMode} from '../../app/settings.svelte.ts';
   import type {Nudge} from '../../app/table.svelte.ts';
@@ -78,19 +79,20 @@
     {#key branch}
       <div class="content" in:rise|global={{y: 8}}>
         {#if nudge}
-          <h2 class="title">Hold on…</h2>
+          <h2 class="title">Sure?</h2>
           <p class="line" in:chalkIn>
-            {describeAction(nudge.action)} could cost you. {nudge.advice.steps[0]?.question ?? ''}
+            <b class="costly">{describeAction(nudge.action)} could cost you.</b>
+            <ChalkText text={nudge.advice.steps[0]?.question ?? ''} />
           </p>
           <div class="actions">
             <button class="chalkButton" id="rethink" onclick={ondismiss}>Rethink</button>
-            <button class="chalkButton strong" id="playAnyway" onclick={onconfirm}>Play it anyway</button>
+            <button class="chalkButton strong" id="playAnyway" onclick={onconfirm}>Do it anyway</button>
           </div>
         {:else if note}
           {#key note}<p class="line note" in:chalkIn>{note}</p>{/key}
         {:else if advice && mode === 'optimal'}
           <h2 class="title neonPick">{describeAction(advice.best)}</h2>
-          {#key advice}<p class="line" in:chalkIn>{advice.why}</p>{/key}
+          {#key advice}<p class="line" in:chalkIn><ChalkText text={advice.why} /></p>{/key}
           {#if !compact}
             <p class="oddsHead">Average points this hand</p>
             <ol class="odds">
@@ -112,11 +114,11 @@
           <!-- a short screen shows one line at a time: the answer takes the question's place -->
           {#if !(compact && answerShown)}
             {#key stepsShown}
-              <p class="line question" in:chalkIn>{step.question}</p>
+              <p class="line question" in:chalkIn><ChalkText text={step.question} /></p>
             {/key}
           {/if}
           {#if answerShown}
-            <p class="line answer" in:chalkIn>{step.answer}</p>
+            <p class="line answer" in:chalkIn><ChalkText text={step.answer} /></p>
           {/if}
           <div class="actions">
             <span class="count">{stepsShown} of {advice.steps.length}</span>
@@ -184,6 +186,10 @@
   }
   .answer {
     color: #ffe9a8;
+  }
+  .costly {
+    font-weight: 700;
+    color: var(--chalk-red);
   }
   .question {
     color: var(--chalk);

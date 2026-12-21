@@ -1,5 +1,5 @@
 <!-- The front door: the neon sign hums on over the table, the four Jacks fan out in 3D (drag to tilt them), and you
-     deal in, pick up your game, or read how to play. Your record is chalked underneath. -->
+     deal in, pick up your game, or read how to play. Your record, once you have one, is chalked underneath. -->
 <script lang="ts">
   import type {Card} from '../../model/cards.ts';
   import {hasGameInProgress} from '../../app/table.svelte.ts';
@@ -80,13 +80,11 @@
     <button class="coasterButton" id="howTo" onclick={onhowto}>How to play</button>
   </nav>
 
-  <p class="record chalk">
-    {#if stats.gamesWon + stats.gamesLost}
+  {#if stats.gamesWon + stats.gamesLost}
+    <p class="record chalk">
       Won {stats.gamesWon} · Lost {stats.gamesLost}{match !== null ? ` · matched the coach ${match}%` : ''}
-    {:else}
-      Three fair bots. One coach. No peeking.
-    {/if}
-  </p>
+    </p>
+  {/if}
 </main>
 
 <style>

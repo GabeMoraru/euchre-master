@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {isTrump, shortName, SUIT_NAME} from '../src/model/cards.ts';
+import {toneSegments} from '../src/model/advice.ts';
 import {applyAction, DEFAULT_RULES, newGame, nextHand} from '../src/model/game.ts';
 import {makeRandom, shuffled} from '../src/model/random.ts';
 import {advise, botAction, chooseAction, DEFAULT_SAMPLES, heuristicAction} from '../src/model/strategy.ts';
@@ -64,7 +65,9 @@ function assertWellFormedAdvice(view, advice) {
     assert.ok(step.question.trim().endsWith('?'), `a step asks a question: ${step.question}`);
     assert.ok(step.answer.trim().length > 0, 'a step has an answer');
     assert.ok(!/[<>]/.test(step.question + step.answer + advice.why), 'plain text, no HTML');
+    for (const text of [step.question, step.answer]) toneSegments(text);
   }
+  toneSegments(advice.why);
   const lastAnswer = advice.steps.at(-1).answer;
   assert.ok(
     mentionsMove(lastAnswer, advice.best),
