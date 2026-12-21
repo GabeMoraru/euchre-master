@@ -1,6 +1,6 @@
 <!-- The big printed beer coaster in the middle of the table, lying in the table plane. Tricks land on it, each card in
      the slot in front of the player who laid it; the seat mark of whoever led the trick lights up. Until trump is made
-     it is the plain house coaster; when trump is made it is reprinted in that suit: its rules take the suit's ink, each
+     it is the plain house coaster in a neutral ink, with all four suits round the rim; when trump is made it is reprinted in that suit: its rules take the suit's ink, each
      seat mark becomes the suit facing its player (turning one after another, clockwise from the maker), and the suit
      is rubber-stamped in the middle, upright to you. Tap it to sweep a finished trick away early. -->
 <script lang="ts">
@@ -38,6 +38,9 @@
   const SEAT_MARK_TURN_STAGGER_MS = 90;
   const seatMarkTurnDelayMs = (seat: Seat) => ((seat - (maker ?? 0) + 4) % 4) * SEAT_MARK_TURN_STAGGER_MS;
   const isRedSuit = (suit: Suit) => suit === 'H' || suit === 'D';
+  /** the house coaster's rim before trump is made: every suit, alternating red and black round the table */
+  const HOUSE_SEAT_SUIT: Record<Seat, Suit> = {0: 'S', 1: 'H', 2: 'C', 3: 'D'};
+  const coasterInk = $derived(!trump ? 'var(--ink-house)' : isRedSuit(trump) ? 'var(--ink-red)' : 'var(--ink-black)');
 
   const restingTransform = `translate(-50%, -50%) rotateX(${TABLE_TILT_DEG}deg)`;
   let coaster: HTMLElement;
@@ -83,7 +86,7 @@
   aria-label={resting ? 'Sweep the trick to its winner' : undefined}
   id="coaster"
   data-trump={trump ?? undefined}
-  style:--trump-ink={trump && !isRedSuit(trump) ? 'var(--ink-black)' : 'var(--ink-red)'}
+  style:--trump-ink={coasterInk}
 >
   <!-- kept quiet on purpose: the cards on it are what you read. Two ink rules, a kraft ring, a mark at each seat (the
        leader's lit), and a faint house mark under the cards until trump is stamped there. -->
@@ -109,11 +112,15 @@
               out:popOut|global
             />
           {:else}
-            <path
-              d="M0 -5l4 5-4 5-4-5Z"
+            <use
+              href="#suit-{HOUSE_SEAT_SUIT[seat]}"
+              x="-6"
+              y="-6"
+              width="12"
+              height="12"
               class={['seatMark', {led: leader === seat}]}
               data-led={leader === seat || undefined}
-              in:popIn|global
+              in:popIn|global={{delay: seatMarkTurnDelayMs(seat)}}
               out:popOut|global
             />
           {/if}
@@ -124,7 +131,8 @@
   </svg>
   {#if trump}
     {#key trump}
-      <div class="stamp" in:stamp|global>
+      <!-- lifted off again (the stamp played backwards) when the next hand clears trump -->
+      <div class="stamp" transition:stamp|global>
         <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#suit-{trump}" /></svg>
         <span aria-hidden="true">Trump</span>
         <span class="srOnly">Trump is {SUIT_NAME[trump]}</span>
@@ -135,6 +143,7 @@
 
 <style>
   .coaster {
+    --ink-house: color-mix(in srgb, var(--ink-black) 55%, var(--coaster));
     position: absolute;
     border-radius: 50%;
     /* painted once with the coaster; a drop-shadow filter here is a live Core Animation shadow in WebKit, redrawn from
@@ -150,7 +159,7 @@
   .board {
     fill: var(--coaster);
   }
-  /* the coaster's ink: brick on the house coaster and for red trumps, black for black trumps */
+  /* the coaster's ink: a neutral faded print on the house coaster, brick for red trumps, black for black trumps */
   .inkRing {
     fill: none;
     stroke: var(--trump-ink);
@@ -181,7 +190,7 @@
   }
   .mark {
     font: 40px var(--font-script);
-    fill: var(--brick);
+    fill: var(--ink-house);
     opacity: 0.16;
     transition: opacity var(--dur-base) var(--ease-out);
   }
