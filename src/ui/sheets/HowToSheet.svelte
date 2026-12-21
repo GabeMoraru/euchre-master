@@ -41,7 +41,7 @@
         <div class="mini"><CardFace {card} trump="H" /></div>
       {/each}
     </div>
-    <p class="caption"><SuitText text="♥ trump, strongest to weakest. Note the J♦." /></p>
+    <p class="caption"><SuitText text="♥ trump, strongest to weakest. Note the J♦. RB and LB mark the bowers." /></p>
   </section>
 
   <section>

@@ -166,7 +166,7 @@ Lamp-lit walnut underneath, a two-ink printed coaster on top, chalk and neon for
 ### Secondary
 
 - **Bottle Green** (#245a44): the coaster's second ink. The trick coaster's wide inner ring, "us" score, winning headline, bar-tab ruling. Deep: **Bottle Deep** (#183e2f).
-- **Mustard** (#e2a93b): the warm printed accent. Trump corner flash and ribbon on cards, card-back rules, the active seat plate, the Alone checkbox, `accent-color` and `::selection`.
+- **Mustard** (#e2a93b): the warm printed accent. Trump corner tab (RB / LB on the bowers) on cards, card-back rules, the active seat plate, the Alone checkbox, `accent-color` and `::selection`.
 
 ### Tertiary
 
@@ -248,7 +248,7 @@ Die-cut and round. Beer mats are rounded squares (13px); coasters, tokens, score
 
 **Trick coaster (signature).** The giant printed coaster: brick rings, bottle-green band, a diamond at each seat, script logo. It is the one place trump shows: when trump is made the coaster is reprinted in that suit, its rules in the suit's ink (brick for red suits, black for black), each seat diamond turned into the suit facing its player (one after another, clockwise from the maker). As at a real table, each player lays a card in the slot in front of them, turned to face them, so who played what reads from where a card lies and which way it points; the leader's seat diamond grows and turns bottle green. During round one the upcard sits on the kitty in front of the dealer. The winner's card lifts while the trick rests, then the trick is swept into a crossed, face-down pile beside the winner's hand. Trump is rubber-stamped in the middle, upright to you, under the cards (`stamp`: -14° rotation, overshoot) when made. The coaster itself never turns.
 
-**Playing card.** 3D card with front and back faces (`backface-visibility: hidden`), placed by a pose (`x, y, z, rotateX/Y/Z, scale`) and flown between poses with WAAPI: deals arc out of the dealer's deck, plays take `min(620, 360 + distance × 0.45)` ms. Unplayable cards wear a walnut veil; the Optimal pick has a neon-mustard outline that hums; a hint highlight is a dashed chalk outline. Trump cards get a mustard corner flash and ribbon printed on.
+**Playing card.** 3D card with front and back faces (`backface-visibility: hidden`), placed by a pose (`x, y, z, rotateX/Y/Z, scale`) and flown between poses with WAAPI: deals arc out of the dealer's deck, plays take `min(620, 360 + distance × 0.45)` ms. Unplayable cards wear a walnut veil; the Optimal pick has a neon-mustard outline that hums; a hint highlight is a dashed chalk outline. Trump cards get a mustard tab printed on in the bottom-left corner, the one a fan leaves showing; on the bowers it grows and reads RB or LB in the index slab.
 
 **Chalkboard coach.** Slate panel in a wooden frame. Script headline, condensed chalk lines written in by `chalkIn` (left-to-right wipe), dashed chalk buttons (strong variant solid chalk), and an odds list with bars that grow, the best one in neon mustard.
 
