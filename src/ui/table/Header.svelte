@@ -1,19 +1,24 @@
 <!-- The strip over the table: the menu token, both teams' score coasters (this hand's five tricks as one row of tally
-     notches beneath them, each filled in the ink of the team that took it), and the neon sign that switches the
-     coach between Off, Hints and Optimal. -->
+     notches beneath them, each filled in the ink of the team that took it; a euchre or a march tosses the scoring
+     team's coaster, coasterToss.ts), and the neon sign that switches the coach between Off, Hints and Optimal. -->
 <script lang="ts">
   import {LEARNING_LABEL, nextLearningMode, settings} from '../../app/settings.svelte.ts';
+  import type {HandResult} from '../../model/game.ts';
   import {pulse} from '../motion.ts';
   import Neon from '../parts/Neon.svelte';
+  import {tossOnBigHand} from './coasterToss.ts';
   import {HEADER_GAP_UNDER_STATUS_BAR_PX, HEADER_ROW_PX} from './stage.ts';
 
   let {
     scores,
+    result,
     trickWinners,
     pointsToWin,
     onmenu,
   }: {
     scores: [number, number];
+    /** the hand's score once its last card is played, else null */
+    result: HandResult | null;
     /** the team that took each of this hand's tricks so far, in order */
     trickWinners: (0 | 1)[];
     pointsToWin: number;
@@ -46,8 +51,18 @@
         class={['score', {them: team === 1}]}
         data-team={team}
         aria-label="{name}: {scores[team]} of {pointsToWin}, {tricksFor(team)} tricks this hand"
+        {@attach tossOnBigHand(result, team, scores[team])}
       >
-        <span class="coaster"><span class="points" {@attach pulse(scores[team])}>{scores[team]}</span></span>
+        <!-- its shadow on the table, apart from it so a toss can lift the coaster off it -->
+        <span class="tossShadow"></span>
+        <!-- printed both sides: a toss turns it end over end -->
+        <span class="coaster">
+          <span class="face">
+            <span class="points" {@attach pulse(scores[team])}>{scores[team]}</span>
+            <span class="oldPoints" aria-hidden="true"></span>
+          </span>
+          <span class="face back" aria-hidden="true">{scores[team]}</span>
+        </span>
       </div>
     {/each}
     <span class="notches" aria-hidden="true">
@@ -100,18 +115,55 @@
   }
   .score {
     color: var(--bottle);
+    position: relative;
+    pointer-events: none;
+  }
+  /* a tossed coaster flies over the other team's */
+  .score:global([data-tossing]) {
+    z-index: 1;
   }
   .coaster {
+    position: relative;
+    display: block;
     width: 44px;
     height: 44px;
+    transform-style: preserve-3d;
+  }
+  .face {
+    position: absolute;
+    inset: 0;
     border-radius: 50%;
     display: grid;
     place-items: center;
     background: var(--coaster);
     box-shadow:
       inset 0 0 0 2px var(--coaster),
-      inset 0 0 0 3.5px currentColor,
-      0 4px 10px -3px rgb(0 0 0 / 0.7);
+      inset 0 0 0 3.5px currentColor;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .face.back {
+    transform: rotateX(180deg);
+    font: 23px/1 var(--font-slab);
+  }
+  /* the score before a tossed hand, over the new one until the coaster first turns edge-on */
+  .oldPoints {
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--coaster);
+    font: 23px/1 var(--font-slab);
+    opacity: 0;
+  }
+  /* the coaster's soft shadow (was 0 4px 10px -3px), drawn once: a toss only moves, grows and fades it */
+  .tossShadow {
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(0 0 0 / 0.62) 55%, rgb(0 0 0 / 0.3) 78%, rgb(0 0 0 / 0));
+    transform: translateY(4px);
   }
   .score.them {
     color: var(--brick);
