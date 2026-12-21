@@ -18,7 +18,7 @@
   }: {onnewgame: () => void; onhowto: () => void; onaddtohomescreen: () => void; onhome: () => void} = $props();
 
   // always: in Safari it is the way to add the app; anywhere else (the Home Screen app, a desktop) the demo watched again
-  const homeScreenGuideLabel = canAddToHomeScreen() ? 'Add to Home Screen' : 'How to add to Home Screen';
+  const homeScreenGuideLabel = canAddToHomeScreen() ? 'Add to Home Screen' : 'Home Screen guide';
 
   const rulesDiffer = $derived(
     !!table.game &&

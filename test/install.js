@@ -40,7 +40,7 @@ const OFFER_WAIT_MS = 3900;
           // the Menu plays it again
           await p.evaluate(showScene, {name: 'menu', learning: 'off'});
           const replay = p.locator('#openHomeScreenGuide');
-          assert.equal((await replay.innerText()).trim(), 'How to add to Home Screen', `the Menu offers it (${where})`);
+          assert.equal((await replay.innerText()).trim(), 'Home Screen guide', `the Menu offers it (${where})`);
           await replay.scrollIntoViewIfNeeded();
           await replay.tap();
           await guide.waitFor({timeout: 3000}).catch(() => assert.fail(`the Menu plays the guide again (${where})`));
