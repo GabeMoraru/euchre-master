@@ -1,9 +1,11 @@
 // How CI (.github/workflows/ci.yml) splits the test files over its runners, which run side by side: each group gets a
 // runner. The two tap crawlers (taps.js, motion.js) are the slowest files, so each is split over CRAWL_SHARDS runners
-// of its own (each crawls its share with CRAWL_PAGES pages at once); the rest share one. Keep the groups' CI times even (node --test prints each file's
-// time) when adding a file or one gets slower.
-// node test/support/groups.js 2/5        prints CI job 2's files, checking CI runs 5 jobs
-// node test/support/groups.js shard 2/5  prints its CRAWL_SHARD (empty for a job that is not a crawler's)
+// of its own (each crawls its share with CRAWL_PAGES pages at once); the rest share two, the real-speed gestures beside
+// the Node suites. Keep the groups' CI times even (node --test prints each file's time) when adding a file or one gets
+// slower.
+// node test/support/groups.js 2/6        prints CI job 2's files, checking CI runs 6 jobs
+// node test/support/groups.js shard 2/6  prints its CRAWL_SHARD (empty for a job that is not a crawler's)
+// node test/support/groups.js all   prints every file, in GROUPS order: slowest first, so `npm test` starts them first
 // node test/support/groups.js quick prints every file but the crawlers (npm run test:quick)
 // A test file in no group, in two, or listed but gone fails every CI test job: a new file can't be skipped.
 import {readdirSync} from 'node:fs';
@@ -11,10 +13,12 @@ import {fileURLToPath} from 'node:url';
 
 /** the slow crawlers: left out of `npm run test:quick` */
 export const CRAWLERS = ['test/taps.js', 'test/motion.js'];
+// listed slowest first: `npm test` runs a few files at once, in this order, and a slow file started last ends last
 export const GROUPS = [
   ['test/taps.js'],
   ['test/motion.js'],
-  ['test/mobile.js', 'test/install.js', 'test/update.js', 'test/strategy.js', 'test/model.js'],
+  ['test/mobile.js', 'test/update.js', 'test/install.js'],
+  ['test/gestures.js', 'test/strategy.js', 'test/model.js'],
 ];
 
 const testDir = fileURLToPath(new URL('..', import.meta.url));
@@ -46,11 +50,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       .map(Number) ?? [];
   const [job, of] = parse(which === 'shard' ? jobArgument : which);
   const known = job && of === JOBS.length && JOBS[job - 1];
-  if (which === 'quick') console.log(listed.filter((f) => !CRAWLERS.includes(f)).join(' '));
+  if (which === 'all') console.log(listed.join(' '));
+  else if (which === 'quick') console.log(listed.filter((f) => !CRAWLERS.includes(f)).join(' '));
   else if (which === 'shard' && known) console.log(JOBS[job - 1].shard);
   else if (known) console.log(JOBS[job - 1].files.join(' '));
   else
     throw new Error(
-      `usage: node test/support/groups.js [shard] <job>/${JOBS.length} | quick (CI's matrix must list every job)`,
+      `usage: node test/support/groups.js [shard] <job>/${JOBS.length} | all | quick (CI's matrix must list every job)`,
     );
 }

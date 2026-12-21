@@ -1,5 +1,5 @@
 /* Interaction motion as Svelte actions and transitions. Every one moves nothing with reduced motion (a short fade at most). */
-import {animate, EASE, REDUCED_FADE_MS, reducedMotion} from '../lib/motion.ts';
+import {animate, DUR, EASE, REDUCED_FADE_MS, reducedMotion} from '../lib/motion.ts';
 import {backOut, cubicIn, cubicOut} from 'svelte/easing';
 import {fade, fly, scale, type TransitionConfig} from 'svelte/transition';
 
@@ -14,7 +14,7 @@ export const pulse = (value: unknown) => (element: HTMLElement) => {
         {opacity: 1, transform: 'scale(1.12)', offset: 0.6},
         {opacity: 1, transform: 'none'},
       ],
-      {duration: 420, easing: EASE.out},
+      {duration: 480, easing: EASE.out},
     );
   lastPulsed.set(element, value);
 };
@@ -23,14 +23,14 @@ export const pulse = (value: unknown) => (element: HTMLElement) => {
 export const popIn = (node: Element, {delay = 0} = {}): TransitionConfig =>
   reducedMotion.matches
     ? fade(node, {duration: REDUCED_FADE_MS})
-    : scale(node, {start: 0.4, duration: 380, delay, easing: backOut});
+    : scale(node, {start: 0.4, duration: 440, delay, easing: backOut});
 /** Svelte transition, the exit popIn pairs with: shrinks away quickly. */
 export const popOut = (node: Element): TransitionConfig =>
   reducedMotion.matches
     ? fade(node, {duration: REDUCED_FADE_MS})
     : scale(node, {start: 0.3, duration: 180, easing: cubicIn});
 /** Svelte transition: a panel rises into place (as an exit: sinks away, best a little quicker). */
-export const rise = (node: Element, {y = 14, delay = 0, duration = 320} = {}): TransitionConfig =>
+export const rise = (node: Element, {y = 14, delay = 0, duration = 360} = {}): TransitionConfig =>
   reducedMotion.matches ? fade(node, {duration: REDUCED_FADE_MS}) : fly(node, {y, duration, delay, easing: cubicOut});
 /** Svelte transition: chalk being written: the line wipes in left to right. */
 export const chalkIn = (node: Element, {delay = 0} = {}): TransitionConfig =>
@@ -38,7 +38,7 @@ export const chalkIn = (node: Element, {delay = 0} = {}): TransitionConfig =>
     ? fade(node, {duration: REDUCED_FADE_MS})
     : {
         delay,
-        duration: 520,
+        duration: 600,
         easing: cubicOut,
         css: (t) => `clip-path: inset(0 ${(1 - t) * 100}% 0 0); opacity: ${0.3 + t * 0.7}`,
       };
@@ -47,7 +47,7 @@ export const stamp = (node: Element): TransitionConfig =>
   reducedMotion.matches
     ? fade(node, {duration: REDUCED_FADE_MS})
     : {
-        duration: 460,
+        duration: 520,
         css: (t) => {
           const eased = backOut(t);
           return `transform: rotate(${-14 + (1 - eased) * 30}deg) scale(${1 + (1 - eased) * 1.1}); opacity: ${Math.min(1, t * 2.2)}`;
@@ -63,7 +63,7 @@ export const reveal = (root: HTMLElement) => {
         {opacity: 0.2, transform: 'translateY(10px)'},
         {opacity: 1, transform: 'none'},
       ],
-      {duration: 300, delay: i * 40, easing: EASE.out, fill: 'backwards'},
+      {duration: 360, delay: i * 50, easing: EASE.out, fill: 'backwards'},
     ),
   );
 };
@@ -94,7 +94,10 @@ export const slideOnResize = (panel: HTMLElement) => {
     const grownBy = height - lastHeight;
     lastHeight = height;
     if (Math.abs(grownBy) < 2 || panel.dataset.dragging) return;
-    animate(panel, [{transform: `translateY(${grownBy}px)`}, {transform: 'none'}], {duration: 320, easing: EASE.out});
+    animate(panel, [{transform: `translateY(${grownBy}px)`}, {transform: 'none'}], {
+      duration: DUR.base,
+      easing: EASE.out,
+    });
   });
   observer.observe(panel);
   return () => observer.disconnect();

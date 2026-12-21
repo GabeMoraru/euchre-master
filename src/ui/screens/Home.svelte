@@ -17,7 +17,7 @@
   let tilt = $state({x: 0, y: 0});
 
   /** the intro's beats, in ms: the squared pile rises in face down, fans out, then each Jack turns over in turn */
-  const INTRO = {startDelay: 200, riseStagger: 50, rise: 360, fan: 520, flipStagger: 130, flip: 460, flipLift: 26};
+  const INTRO = {startDelay: 200, riseStagger: 60, rise: 420, fan: 600, flipStagger: 150, flip: 540, flipLift: 28};
   /** one transform shape for every keyframe, so the browser tweens each part (no matrix shortcut through a flip) */
   const jackTransform = (lift: number, fanDegrees: number, depth: number, turnDegrees: number, scale = 1) =>
     `translateY(${lift}px) rotateZ(${fanDegrees}deg) translateZ(${depth}px) rotateY(${turnDegrees}deg) scale(${scale})`;

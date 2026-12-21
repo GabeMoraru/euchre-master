@@ -37,7 +37,7 @@
         {transform: 'translateY(-3%) rotate(-0.6deg)', opacity: 1, offset: 0.7},
         {transform: 'none'},
       ],
-      {duration: 560, easing: EASE.out},
+      {duration: 640, easing: EASE.out},
     );
   }
 

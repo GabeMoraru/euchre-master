@@ -77,8 +77,8 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --dur-fast: 150ms;
-  --dur-base: 280ms;
-  --dur-slow: 480ms;
+  --dur-base: 320ms;
+  --dur-slow: 560ms;
 
   /* the screen's height: svh in Safari (its toolbars come and go); lvh on the Home Screen, see below */
   --screen: 100svh;

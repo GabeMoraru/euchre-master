@@ -125,10 +125,10 @@
   }
 
   /** sitting back down: each card's flight back into place, ms */
-  const ARRIVAL_MS = 520;
+  const ARRIVAL_MS = 600;
   /** the deal's beats, in ms: every card gathers to the deck, then packets fly out one after another */
   // the last packet lands within BEAT_MS.deal (app/table.svelte.ts), before the first bot bids
-  const DEAL = {gather: 260, packetGap: 100, inPacketGap: 30, sail: 400, lift: 46};
+  const DEAL = {gather: 300, packetGap: 112, inPacketGap: 34, sail: 460, lift: 52};
   /** z-index while the deal runs: the deck's pile stacks in deal order, the next card to go on top */
   const dealZIndex = (slot: DealSlot) => 1000 - slot.packet * 5 - slot.inPacket;
   /** keyframes per sail: enough samples that the eased, lifted path reads as one smooth curve */
@@ -154,7 +154,7 @@
   }
 
   /** picking your hand up after the deal, ms: each card turns over and fans out, one after another, left to right */
-  const REVEAL = {afterLastCardLands: 90, stagger: 60, turn: 380, lift: 38, samples: 8};
+  const REVEAL = {afterLastCardLands: 110, stagger: 70, turn: 440, lift: 40, samples: 8};
   /** z-index of your cards from the moment they leave the deck: over the deck's pile, stacked left to right */
   const YOUR_DEALT_Z_INDEX = 1100;
   /**
@@ -278,7 +278,7 @@
     } else if (distance > cardWidth * 0.7) {
       // across the table: lifted off and set down, turning over on the way if it changes face
       const arc = {...lerp(from, to, 0.5), z: 60 + distance * 0.06, scale: Math.max(from.scale, to.scale) * 1.06};
-      duration = Math.min(620, 360 + distance * 0.45);
+      duration = Math.min(720, 420 + distance * 0.5);
       frames = [{pose: from}, {pose: arc}, {pose: to}];
     } else if (cardState.inTrick && !turned && to.z > from.z + 1) {
       // raised in place (a trick's winner on the coaster): a slower rise that eases off the table, not a snap
@@ -286,7 +286,7 @@
       easing = EASE.spring;
       frames = [{pose: from}, {pose: to}];
     } else {
-      duration = turned ? 420 : 260;
+      duration = turned ? 480 : 300;
       frames = [{pose: from}, {pose: to}];
     }
     element.style.zIndex = String(dealFrom ? dealZIndex(dealSlot) : 900 + to.layer);

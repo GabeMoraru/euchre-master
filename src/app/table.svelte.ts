@@ -33,11 +33,11 @@ export const BEAT_MS = {
   /** a bot choosing a card */
   botPlay: 560,
   /** the cards flying out at the start of a hand, before anyone acts */
-  deal: 1500,
+  deal: 1700,
   /** the table's cards coming back into place when you sit back down at a game in progress */
-  sitDown: 600,
+  sitDown: 700,
   /** a finished trick resting on the coaster before it slides to its winner */
-  trickRest: 1100,
+  trickRest: 1200,
   /** your only legal card, with auto-play on, before it plays itself */
   autoPlay: 650,
   /** a thrown-in deal before the next one */

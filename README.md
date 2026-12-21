@@ -26,16 +26,16 @@ npm run format                        # apply Prettier
 npm run assets                        # regenerate icons and launch screens (public/icons, public/splash)
 ```
 
-| Path                            | What                                                                                                          |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `src/main.ts`, `src/App.svelte` | entry and app shell (front door or table, sheets)                                                             |
-| `src/model/`                    | pure rules engine, per-seat views, the strategy search and its explanations (Node-testable)                   |
-| `src/app/`                      | the game in progress and its pacing, settings, stats, open sheet, reload onto a new deploy                    |
-| `src/ui/`                       | `screens/`, `table/` (3D cards, coaster, coach, bid bar, bar tab), `sheets/`, `parts/`                        |
-| `src/lib/`                      | motion primitives, device storage                                                                             |
-| `public/`                       | manifest, icons, launch screens, service worker (`sw.js`), copied as-is                                       |
-| `scripts/`                      | `parallel.js` (runs `npm run check`'s steps at once), `assets.js` (icons, launch screens)                     |
-| `test/`                         | `model.js`, `strategy.js` (Node); `taps.js`, `motion.js`, `mobile.js`, `install.js`, `update.js` (Playwright) |
+| Path                            | What                                                                                                                         |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.ts`, `src/App.svelte` | entry and app shell (front door or table, sheets)                                                                            |
+| `src/model/`                    | pure rules engine, per-seat views, the strategy search and its explanations (Node-testable)                                  |
+| `src/app/`                      | the game in progress and its pacing, settings, stats, open sheet, reload onto a new deploy                                   |
+| `src/ui/`                       | `screens/`, `table/` (3D cards, coaster, coach, bid bar, bar tab), `sheets/`, `parts/`                                       |
+| `src/lib/`                      | motion primitives, device storage                                                                                            |
+| `public/`                       | manifest, icons, launch screens, service worker (`sw.js`), copied as-is                                                      |
+| `scripts/`                      | `parallel.js` (runs `npm run check`'s steps at once), `assets.js` (icons, launch screens)                                    |
+| `test/`                         | `model.js`, `strategy.js` (Node); `taps.js`, `motion.js`, `gestures.js`, `mobile.js`, `install.js`, `update.js` (Playwright) |
 
 Changes land through pull requests: CI (`ci.yml`) runs `npm run check` and the tests in parallel jobs
 (`test/support/groups.js`); a passing PR by the owner merges itself (`auto-merge.yml`), and the merge publishes CI's

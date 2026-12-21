@@ -267,7 +267,7 @@ Die-cut and round. Beer mats are rounded squares (13px); coasters, tokens, score
 
 - **Do** animate every tap that changes the screen; `test/taps.js` fails any that does not.
 - **Do** honor reduced motion as fades of 150ms or less and color changes only, with no View Transitions (`test/motion.js`).
-- **Do** take curves and durations from `--ease-out`, `--ease-in`, `--ease-spring`, `--ease-sheet` and `--dur-fast` 150ms, `--dur-base` 280ms, `--dur-slow` 480ms (read by `lib/motion.ts`).
+- **Do** take curves and durations from `--ease-out`, `--ease-in`, `--ease-spring`, `--ease-sheet` and `--dur-fast` 150ms, `--dur-base` 320ms, `--dur-slow` 560ms (read by `lib/motion.ts`).
 - **Do** move cards by pose, never by swapping elements; screens change by View Transition slide.
 - **Do** keep targets at 44px or larger and pad by `--safe-top` / `--safe-bottom`; size the screen from `--screen`, not `100svh`.
 - **Do** print things in two inks on cream board with a double rule.

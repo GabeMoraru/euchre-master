@@ -150,7 +150,7 @@ export function tossFrames(
 ): {frames: FlightFrame[]; duration: number} {
   const distance = Math.hypot(to.x - from.x, to.y - from.y);
   const speed = clamp(MIN_TOSS_SPEED, Math.hypot(velocity.x, velocity.y), MAX_TOSS_SPEED);
-  const duration = Math.round(clamp(460, distance / (speed * 0.42), 760));
+  const duration = Math.round(clamp(520, distance / (speed * 0.38), 860));
   // the path leaves along the throw, then curves into the slot (a quadratic curve through a pulled control point)
   const scaleToSpeed = speed / (Math.hypot(velocity.x, velocity.y) || 1);
   let pullX = velocity.x * scaleToSpeed * duration * 0.24;

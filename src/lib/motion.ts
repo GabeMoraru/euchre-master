@@ -125,7 +125,7 @@ export function viewTransition(direction: 'push' | 'pop', update: () => void): V
 }
 
 /** a table's first flights after a screen change run this much slower than in play: the opening is the show */
-export const OPENING_PACE = 1.35;
+export const OPENING_PACE = 1.25;
 /**
  * How long a screen change started now still slides, ms (0 when none runs): what a new screen's own entrance waits
  * for. Read during the change's update, before its slide starts, so the slide's whole duration.
