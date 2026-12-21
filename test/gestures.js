@@ -62,7 +62,8 @@ const settled = () =>
     await p.evaluate(showScene, {name: 'lead', learning: 'off'});
     await p.waitForFunction(settled, null, {timeout: 6000});
     await p.evaluate(() => T.leaveTable());
-    await p.waitForTimeout(400);
+    // the home screen fully in: a Resume during the slide out would cancel it, leaving the table (and its cards) up
+    await p.waitForFunction(settled, null, {timeout: 6000});
     await p.locator('#resume').click();
     await p.waitForTimeout(80);
     const arriving = await p.evaluate(
