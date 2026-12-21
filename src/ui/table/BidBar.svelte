@@ -49,7 +49,13 @@
 <div class="bar">
   {#if bidding}
     {#key game.phase}
-      <div class="bids" in:rise|global data-round={game.phase === 'bid1' ? 1 : 2}>
+      <!-- a bid sinks the coasters away (the bots' turns follow); the next round's coasters rise in over them -->
+      <div
+        class="bids"
+        in:rise|global
+        out:rise|global={{y: 12, duration: 200}}
+        data-round={game.phase === 'bid1' ? 1 : 2}
+      >
         {#if canPass}
           <button
             class={['coasterButton round', {glow: glows({type: 'pass'})}]}
@@ -85,7 +91,9 @@
           aria-pressed={alone}
           onclick={() => (alone = !alone)}
         >
-          <span class="box"></span>Alone
+          <span class="box">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.6l3.1 3.1 6.6-7" /></svg>
+          </span>Alone
         </button>
       </div>
     {/key}
@@ -102,6 +110,10 @@
     display: grid;
     align-items: center;
     padding: 0 10px;
+  }
+  /* a leaving bid and what replaces it share the strip while one goes and the other comes */
+  .bar > * {
+    grid-area: 1 / 1;
   }
   .bids {
     display: flex;
@@ -151,6 +163,7 @@
     color: var(--text);
   }
   .box {
+    display: grid;
     width: 20px;
     height: 20px;
     border-radius: 4px;
@@ -159,10 +172,30 @@
       background-color var(--dur-fast) var(--ease-out),
       transform var(--dur-base) var(--ease-spring);
   }
+  .box svg {
+    width: 100%;
+    height: 100%;
+  }
+  /* the tick is drawn in, a pen stroke on the mat */
+  .box path {
+    fill: none;
+    stroke: var(--ink-black);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 15;
+    stroke-dashoffset: 15;
+    transition: stroke-dashoffset var(--dur-fast) var(--ease-in);
+  }
   .alone[aria-pressed='true'] .box {
     background: var(--mustard);
     transform: rotate(-8deg) scale(1.1);
   }
+  .alone[aria-pressed='true'] .box path {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset var(--dur-base) 60ms var(--ease-out);
+  }
+
   /* a narrow phone: round two's four buttons and Alone share 300 px */
   @media (max-width: 360px) {
     .bids {

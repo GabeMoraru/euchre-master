@@ -24,11 +24,9 @@ export const popIn = (node: Element, {delay = 0} = {}): TransitionConfig =>
   reducedMotion.matches
     ? fade(node, {duration: REDUCED_FADE_MS})
     : scale(node, {start: 0.4, duration: 380, delay, easing: backOut});
-/** Svelte transition: a panel rises into place. */
-export const rise = (node: Element, {y = 14, delay = 0} = {}): TransitionConfig =>
-  reducedMotion.matches
-    ? fade(node, {duration: REDUCED_FADE_MS})
-    : fly(node, {y, duration: 320, delay, easing: cubicOut});
+/** Svelte transition: a panel rises into place (as an exit: sinks away, best a little quicker). */
+export const rise = (node: Element, {y = 14, delay = 0, duration = 320} = {}): TransitionConfig =>
+  reducedMotion.matches ? fade(node, {duration: REDUCED_FADE_MS}) : fly(node, {y, duration, delay, easing: cubicOut});
 /** Svelte transition: chalk being written: the line wipes in left to right. */
 export const chalkIn = (node: Element, {delay = 0} = {}): TransitionConfig =>
   reducedMotion.matches
