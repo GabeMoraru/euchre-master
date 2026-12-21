@@ -240,6 +240,12 @@
     inset: 0;
     /* perspective (STAGE_PERSPECTIVE) fixed here, not on the coaster: the coaster moves when the coach comes or goes,
        and every 3D card would shift */
+    /* its own snapshot in a screen change (app.css), drawn with its perspective: in the screen's snapshot WebKit drops
+       it and the cards would jump when the slide ended */
+    view-transition-name: table-cards;
+    /* the table's edge for that snapshot, which the table's own clip no longer cuts: a fan reaching past the edge
+       would hang over the screen it slides in over */
+    overflow: clip;
   }
   .coachSlot {
     position: absolute;

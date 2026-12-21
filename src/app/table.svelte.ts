@@ -18,7 +18,7 @@ import {viewFor} from '../model/view.ts';
 import {explainCost} from '../model/explain.ts';
 import {randomSeed} from '../model/random.ts';
 import {loadSaved, save, STORAGE_KEYS} from '../lib/storage.ts';
-import {OPENING_PACE, screenChangeMs} from '../lib/motion.ts';
+import {OPENING_DEAL_SLIDE_FRACTION, OPENING_PACE, screenChangeMs} from '../lib/motion.ts';
 import {settings} from './settings.svelte.ts';
 import {recordDecision, recordGame, recordHand} from './stats.svelte.ts';
 
@@ -127,7 +127,9 @@ function commit(game: GameState) {
     table.handDecisions = {made: 0, matched: 0};
     table.dealsSoFar++;
     const opening = screenChangeMs();
-    cardsSettleAt = performance.now() + (opening + BEAT_MS.deal * (opening ? OPENING_PACE : 1)) * pace.scale;
+    cardsSettleAt =
+      performance.now() +
+      (opening * OPENING_DEAL_SLIDE_FRACTION + BEAT_MS.deal * (opening ? OPENING_PACE : 1)) * pace.scale;
   }
   if (game.result && previous?.result !== game.result) recordHand(game.result);
   if (game.phase === 'gameOver' && previous?.phase !== 'gameOver') recordGame(game);
@@ -224,7 +226,8 @@ export function continueAfterHand() {
 export function openTable() {
   table.screen = 'table';
   const opening = screenChangeMs();
-  const sittingDown = opening + BEAT_MS.sitDown * (opening ? OPENING_PACE : 1);
+  // the cards slide in with the table, or (no slide) come back into place on their own
+  const sittingDown = opening || BEAT_MS.sitDown;
   cardsSettleAt = Math.max(cardsSettleAt, performance.now() + sittingDown * pace.scale);
   schedule();
 }

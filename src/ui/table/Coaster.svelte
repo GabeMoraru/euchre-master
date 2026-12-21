@@ -168,6 +168,9 @@
        the layer's alpha every frame anything on the table moves */
     box-shadow: 0 18px 14px rgb(8 4 2 / 0.55);
     -webkit-tap-highlight-color: transparent;
+    /* its own snapshot in a screen change (app.css): WebKit leaves a 3D-transformed element out of the screen's
+       snapshot, and the coaster stood still where it lands while the table slid in round it */
+    view-transition-name: table-coaster;
   }
   .coaster > svg {
     width: 100%;
