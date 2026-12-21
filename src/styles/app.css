@@ -46,9 +46,8 @@
   --dur-base: 280ms;
   --dur-slow: 480ms;
 
-  /* the screen's height: on the Home Screen iOS can report 100svh short by the top inset (WebKit bug 301108),
-     so main.ts measures innerHeight into --screen */
-  --screen: 100vh;
+  /* the screen's height: svh in Safari (its toolbars come and go); lvh on the Home Screen, see below */
+  --screen: 100svh;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 
@@ -62,9 +61,25 @@
 html,
 body {
   margin: 0;
-  height: 100%;
-  overflow: hidden;
   overscroll-behavior: none;
+}
+/* iOS 26+ Home Screen app (viewport-fit=cover, black-translucent): after a launch or reload WebKit can make the
+   layout viewport env(safe-area-inset-top) shorter than the screen, leaving a dead strip at the foot (WebKit bug
+   301108). A root at least that much taller gets the whole screen back, capped at 100lvh so it never scrolls; it
+   needs the root free to grow: an overflow: hidden root kept the dead strip. svh and dvh keep the short height
+   there, so screen-tall boxes use --screen. Same as forma. */
+@media (display-mode: standalone) {
+  html {
+    min-height: min(100lvh, calc(100% + env(safe-area-inset-top)));
+  }
+  :root {
+    --screen: 100lvh;
+  }
+}
+body {
+  /* the table and front door are exactly one screen tall: nothing scrolls, and a card flying off the edge never
+     widens the page */
+  overflow-x: clip;
 }
 body {
   background: var(--walnut-0);

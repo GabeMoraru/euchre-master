@@ -6,11 +6,6 @@ import {table} from './app/table.svelte.ts';
 import {offerHomeScreenGuideOnFirstVisit, ui} from './app/ui.svelte.ts';
 import {installPressFeedback} from './ui/motion.ts';
 
-// the screen's real height (see --screen in app.css)
-const measureScreen = () => document.documentElement.style.setProperty('--screen', innerHeight + 'px');
-measureScreen();
-addEventListener('resize', measureScreen);
-
 // dev server only: ?fresh forgets everything this address saved, for a first run
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('fresh')) {
   localStorage.clear();
