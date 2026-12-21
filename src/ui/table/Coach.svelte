@@ -125,9 +125,10 @@
           {/key}
           {#if !compact}
             <ol class="odds">
-              {#if cardActionVerb}
-                <li class="oddsHead" aria-hidden="true">If you {cardActionVerb}…</li>
-              {/if}
+              <li class="oddsHead" aria-hidden="true">
+                <span>{cardActionVerb ? `If you ${cardActionVerb}…` : ''}</span>
+                <span>Chance to win the hand</span>
+              </li>
               {#each shownOptions as { option, winPercent, tone }, i (i)}
                 <li class={{best: i === 0}} data-gap-tone={tone}>
                   <span class="what"><SuitText text={optionLabel(option.action)} /></span>
@@ -139,8 +140,8 @@
             </ol>
             {#if likelierThanPick && !isCloseCall}
               <p class="tradeOff">
-                <SuitText text={optionLabel(likelierThanPick.option.action)} /> wins more often;
-                <SuitText text={optionLabel(advice.best)} /> scores more.
+                <SuitText text={optionLabel(likelierThanPick.option.action)} /> wins more often, but
+                <SuitText text={optionLabel(advice.best)} /> scores more on average.
               </p>
             {/if}
           {/if}
@@ -302,8 +303,11 @@
     color: var(--chalk);
     font-weight: 700;
   }
+  /* what the list is (left) and what its percents mean (right), over the bars */
   .odds li.oddsHead {
-    display: block;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
     margin-top: 2px;
     font: 700 11px var(--font-ui);
     letter-spacing: 0.14em;
@@ -352,8 +356,11 @@
     font-variant-numeric: tabular-nums;
     animation: fadeIn 600ms var(--ease-out) both;
   }
+  /* a note under the list, not another row of it: set off by a dashed chalk rule */
   .tradeOff {
-    margin: 2px 0 0;
+    margin: 4px 0 0;
+    padding-top: 6px;
+    border-top: 1px dashed rgb(241 237 226 / 0.3);
     font: 500 14px/1.3 var(--font-ui);
     color: var(--chalk-dim);
   }
