@@ -216,15 +216,18 @@
     /** slower, for show, after the slide */
     const pace = opening ? OPENING_PACE : 1;
     let delay = opening;
+    /** the gather into the deck; none on a fresh table, where the card already sits in the deck (from is the deck pose)
+     *  and a gather would only hold the table empty after the slide */
+    const gather = from === dealFrom ? 0 : DEAL.gather;
     /** your dealt card's stacking through the deal: under the cards dealt before it in the deck, then over the pile */
     let restackOnLeavingDeck: {afterMs: number; zIndex: number} | undefined;
     if (dealFrom && dealSlot.reveal) {
       // dealt to you: gather, sail out face down into your squared-up hand on the table, wait for your last card, then
       // pick the hand up: each card turns over and fans out in its turn
       const {order, landing, yourLastCard} = dealSlot.reveal;
-      const sailFrom = DEAL.gather + dealSlot.packet * DEAL.packetGap + dealSlot.inPacket * DEAL.inPacketGap;
+      const sailFrom = gather + dealSlot.packet * DEAL.packetGap + dealSlot.inPacket * DEAL.inPacketGap;
       const lastCardLands =
-        DEAL.gather + yourLastCard.packet * DEAL.packetGap + yourLastCard.inPacket * DEAL.inPacketGap + DEAL.sail;
+        gather + yourLastCard.packet * DEAL.packetGap + yourLastCard.inPacket * DEAL.inPacketGap + DEAL.sail;
       const revealFrom = lastCardLands + REVEAL.afterLastCardLands + order * REVEAL.stagger;
       duration = revealFrom + REVEAL.turn;
       const deck = {
@@ -234,7 +237,7 @@
       const landed = {...landing, rotateZ: to.rotateZ + landing.rotateZ - target.rotateZ};
       frames = [
         {pose: from, offset: 0, easing: 'cubic-bezier(0.45, 0, 0.25, 1)'},
-        {pose: deck, offset: DEAL.gather / duration},
+        {pose: deck, offset: gather / duration},
         ...sailFrames(deck, landed, sailFrom / duration, (sailFrom + DEAL.sail) / duration),
         ...revealFrames(landed, to, revealFrom / duration),
       ];
@@ -243,15 +246,15 @@
     } else if (dealFrom) {
       // gather into the dealer's deck (turning the short way), wait for this card's packet, then sail out and land
       const wait = dealSlot.packet * DEAL.packetGap + (dealSlot.stacked ? 0 : dealSlot.inPacket * DEAL.inPacketGap);
-      duration = DEAL.gather + wait + DEAL.sail;
-      const sailStart = (DEAL.gather + wait) / duration;
+      duration = gather + wait + DEAL.sail;
+      const sailStart = (gather + wait) / duration;
       const deck = {
         ...dealFrom,
         rotateZ: from.rotateZ + ((((dealFrom.rotateZ - from.rotateZ) % 360) + 540) % 360) - 180,
       };
       frames = [
         {pose: from, offset: 0, easing: 'cubic-bezier(0.45, 0, 0.25, 1)'},
-        {pose: deck, offset: DEAL.gather / duration},
+        {pose: deck, offset: gather / duration},
         ...sailFrames(deck, to, sailStart),
       ];
       easing = 'linear';

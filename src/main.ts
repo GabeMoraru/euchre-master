@@ -14,8 +14,9 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).has('fresh')) {
 
 installPressFeedback();
 mount(App, {target: document.body});
-// a first visit in Safari: once the front door has lit up, show how to add the app to the Home Screen
-const HOME_SCREEN_GUIDE_DELAY_MS = 1200;
+// a first visit in Safari: once the front door has lit up and the Jacks have all turned over (Home.svelte's INTRO
+// ends near 2.4 s), show how to add the app to the Home Screen; sooner, the sheet rises over the cards mid-flip
+const HOME_SCREEN_GUIDE_DELAY_MS = 2600;
 setTimeout(offerHomeScreenGuideOnFirstVisit, HOME_SCREEN_GUIDE_DELAY_MS);
 
 // production bundles (the test build too): a deploy while the app is open reloads into it, but only between games
