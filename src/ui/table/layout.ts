@@ -191,7 +191,8 @@ export function layoutTable(
       pose: {
         x: stage.coasterX + centered * handWidth,
         y: stage.handY + Math.abs(centered) ** 1.6 * 5 - lift,
-        z: 0,
+        // lifted toward the lamp too: its shadow slides off under it
+        z: Math.max(0, lift) * 1.1,
         rotateZ: centered * spreadDeg,
         rotateX: 0,
         rotateY: 0,
