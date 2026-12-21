@@ -153,6 +153,7 @@
       nudge={table.nudge}
       {note}
       {compact}
+      weCalledTrump={game.maker === null ? null : game.maker % 2 === 0}
       onhighlight={(cardsToShow) => {
         // the same cards again must not re-pose the table: a fresh array would cancel the deal in flight
         if (cardsToShow.join() !== highlight.join()) highlight = cardsToShow;

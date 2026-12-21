@@ -21,6 +21,7 @@
     nudge,
     note,
     compact,
+    weCalledTrump,
     onhighlight,
     onconfirm,
     ondismiss,
@@ -32,6 +33,8 @@
     note: string | null;
     /** a short screen: one line at a time */
     compact: boolean;
+    /** your team made trump (true), theirs did (false), or nobody yet (null): why a sweep matters */
+    weCalledTrump: boolean | null;
     onhighlight: (cards: Card[]) => void;
     onconfirm: () => void;
     ondismiss: () => void;
@@ -95,6 +98,18 @@
     const likeliest = others.toSorted((a, b) => b.winPercent - a.winPercent)[0];
     return pick && likeliest && likeliest.winPercent - pick.winPercent >= LIKELIER_GAP_PERCENT ? likeliest : null;
   });
+  const isBid = (action: Action) => action.type === 'orderUp' || action.type === 'call';
+  const isAlone = (action: Action) => isBid(action) && 'alone' in action && action.alone;
+  /**
+   * Why the pick scores more on average than a likelier move: what the bigger swing is. A loner pays 4; a call risks a
+   * euchre (2 to them); between calls, or once trump is made, it's the march (all five tricks) that pays 2.
+   */
+  function whyItScoresMore(pick: Action, likelier: Action): string {
+    if (isAlone(pick)) return 'a loner scores 4';
+    if (pick.type === 'pass' && isBid(likelier)) return 'a euchre costs 2';
+    if (isBid(pick)) return 'a march scores 2';
+    return weCalledTrump === false ? 'it guards against their march (2)' : 'a march scores 2';
+  }
   /** what the board is showing: a change of subject wipes it and writes the new one */
   const branch = $derived(nudge ? 'nudge' : note ? 'note' : mode === 'off' ? 'off' : advice);
   const showing = $derived(!!nudge || !!note || (mode !== 'off' && !!advice));
@@ -141,7 +156,8 @@
             {#if likelierThanPick && !isCloseCall}
               <p class="tradeOff">
                 <SuitText text={optionLabel(likelierThanPick.option.action)} /> wins more often, but
-                <SuitText text={optionLabel(advice.best)} /> scores more on average.
+                <SuitText text={optionLabel(advice.best)} /> scores more:
+                {whyItScoresMore(advice.best, likelierThanPick.option.action)}.
               </p>
             {/if}
           {/if}
