@@ -8,6 +8,8 @@ import type {Stage} from './layout.ts';
 export const HEADER_GAP_UNDER_STATUS_BAR_PX = 20;
 export const HEADER_ROW_PX = 58;
 export const HEADER_PX = HEADER_GAP_UNDER_STATUS_BAR_PX + HEADER_ROW_PX;
+/** the eye over the table: the stage's perspective, its origin a fraction of the stage's width and height */
+export const STAGE_PERSPECTIVE = {distancePx: 1000, originXFraction: 0.5, originYFraction: 0.4};
 /** the bid bar's height above your hand */
 export const BAR_PX = 60;
 

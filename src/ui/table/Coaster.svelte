@@ -8,11 +8,14 @@
   import {popIn, popOut, stamp} from '../motion.ts';
   import {animate, DUR, EASE} from '../../lib/motion.ts';
   import {TABLE_TILT_DEG} from './layout.ts';
+  import {STAGE_PERSPECTIVE} from './stage.ts';
 
   let {
     x,
     y,
     radius,
+    stageWidth,
+    stageHeight,
     leader,
     trump,
     maker,
@@ -22,6 +25,9 @@
     x: number;
     y: number;
     radius: number;
+    /** the stage's size: the coaster is seen from the stage's eye (STAGE_PERSPECTIVE) */
+    stageWidth: number;
+    stageHeight: number;
     /** who led the trick on the coaster (its seat mark lights), or nobody yet */
     leader: Seat | null;
     trump: Suit | null;
@@ -42,7 +48,19 @@
   const HOUSE_SEAT_SUIT: Record<Seat, Suit> = {0: 'S', 1: 'H', 2: 'C', 3: 'D'};
   const coasterInk = $derived(!trump ? 'var(--ink-house)' : isRedSuit(trump) ? 'var(--ink-red)' : 'var(--ink-black)');
 
-  const restingTransform = `translate(-50%, -50%) rotateX(${TABLE_TILT_DEG}deg)`;
+  /**
+   * Tilted into the table plane under the stage's perspective, drawn in its own transform (the eye's offset from the
+   * coaster's center, perspective, back): a parent's `perspective` is dropped from WebKit's View Transition snapshot,
+   * so the coaster slid in flat and jumped into perspective when the slide ended.
+   */
+  const restingTransform = $derived.by(() => {
+    const eyeOffsetX = STAGE_PERSPECTIVE.originXFraction * stageWidth - (x + radius);
+    const eyeOffsetY = STAGE_PERSPECTIVE.originYFraction * stageHeight - (y + radius);
+    return (
+      `translate(${eyeOffsetX}px, ${eyeOffsetY}px) perspective(${STAGE_PERSPECTIVE.distancePx}px) ` +
+      `translate(${-eyeOffsetX}px, ${-eyeOffsetY}px) translate(-50%, -50%) rotateX(${TABLE_TILT_DEG}deg)`
+    );
+  });
   let coaster: HTMLElement;
   let placed: {x: number; y: number; radius: number} | undefined;
   /**

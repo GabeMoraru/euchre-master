@@ -18,7 +18,7 @@
   import {settings} from '../../app/settings.svelte.ts';
   import {openSheet} from '../../app/ui.svelte.ts';
   import {arrivalFor, deckPose, layoutTable} from '../table/layout.ts';
-  import {BAR_PX, tableGeometry} from '../table/stage.ts';
+  import {BAR_PX, STAGE_PERSPECTIVE, tableGeometry} from '../table/stage.ts';
   import BarTab from '../table/BarTab.svelte';
   import BidBar from '../table/BidBar.svelte';
   import Coach from '../table/Coach.svelte';
@@ -146,17 +146,25 @@
     onmenu={() => openSheet('menu')}
   />
 
-  <div class="stage">
-    <Coaster
-      x={geometry.coasterX}
-      y={geometry.coasterY}
-      radius={geometry.coasterRadius}
-      {leader}
-      trump={game.trump}
-      maker={game.maker}
-      {resting}
-      oncollect={collectTrick}
-    />
+  <!-- outside the stage: it draws its own perspective, the stage's (CSS on a parent) is lost from iOS's View
+       Transition snapshot, and the coaster jumped when the slide ended -->
+  <Coaster
+    x={geometry.coasterX}
+    y={geometry.coasterY}
+    radius={geometry.coasterRadius}
+    stageWidth={geometry.width}
+    stageHeight={geometry.height}
+    {leader}
+    trump={game.trump}
+    maker={game.maker}
+    {resting}
+    oncollect={collectTrick}
+  />
+  <div
+    class="stage"
+    style:perspective="{STAGE_PERSPECTIVE.distancePx}px"
+    style:perspective-origin="{STAGE_PERSPECTIVE.originXFraction * 100}% {STAGE_PERSPECTIVE.originYFraction * 100}%"
+  >
     {#each cards as cardState (cardState.card)}
       <PlayingCard
         state={cardState}
@@ -230,9 +238,8 @@
   .stage {
     position: absolute;
     inset: 0;
-    perspective: 1000px;
-    /* fixed, not on the coaster: the coaster moves when the coach comes or goes, and every 3D card would shift */
-    perspective-origin: 50% 40%;
+    /* perspective (STAGE_PERSPECTIVE) fixed here, not on the coaster: the coaster moves when the coach comes or goes,
+       and every 3D card would shift */
   }
   .coachSlot {
     position: absolute;
