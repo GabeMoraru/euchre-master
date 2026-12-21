@@ -94,7 +94,7 @@
     const trick = currentTrick(game);
     if (!trick?.plays.length || !game.trump) return;
     const led = effectiveSuit(trick.plays[0].card, game.trump);
-    note = `${SUIT_NAME[led]} were led and you hold one, so you must follow suit.`;
+    note = `${SUIT_NAME[led]} led: you must follow suit.`;
     clearTimeout(noteTimer);
     noteTimer = setTimeout(() => (note = null), 3200);
   }

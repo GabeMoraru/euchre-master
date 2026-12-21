@@ -1,4 +1,4 @@
-<!-- The menu: coach mode, house rules for the next game, new game, how to play, back to the front door. -->
+<!-- The menu: coach mode, house rules for the next game, new game, how to play, home. -->
 <script lang="ts">
   import {GAME_LENGTHS} from '../../model/game.ts';
   import {DIFFICULTIES} from '../../model/strategy.ts';
@@ -16,14 +16,14 @@
   );
   const DIFFICULTY_LABEL = {easy: 'Easy', medium: 'Medium', hard: 'Hard'} as const;
   const DIFFICULTY_NOTE = {
-    easy: 'Casual players: sound, with the odd slip. Your partner always plays at full strength.',
-    medium: 'Solid rule-of-thumb players. Your partner always plays at full strength.',
-    hard: 'They think like the coach. Your partner always plays at full strength.',
+    easy: 'Slip up now and then.',
+    medium: 'Play by rule of thumb.',
+    hard: 'Play like the coach.',
   } as const;
   const MODE_NOTE = {
-    off: 'Just play. Your moves are still compared with the coach.',
-    hints: 'Leading questions, one at a time. A costly move gets a "sure?"',
-    optimal: 'The best move glows, with why and the odds.',
+    off: 'No help. Your coach match still counts.',
+    hints: 'Questions that lead to the move. Costly moves get a "Sure?"',
+    optimal: 'The best move, why, and the odds.',
   } as const;
 </script>
 
@@ -46,7 +46,9 @@
     value={settings.difficulty}
     onpick={(level) => (settings.difficulty = level)}
   />
-  {#key settings.difficulty}<p class="note" in:rise|global>{DIFFICULTY_NOTE[settings.difficulty]}</p>{/key}
+  {#key settings.difficulty}<p class="note" in:rise|global>
+      {DIFFICULTY_NOTE[settings.difficulty]} Your partner always plays its best.
+    </p>{/key}
 </section>
 
 <section class="group">
@@ -80,7 +82,7 @@
 <div class="actions">
   <button class="coasterButton primary" id="newGame" onclick={onnewgame}>New game</button>
   <button class="coasterButton" id="openHowTo" onclick={onhowto}>How to play</button>
-  <button class="coasterButton" id="goHome" onclick={onhome}>Front door</button>
+  <button class="coasterButton" id="goHome" onclick={onhome}>Home</button>
 </div>
 
 <style>

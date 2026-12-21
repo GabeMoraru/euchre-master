@@ -24,8 +24,8 @@
   <section>
     <h3>The deal</h3>
     <p>
-      Four players, two teams: you and your partner across the table against West and East. Only 9s through Aces are
-      used. Everyone gets {CARDS_PER_HAND} cards and one card is turned up on the coaster.
+      Two teams: you and your partner against West and East. Only 9s through Aces. Everyone gets {CARDS_PER_HAND}
+      cards, and one is turned up on the coaster.
     </p>
   </section>
 
@@ -55,7 +55,7 @@
         ? 'With stick the dealer on, the dealer must name one if everyone passes again.'
         : 'If everyone passes again, the hand is thrown in and the deal moves on.'}
     </p>
-    <p>Whoever names trump may go <b>alone</b>: their partner sits out, for a bigger reward.</p>
+    <p>Whoever names trump may go <b>alone</b>: their partner sits out, for more points.</p>
   </section>
 
   <section>
@@ -83,9 +83,9 @@
   <section>
     <h3>The coach</h3>
     <p>
-      Tap the neon sign to switch the coach. <b>Hints</b> asks the questions a good player asks, one at a time, and
-      stops you before a costly move. <b>Optimal</b> lights the best move and says why. The coach and the bots use the same
-      engine, and nobody at this table peeks at hidden cards.
+      Tap the neon sign to switch the coach. <b>Hints</b> asks questions that lead to the move, and checks a costly
+      move. <b>Optimal</b> shows the best move and why. <span class="good">Green</span> helps you,
+      <span class="bad">red</span> hurts. The bots use the same engine and never see hidden cards.
     </p>
   </section>
 
@@ -117,6 +117,16 @@
   }
   b {
     color: var(--coaster);
+  }
+  .good,
+  .bad {
+    font-weight: 700;
+  }
+  .good {
+    color: var(--chalk-green);
+  }
+  .bad {
+    color: var(--chalk-red);
   }
   .cards {
     display: flex;

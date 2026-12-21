@@ -1,5 +1,6 @@
 /* The coach's answer for one decision: shared by the bots (they play `best`), Optimal mode (shows `best`, `why`
-   and the option values) and Hints mode (walks `steps` one at a time). Types only. */
+   and the option values) and Hints mode (walks `steps` one at a time). Its words are plain text with two marks the
+   chalkboard colors: `{+good for you+}` in green, `{-bad for you-}` in red (`toneSegments` reads them). */
 import type {Card} from './cards.ts';
 import type {Action} from './game.ts';
 
@@ -24,8 +25,33 @@ export interface Advice {
   best: Action;
   /** every legal option, best first */
   options: OptionValue[];
-  /** one sentence: why `best` (Optimal mode) */
+  /** a short reason for `best`, without naming it (Optimal mode shows the move above it) */
   why: string;
   /** two to four steps from what to notice to what to do; the last step names the move (Hints mode) */
   steps: HintStep[];
+}
+
+export type Tone = 'good' | 'bad' | 'plain';
+export interface ToneSegment {
+  tone: Tone;
+  text: string;
+}
+
+const TONE_MARK = /\{([+-])(.*?)\1\}/g;
+
+/** splits coach text into plain, good and bad runs; a stray or unclosed mark throws */
+export function toneSegments(text: string): ToneSegment[] {
+  const segments: ToneSegment[] = [];
+  let plainStart = 0;
+  const pushPlain = (plain: string) => {
+    if (/\{[+-]|[+-]\}/.test(plain)) throw new Error(`toneSegments: unbalanced mark in "${text}"`);
+    if (plain) segments.push({tone: 'plain', text: plain});
+  };
+  for (const match of text.matchAll(TONE_MARK)) {
+    pushPlain(text.slice(plainStart, match.index));
+    segments.push({tone: match[1] === '+' ? 'good' : 'bad', text: match[2]});
+    plainStart = match.index + match[0].length;
+  }
+  pushPlain(text.slice(plainStart));
+  return segments;
 }
