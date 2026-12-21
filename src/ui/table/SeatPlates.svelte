@@ -40,11 +40,11 @@
         // under the bid bar, just above the top-left corner of your hand
         return `left:10px;top:${g.handY - g.cardWidth * 0.7 - 12}px`;
       case 1:
-        return `left:8px;top:${sideTop}px`;
+        return `left:10px;top:${sideTop}px`;
       case 2:
         return `left:${g.coasterX + g.cardWidth * 1.15}px;top:${g.partnerY - 18}px`;
       case 3:
-        return `right:8px;top:${sideTop}px`;
+        return `right:10px;top:${sideTop}px`;
     }
   }
 </script>

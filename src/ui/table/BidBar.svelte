@@ -105,7 +105,7 @@
   }
   .bids {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     justify-content: center;
     align-items: center;
   }
@@ -143,7 +143,8 @@
     align-items: center;
     gap: 6px;
     min-height: 44px;
-    padding: 0 4px;
+    /* no side padding: the gap to the button before it matches the gaps between the buttons */
+    padding: 0;
     font: 600 16px var(--font-ui);
     letter-spacing: 0.06em;
     text-transform: uppercase;

@@ -84,15 +84,16 @@
     inset: 0 0 auto;
     padding: var(--safe-top) 10px 0;
     height: calc(var(--safe-top) + 58px);
-    display: flex;
+    /* the scores sit on the screen's center line whatever the widths of the menu token and the sign beside them */
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    justify-content: space-between;
     gap: 6px;
     z-index: 1500;
     background: linear-gradient(rgb(16 9 5 / 0.85), rgb(16 9 5 / 0));
   }
   .header > :global(.token) {
-    flex: none;
+    justify-self: start;
   }
   .scores {
     display: flex;
@@ -181,6 +182,21 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
+  /* a narrow phone: everything tightens so the scores still fit on the center line between token and sign */
+  @media (max-width: 360px) {
+    .header {
+      padding-inline: 8px;
+      gap: 4px;
+    }
+    .scores {
+      gap: 4px;
+    }
+    .score {
+      width: 48px;
+      height: 48px;
+      padding: 4px 0 5px;
+    }
+  }
   /* the sign's words shrink with a narrow screen so "Optimal" always fits its board */
   .neonSwitch :global(.neon) {
     font-size: clamp(20px, 6.4vw, 26px) !important;
@@ -192,7 +208,7 @@
     padding: 0;
     /* fixed: the sign's words change length, the scores must not shift */
     width: clamp(78px, 24vw, 92px);
-    flex: none;
+    justify-self: end;
     /* the sign hangs on a dark backing board with two brass screws */
     border-radius: 10px;
     background:
