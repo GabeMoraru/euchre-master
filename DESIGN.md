@@ -20,7 +20,6 @@ colors:
   slate-2: "#2e3536"
   chalk: "#f1ede2"
   chalk-dim: "#b9b6ac"
-  chalk-green: "#9ee08f"
   chalk-red: "#ff9585"
   neon-mustard: "#ffc44a"
   neon-pink: "#ff5a5f"
@@ -173,7 +172,7 @@ Lamp-lit walnut underneath, a two-ink printed coaster on top, chalk and neon for
 
 - **Neon Mustard** (#ffc44a): the "Optimal" tube and everything Optimal points at (recommended-card outline and hum, the best odds bar, focus ring).
 - **Neon Pink** (#ff5a5f): the "Hint" tube only.
-- **Chalk Slate** (#23292a, raised #2e3536) with **Chalk** (#f1ede2) and **Chalk Dim** (#b9b6ac): the coach's board and its writing. **Chalk Green** (#9ee08f) and **Chalk Red** (#ff9585), bold, mark what helps or hurts you in the coach's words.
+- **Chalk Slate** (#23292a, raised #2e3536) with **Chalk** (#f1ede2) and **Chalk Dim** (#b9b6ac): the coach's board and its writing. **Chalk Red** (#ff9585) is the red suits' pips in any text (`SuitText`: never the emoji ♥♦); black suits are white chalk (ink black on paper). The coach's words carry no other color: what helps or hurts you is bold, so red only ever means a suit.
 
 ### Neutral
 

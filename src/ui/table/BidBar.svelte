@@ -5,6 +5,7 @@
   import {SUIT_NAME, SUITS, suitOf, type Suit} from '../../model/cards.ts';
   import {legalActions, type Action, type GameState} from '../../model/game.ts';
   import {rise} from '../motion.ts';
+  import SuitText from '../parts/SuitText.svelte';
   import {sameAction} from '../../app/table.svelte.ts';
 
   let {
@@ -99,7 +100,7 @@
     {/key}
   {:else}
     {#key status}
-      <p class="status" in:rise|global={{y: 8}} aria-live="polite">{status}</p>
+      <p class="status" in:rise|global={{y: 8}} aria-live="polite"><SuitText text={status} /></p>
     {/key}
   {/if}
 </div>

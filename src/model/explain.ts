@@ -15,7 +15,7 @@ import {
   SEAT_NAME,
   shortName,
   sortHand,
-  SUIT_NAME,
+  SUIT_SYMBOL,
   SUITS,
   trickPower,
   winningPlay,
@@ -50,9 +50,6 @@ export function explainDecision(view: PlayerView, best: Action, options: readonl
 
 // ---------------------------------------------------------------------------------------------------------------
 // Wording helpers
-
-const SUIT_PLURAL: Record<Suit, string> = {S: 'spades', H: 'hearts', C: 'clubs', D: 'diamonds'};
-const SUIT_SINGULAR: Record<Suit, string> = {S: 'spade', H: 'heart', C: 'club', D: 'diamond'};
 
 /** green on the chalkboard: helps you */
 const good = (text: string) => `{+${text}+}`;
@@ -99,7 +96,7 @@ function bowerNote(trumpCards: readonly Card[], trump: Suit): string {
   const left = trumpCards.find((c) => isLeftBower(c, trump));
   if (right && left) return ' Both bowers: the top 2 cards.';
   if (right) return ` ${shortName(right)} is the right bower, the top card.`;
-  if (left) return ` ${shortName(left)} counts as a ${SUIT_SINGULAR[trump]}: the left bower, 2nd best.`;
+  if (left) return ` ${shortName(left)} counts as a ${SUIT_SYMBOL[trump]}: the left bower, 2nd best.`;
   return '';
 }
 
@@ -130,7 +127,7 @@ function tonedCount(text: string, trumpCards: readonly Card[], trump: Suit): str
 function trumpCountAnswer(trumpCards: readonly Card[], trump: Suit, pickedUp: Card | null): string {
   if (!trumpCards.length) {
     const jacks = [`J${trump}`, `J${sameColorSuit(trump)}`] as Card[];
-    return `${bad('None')}: no ${SUIT_PLURAL[trump]}, no ${listCards(jacks, 'or')}.`;
+    return `${bad('None')}: no ${SUIT_SYMBOL[trump]}, no ${listCards(jacks, 'or')}.`;
   }
   const names = listWords(trumpCards.map((c) => shortName(c) + (c === pickedUp ? ' (picked up)' : '')));
   return `${tonedCount(String(trumpCards.length), trumpCards, trump)}: ${names}.${bowerNote(trumpCards, trump)}`;
@@ -142,7 +139,7 @@ function sideStrengthAnswer(hand: readonly Card[], trump: Suit): {answer: string
   const voids = trumpCardsIn(hand, trump).length ? emptySuits(hand, trump) : [];
   const acesText = `${good(listCards(aces))} should win ${aces.length === 1 ? 'a trick' : 'tricks'}.`;
   const voidsText = `No ${listWords(
-    voids.map((s) => SUIT_PLURAL[s]),
+    voids.map((s) => SUIT_SYMBOL[s]),
     'or',
   )}: you can ${good('trump them')}.`;
   if (aces.length && voids.length) return {answer: `${acesText} ${voidsText}`, cards: aces};
@@ -181,7 +178,7 @@ function explainRoundOne(view: PlayerView, best: Action): Explanation {
 
   const steps: HintStep[] = [
     {
-      question: `With ${SUIT_NAME[trump]} as trump, how many trump do you hold?`,
+      question: `With ${SUIT_SYMBOL[trump]} as trump, how many trump do you hold?`,
       answer: trumpCountAnswer(trumpCards, trump, iAmDealer ? upcard : null),
       cards: trumpCards,
     },
@@ -203,7 +200,7 @@ function explainRoundOne(view: PlayerView, best: Action): Explanation {
     move = iAmDealer ? 'Turn it down' : 'Pass';
     why =
       trumpCards.length === 0
-        ? `${bad('No ' + SUIT_PLURAL[trump])}: 3 tricks is out of reach.`
+        ? `${bad('No ' + SUIT_SYMBOL[trump])}: 3 tricks is out of reach.`
         : trumpCards.length === 1
           ? `${bad('Only 1 trump')}: won't take 3 tricks.`
           : !iAmDealer && !dealerIsPartner
@@ -237,11 +234,11 @@ function explainRoundTwo(view: PlayerView, best: Action, options: readonly Optio
   const steps: HintStep[] = [
     {
       question: 'Which suits can you call?',
-      answer: `Any but ${SUIT_NAME[turnedDown]}, which was turned down. Your best: ${SUIT_NAME[suit]}, with ${holding}.`,
+      answer: `Any but ${SUIT_SYMBOL[turnedDown]}, which was turned down. Your best: ${SUIT_SYMBOL[suit]}, with ${holding}.`,
       cards: trumpCards,
     },
     {
-      question: `With ${SUIT_NAME[suit]} as trump, what else could win a trick?`,
+      question: `With ${SUIT_SYMBOL[suit]} as trump, what else could win a trick?`,
       answer: side.answer,
       cards: side.cards,
     },
@@ -254,24 +251,24 @@ function explainRoundTwo(view: PlayerView, best: Action, options: readonly Optio
   else if (leftOfDealer)
     steps.push({
       question: 'You call first. Which suit is "next"?',
-      answer: `${SUIT_NAME[nextSuit]}: same color as the turned-down ${shortName(view.upcard)}. The dealer passed on that color, so ${good('its bowers are likelier yours')}.`,
+      answer: `${SUIT_SYMBOL[nextSuit]}: same color as the turned-down ${shortName(view.upcard)}. The dealer passed on that color, so ${good('its bowers are likelier yours')}.`,
     });
 
   const summary = handSummary(trumpCards, aces, suit);
   let why: string;
   let move: string;
   if (best.type === 'call' && best.alone) {
-    move = `Call ${SUIT_NAME[suit]} and go alone`;
+    move = `Call ${SUIT_SYMBOL[suit]} and go alone`;
     why = `${good(summary)}: enough without your partner. All 5 tricks alone scores 4.`;
   } else if (best.type === 'call') {
-    move = `Call ${SUIT_NAME[suit]}`;
+    move = `Call ${SUIT_SYMBOL[suit]}`;
     why =
       stuck && handStrength(handMask, suitIndex(suit)) < 2
-        ? `You must call, and ${SUIT_NAME[suit]} is your best suit.`
+        ? `You must call, and ${SUIT_SYMBOL[suit]} is your best suit.`
         : `${good(summary)}: a good shot at 3 tricks.`;
   } else {
     move = 'Pass';
-    why = `Your best suit, ${SUIT_NAME[suit]}, gives only ${bad(summary)}.`;
+    why = `Your best suit, ${SUIT_SYMBOL[suit]}, gives only ${bad(summary)}.`;
   }
   steps.push({
     question: stuck ? 'Which suit do you call?' : 'Call a suit, or pass?',
@@ -304,14 +301,14 @@ function explainDiscard(view: PlayerView, best: Action): Explanation {
         ? `${tonedCount(String(trumpCards.length), trumpCards, trump)}: ${listCards(trumpCards)}. Keep ${trumpCards.length === 1 ? 'it' : 'them'}.`
         : `${bad('None')}. Keep your best other cards.`;
   const voidAnswer = singletons.length
-    ? `${good('Yes')}: ${listWords(singletons.map((c) => `${shortName(c)} is your only ${SUIT_SINGULAR[effectiveSuit(c, trump)]}`))}.`
+    ? `${good('Yes')}: ${listWords(singletons.map((c) => `${shortName(c)} is your only ${SUIT_SYMBOL[effectiveSuit(c, trump)]}`))}.`
     : `${bad('No')}, not without burying an ace or a trump.`;
 
   let why: string;
   if (trumpCards.length === view.hand.length) why = `All trump, and it's the lowest.`;
   else if (discardSuit === trump) why = `A low trump matters less than ${good('your side winners')}.`;
   else if (singletons.includes(discard))
-    why = `It ${good(`empties your ${SUIT_PLURAL[discardSuit]}`)}, so you can trump them later.`;
+    why = `It ${good(`empties your ${SUIT_SYMBOL[discardSuit]}`)}, so you can trump them later.`;
   else why = `Your least useful card. Keep trump and aces.`;
 
   return {
@@ -362,7 +359,7 @@ function explainPlay(view: PlayerView, best: Action): Explanation {
 
 function makerAnswer(view: PlayerView, facts: PlayFacts): string {
   const maker = view.maker!;
-  const suit = SUIT_NAME[facts.trump];
+  const suit = SUIT_SYMBOL[facts.trump];
   const tally =
     facts.ourTricks + facts.theirTricks ? ` Tricks: you ${facts.ourTricks}, them ${facts.theirTricks}.` : '';
   if (maker === view.seat)
@@ -416,7 +413,7 @@ function explainLead(view: PlayerView, chosen: Card, facts: PlayFacts): Explanat
   else if (chosenIsTrump && chosenIsBoss)
     why = `${good('Top trump left')}: it wins and strips a trump from the makers.`;
   else if (chosenIsTrump) why = `Pull trump out of the makers' hands.`;
-  else if (chosenIsBoss) why = `${good(`Highest ${SUIT_SINGULAR[suit]} left`)}: only trump can stop it.`;
+  else if (chosenIsBoss) why = `${good(`Highest ${SUIT_SYMBOL[suit]} left`)}: only trump can stop it.`;
   else why = `Your least useful card. Save the strong ones.`;
 
   const steps: HintStep[] = [
@@ -473,8 +470,8 @@ function explainFollow(view: PlayerView, chosen: Card, facts: PlayFacts): Explan
   let leftNote = '';
   if (myLeft && led === trump) leftNote = ` Your ${shortName(myLeft)} is trump too.`;
   else if (myLeft && led === sameColorSuit(trump))
-    leftNote = ` Your ${shortName(myLeft)} is a ${SUIT_SINGULAR[trump]} now, not a ${SUIT_SINGULAR[led]}.`;
-  const ledText = `${SUIT_NAME[led]}: ${leader} led the ${shortName(firstPlay.card)}${ledLeftBower}.`;
+    leftNote = ` Your ${shortName(myLeft)} is a ${SUIT_SYMBOL[trump]} now, not a ${SUIT_SYMBOL[led]}.`;
+  const ledText = `${SUIT_SYMBOL[led]}: ${leader} led the ${shortName(firstPlay.card)}${ledLeftBower}.`;
   const followAnswer = following.length
     ? `${ledText} You have ${listCards(following)}, so you must play ${following.length === 1 ? 'it' : 'one'}.${leftNote}`
     : `${ledText} ${holdsTrump ? `You have none: ${good('trump it')} or throw anything` : 'You have none: play anything'}.${leftNote}`;
@@ -513,7 +510,7 @@ function explainFollow(view: PlayerView, chosen: Card, facts: PlayFacts): Explan
   else if (partnerWinning && !chosenWins) why = `${good(`Your partner's ${winnerName} is winning`)}: ${throwAway}`;
   else if (partnerWinning) why = `Your partner's ${winnerName} ${bad('might not hold')}. Take it yourself.`;
   else if (chosenWins && isTrump(chosen, trump) && led !== trump)
-    why = `Out of ${SUIT_PLURAL[led]}: ${good('trump it')}${cheapest ? ', as cheaply as you can' : ''}.`;
+    why = `Out of ${SUIT_SYMBOL[led]}: ${good('trump it')}${cheapest ? ', as cheaply as you can' : ''}.`;
   else if (chosenWins && seatsAfterMe.length === 0)
     why = `You play last: ${good('it wins')}${cheapest ? ', as cheaply as you can' : ''}.`;
   else if (chosenWins && isBoss(chosen, facts)) why = `${good('Nothing out beats it')}: take the trick.`;
