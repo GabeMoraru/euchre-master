@@ -1,10 +1,8 @@
-<!-- The big printed beer coaster in the middle of the table, lying in the table plane. Tricks land on it; it turns a
-     quarter at a time to face whoever leads; the trump suit is rubber-stamped on its rim when trump is made. Tap it to
-     sweep a finished trick away early. -->
+<!-- The big printed beer coaster in the middle of the table, lying in the table plane. Tricks land on it, each card in
+     the slot in front of the player who laid it; the seat mark of whoever led the trick lights up; the trump suit is
+     rubber-stamped in the middle, upright to you, when trump is made. Tap it to sweep a finished trick away early. -->
 <script lang="ts">
-  import {untrack} from 'svelte';
   import {SUIT_NAME, type Seat, type Suit} from '../../model/cards.ts';
-  import {animate, EASE} from '../../lib/motion.ts';
   import {stamp} from '../motion.ts';
   import {TABLE_TILT_DEG} from './layout.ts';
 
@@ -12,7 +10,7 @@
     x,
     y,
     radius,
-    facing,
+    leader,
     trump,
     resting,
     oncollect,
@@ -20,34 +18,16 @@
     x: number;
     y: number;
     radius: number;
-    /** the seat the coaster's printing turns toward (the leader of the trick in play) */
-    facing: Seat;
+    /** who led the trick on the coaster (its seat mark lights), or nobody yet */
+    leader: Seat | null;
     trump: Suit | null;
     /** a finished trick rests on it: a tap sweeps it to the winner */
     resting: boolean;
     oncollect: () => void;
   } = $props();
 
-  // the coaster always turns the short way round, so the angle keeps counting instead of wrapping
-  let angle = $state(0);
-  let element: HTMLElement | undefined;
-  const placement = (degrees: number) => `translate(-50%, -50%) rotateX(${TABLE_TILT_DEG}deg) rotateZ(${-degrees}deg)`;
-  $effect(() => {
-    const target = [0, 90, 180, 270][facing];
-    untrack(() => {
-      const current = ((angle % 360) + 360) % 360;
-      let delta = target - current;
-      if (delta > 180) delta -= 360;
-      if (delta < -180) delta += 360;
-      if (!delta) return;
-      const from = angle;
-      angle += delta;
-      animate(element, [{transform: placement(from)}, {transform: placement(angle)}], {
-        duration: 900,
-        easing: EASE.out,
-      });
-    });
-  });
+  /** each seat's mark on the rim, as the turn round the coaster's center (partner at the top, clockwise) */
+  const SEAT_MARK_DEGREES: Record<Seat, number> = {0: 180, 1: 270, 2: 0, 3: 90};
 </script>
 
 <!-- role is button only while a trick rests on it (then it is focusable) -->
@@ -58,8 +38,7 @@
   style:top="{y}px"
   style:width="{radius * 2}px"
   style:height="{radius * 2}px"
-  style:transform={placement(angle)}
-  bind:this={element}
+  style:transform="translate(-50%, -50%) rotateX({TABLE_TILT_DEG}deg)"
   onclick={() => resting && oncollect()}
   onkeydown={(e) => resting && (e.key === 'Enter' || e.key === ' ') && oncollect()}
   tabindex={resting ? 0 : undefined}
@@ -68,16 +47,22 @@
   id="coaster"
 >
   <!-- kept quiet on purpose: the cards on it are what you read. Two ink rules, a green ring, a small diamond at each
-       seat, and a faint house mark under the cards. -->
+       seat (the leader's lit), and a faint house mark under the cards until trump is stamped there. -->
   <svg viewBox="-100 -100 200 200" aria-hidden="true">
     <circle r="99" class="board" />
     <circle r="95" class="inkRing" />
     <circle r="91" class="inkRing thin" />
     <circle r="72" class="greenRing" />
-    {#each [0, 90, 180, 270] as degrees (degrees)}
-      <path d="M0 -87l4 5-4 5-4-5Z" class="seatMark" transform="rotate({degrees})" />
+    {#each [0, 1, 2, 3] as const as seat (seat)}
+      <g transform="rotate({SEAT_MARK_DEGREES[seat]})">
+        <path
+          d="M0 -87l4 5-4 5-4-5Z"
+          class={['seatMark', {led: leader === seat}]}
+          data-led={leader === seat || undefined}
+        />
+      </g>
     {/each}
-    <text y="9" text-anchor="middle" class="mark">Em</text>
+    <text y="9" text-anchor="middle" class={['mark', {hidden: !!trump}]}>Em</text>
   </svg>
   {#if trump}
     {#key trump}
@@ -125,19 +110,34 @@
   }
   .seatMark {
     fill: var(--brick);
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      fill var(--dur-base) var(--ease-out),
+      transform var(--dur-base) var(--ease-spring);
+  }
+  /* the leader's mark: a bigger bottle-green diamond pointing at who led */
+  .seatMark.led {
+    fill: var(--bottle);
+    transform: scale(1.9);
   }
   .mark {
     font: 40px var(--font-script);
     fill: var(--brick);
     opacity: 0.16;
+    transition: opacity var(--dur-base) var(--ease-out);
   }
+  .mark.hidden {
+    opacity: 0;
+  }
+  /* in the middle, under the trick's cards, always upright to you */
   .stamp {
     position: absolute;
     left: 50%;
-    top: 3%;
-    width: 25%;
+    top: 50%;
+    width: 21%;
     aspect-ratio: 1;
-    margin-left: -12.5%;
+    margin: -10.5% 0 0 -10.5%;
     display: grid;
     place-items: center;
     border-radius: 50%;

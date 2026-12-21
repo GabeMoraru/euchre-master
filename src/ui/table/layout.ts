@@ -88,13 +88,50 @@ const onTable = (x: number, y: number, rotateZ: number, faceUp: boolean, scale: 
   layer,
 });
 
-/** the deal's deck (and the kitty after round one): a squared-up pile by the dealer */
+/** where a seat plays its card on the coaster: the slot in front of it, on the axis toward the seat */
+function slotToward(stage: Stage, seat: Seat, reach: number): {x: number; y: number} {
+  const [dx, dy] = SEAT_DIRECTION[seat];
+  const squash = Math.cos((TABLE_TILT_DEG * Math.PI) / 180);
+  return {x: stage.coasterX + dx * reach, y: stage.coasterY + dy * reach * squash};
+}
+
+/** from the coaster's center toward each seat, on screen */
+const SEAT_DIRECTION: Record<Seat, [number, number]> = {0: [0, 1], 1: [-1, 0], 2: [0, -1], 3: [1, 0]};
+
+/**
+ * The deal's deck (and the kitty after round one): a squared-up pile in front of the dealer. Yours sits by the right
+ * edge beside your hand, clear of the status line and the bid bar.
+ */
 export function deckPose(stage: Stage, dealer: Seat, layer = 0): Pose {
+  if (dealer === 0) {
+    const x = stage.width - stage.cardWidth * 0.42;
+    const y = stage.handY - stage.cardWidth * 0.55;
+    return {...onTable(x, y, 0, false, 0.62, layer), z: layer * 0.6};
+  }
   const anchor = seatAnchor(stage, dealer);
   // close to the dealer, off the coaster so it never sits among the trick's cards
   const x = anchor.x + (stage.coasterX - anchor.x) * 0.26;
   const y = anchor.y + (stage.coasterY - anchor.y) * 0.26;
   return {...onTable(x, y, seatAngle(dealer), false, 0.62, layer), z: layer * 0.6};
+}
+
+/**
+ * Where a seat stacks the tricks it wins: beside its hand, on its right (yours by the right edge, your partner's left
+ * of their fan as you see it), the sides' below their fans, clear of their name plates.
+ */
+function wonTricksSpot(stage: Stage, seat: Seat): {x: number; y: number} {
+  const {width, cardWidth, handY} = stage;
+  const anchor = seatAnchor(stage, seat);
+  switch (seat) {
+    case 0:
+      return {x: width - cardWidth * 0.42, y: handY + cardWidth * 0.42};
+    case 1:
+      return {x: cardWidth * 0.42, y: anchor.y + cardWidth * 1.3};
+    case 2:
+      return {x: anchor.x - cardWidth * 1.35, y: anchor.y + cardWidth * 0.05};
+    case 3:
+      return {x: width - cardWidth * 0.42, y: anchor.y + cardWidth * 1.3};
+  }
 }
 
 /**
@@ -112,7 +149,7 @@ export function layoutTable(
   }: {collectedTricks: number; highlight?: readonly Card[]; recommended?: Card | null},
 ): CardState[] {
   const poses = new Map<Card, {pose: Pose; faceUp: boolean; playable?: boolean; blocked?: boolean}>();
-  const {coasterX, coasterY, coasterRadius} = stage;
+  const {coasterRadius} = stage;
   const restingTrick = game.tricks.find((t, i) => t.winner !== null && i >= collectedTricks);
   const trickOnCoaster = restingTrick ?? game.tricks.find((t) => t.winner === null);
 
@@ -174,30 +211,25 @@ export function layoutTable(
               0.55,
               100 + i,
             );
-      // a player sitting out lays the hand down flat, pushed back
+      // a player sitting out lays the hand down: a squared face-down pile
       if (sittingOut) {
-        pose.scale = 0.48;
-        pose.rotateZ = seatAngle(seat) + centered * 2;
+        const squared = onTable(anchor.x, anchor.y, seatAngle(seat) + centered * 1.5, false, 0.5, 100 + i);
+        Object.assign(pose, squared, {z: i * 0.6});
       }
       poses.set(card, {pose, faceUp: false});
     });
   }
 
-  // ---- tricks: the one in play (or resting) on the coaster, each card tossed in from its seat
-  const tossOffset = coasterRadius * 0.34;
+  // ---- tricks: the one in play (or resting) on the coaster. As at a real table, each player lays their card in the
+  // slot in front of them, turned to face them: who played what reads from where a card lies and which way it points.
   if (trickOnCoaster) {
     trickOnCoaster.plays.forEach((play, i) => {
-      const direction = [
-        [0, 1],
-        [-1, 0],
-        [0, -1],
-        [1, 0],
-      ][play.seat];
+      const slot = slotToward(stage, play.seat, coasterRadius * 0.5);
       const won = restingTrick && play.seat === restingTrick.winner;
       const pose = onTable(
-        coasterX + direction[0] * tossOffset * 1.1 + jitter(play.card, 8),
-        coasterY + direction[1] * tossOffset * 0.82 + jitter(play.card + 'y', 6),
-        seatAngle(play.seat) * 0.15 + jitter(play.card + 'r', 16),
+        slot.x + jitter(play.card, 6),
+        slot.y + jitter(play.card + 'y', 5),
+        seatAngle(play.seat) + jitter(play.card + 'r', 14),
         true,
         0.74,
         200 + i,
@@ -215,14 +247,7 @@ export function layoutTable(
     if (trick.winner === null || index >= collectedTricks) return;
     const winner = trick.winner;
     const n = wonCount[winner]++;
-    const anchor = seatAnchor(stage, winner);
-    // won tricks gather near the winner, on the table between them and the coaster
-    const pull = winner === 0 ? 0.62 : 0.5;
-    const baseX = anchor.x + (coasterX - anchor.x) * pull + (winner === 0 || winner === 2 ? stage.cardWidth * 1.15 : 0);
-    const baseY =
-      anchor.y +
-      (coasterY - anchor.y) * pull +
-      (winner === 1 || winner === 3 ? stage.cardWidth * (winner === 1 ? 0.9 : -0.9) : 0);
+    const {x: baseX, y: baseY} = wonTricksSpot(stage, winner);
     trick.plays.forEach((play, k) => {
       poses.set(play.card, {
         pose: {
@@ -241,12 +266,14 @@ export function layoutTable(
     });
   });
 
-  // ---- the kitty and upcard: on the coaster during round one, then a small pile by the dealer
+  // ---- the kitty and upcard: during round one in front of the dealer on the coaster (the dealer is the one who would
+  // pick it up), then a small pile by the dealer
   const bidding = game.phase === 'bid1';
   const kittyAnchor = deckPose(stage, game.dealer);
+  const dealerSlot = slotToward(stage, game.dealer, coasterRadius * 0.4);
   game.kitty.forEach((card, i) => {
     const pose = bidding
-      ? {...onTable(coasterX + i * 1.2, coasterY - i * 1.2, 4 + i * 3, false, 0.7, 50 + i), z: i}
+      ? {...onTable(dealerSlot.x + i * 1.2, dealerSlot.y - i * 1.2, 4 + i * 3, false, 0.7, 50 + i), z: i}
       : {...kittyAnchor, layer: 40 + i, z: i * 0.6, scale: 0.42, rotateZ: kittyAnchor.rotateZ + i * 5};
     poses.set(card, {pose, faceUp: false});
   });
@@ -254,7 +281,7 @@ export function layoutTable(
     // round one: face up on top of the kitty; turned down afterward (it sits face down on the kitty)
     const faceUp = bidding;
     const pose = bidding
-      ? {...onTable(coasterX, coasterY - 4, -3, true, 0.84, 60), z: 8}
+      ? {...onTable(dealerSlot.x, dealerSlot.y - 4, -3, true, 0.84, 60), z: 8}
       : {...kittyAnchor, layer: 44, z: 4, scale: 0.42, rotateZ: kittyAnchor.rotateZ - 8};
     poses.set(game.upcard, {pose, faceUp});
   }

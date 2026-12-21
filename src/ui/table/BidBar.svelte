@@ -186,7 +186,9 @@
     text-align: center;
     font: 600 17px var(--font-ui);
     letter-spacing: 0.04em;
-    color: var(--text-dim);
+    color: var(--text);
+    /* lamp-lit lettering on the wood grain: a soft dark halo keeps it legible over light streaks */
+    text-shadow: 0 1px 6px rgb(12 6 2 / 0.9);
   }
   @media (prefers-reduced-motion: reduce) {
     .glow {
