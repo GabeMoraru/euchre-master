@@ -116,7 +116,13 @@
 <div class="table wood" bind:clientWidth={width} bind:clientHeight={height} data-phase={game.phase}>
   <div class="safeProbe" {@attach measureSafeArea} aria-hidden="true"></div>
 
-  <Header scores={game.scores} {trickWinners} pointsToWin={game.rules.pointsToWin} onmenu={() => openSheet('menu')} />
+  <Header
+    scores={game.scores}
+    result={game.result}
+    {trickWinners}
+    pointsToWin={game.rules.pointsToWin}
+    onmenu={() => openSheet('menu')}
+  />
 
   <div class="stage">
     <Coaster

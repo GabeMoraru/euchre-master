@@ -1,6 +1,7 @@
 // Run with Playwright. Reduced motion moves nothing: every tap of every scene (the crawler of taps.js) starts only
 // short fades (≤150 ms) and color changes, and no View Transition. With motion: a new hand deals every card out of the
-// dealer's deck, flicking a card up plays it onto the coaster, and a sheet flicked down by its handle closes cleanly.
+// dealer's deck, flicking a card up plays it onto the coaster, a sheet flicked down by its handle closes cleanly, and a
+// euchre or a march tosses the scoring team's score coaster (a plain make, a resumed game do not).
 import assert from 'node:assert/strict';
 import open, {launch, setAnimationSpeed} from './support/app.js';
 import {crawlEveryTap, firstShard, SHARD} from './support/crawl.js';
@@ -91,8 +92,61 @@ import {showScene} from './support/scenes.js';
     await p.mouse.up();
     await p.waitForFunction(() => T.ui.sheet === null, null, {timeout: 3000});
 
+    // a big hand tosses the scoring team's coaster; a plain make, or a scored hand already on the table when it opens,
+    // does not
+    const tossesOn = (outcome, {resumed = false} = {}) =>
+      p.evaluate(
+        async ({outcome, resumed}) => {
+          const {newGame, applyAction, chooseAction, viewFor, nextHand, DEFAULT_RULES, table} = T;
+          const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+          const until = async (condition) => {
+            for (let frame = 0; frame < 300 && !condition(); frame++) await nextFrame();
+            if (!condition()) throw new Error('coaster toss: the table never ' + condition);
+          };
+          const scoreShown = () => !!document.querySelector('.score');
+          T.pace.scale = 1000;
+          for (let seed = 1; seed < 300; seed++) {
+            let state = newGame({...DEFAULT_RULES}, seed, 3);
+            for (let i = 0; i < 400 && state.phase !== 'gameOver'; i++) {
+              if (state.phase === 'handOver' || state.phase === 'thrownIn') {
+                state = nextHand(state);
+                continue;
+              }
+              const after = applyAction(state, chooseAction(viewFor(state, state.turn)));
+              if (after.result?.outcome !== outcome) {
+                state = after;
+                continue;
+              }
+              // the table opens fresh on the hand's final card (or, resumed, on the hand already scored)
+              // once the cards have landed (a card unmounted in flight errs) and the bar tab, if shown, has left
+              await until(() => ![...document.querySelectorAll('.card')].some((c) => c.getAnimations().length));
+              T.leaveTable();
+              await until(() => !scoreShown());
+              table.game = resumed ? after : state;
+              table.collectedTricks = state.tricks.filter((t) => t.winner !== null).length;
+              T.openTable();
+              await until(scoreShown);
+              table.game = after;
+              await nextFrame();
+              return [...document.querySelectorAll('.score .coaster')]
+                .filter((c) => c.getAnimations().some((a) => a.id === T.COASTER_TOSS_ANIMATION_ID))
+                .map((c) => Number(c.closest('.score').dataset.team));
+            }
+          }
+          throw new Error('no hand ending in ' + outcome);
+        },
+        {outcome, resumed},
+      );
+    const scoringTeam = () => p.evaluate(() => T.table.game.result.scoringTeam);
+    for (const outcome of ['euchre', 'march']) {
+      const tossed = await tossesOn(outcome);
+      assert.deepEqual(tossed, [await scoringTeam()], `a ${outcome} tosses the scoring team's coaster`);
+    }
+    assert.deepEqual(await tossesOn('made'), [], 'a plain make does not toss a coaster');
+    assert.deepEqual(await tossesOn('euchre', {resumed: true}), [], 'a resumed, scored hand does not toss');
+
     assert.deepEqual(errors, []);
-    console.log('Passed motion (gestures): deal, flick to play, short drag, sheet flick');
+    console.log('Passed motion (gestures): deal, flick to play, short drag, sheet flick, coaster toss');
   } finally {
     await browser.close();
   }

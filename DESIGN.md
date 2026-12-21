@@ -243,7 +243,7 @@ Die-cut and round. Beer mats are rounded squares (13px); coasters, tokens, score
 
 **Wooden token.** 44px round knotty-pine disc with a lamp highlight, 22px walnut SVG glyph (menu, close). Pressed `scale(0.94)`.
 
-**Score coaster.** 52px printed coaster: caption, slab numeral. Beneath the two coasters, one row of five notches for this hand's tricks, each filling and popping in the ink of the team that took it: bottle for us, brick for them.
+**Score coaster.** 52px printed coaster: caption, slab numeral. Beneath the two coasters, one row of five notches for this hand's tricks, each filling and popping in the ink of the team that took it: bottle for us, brick for them. A plain make ticks the number in; a euchre, march or lone march tosses the scoring team's coaster (`coasterToss.ts`, 1150 ms, while the last trick rests): flicked off its spot out over the table, two turns end over end, the old number until it first turns edge-on, then a slap and settle. Its shadow is a pre-drawn spot on the wood that grows, thins and slides away from the lamp as the coaster rises, a sliver when it is edge-on. Reduced motion: the number just changes.
 
 **Seat plate.** Pine nameplate, uppercase label type; the seat to act lights to a mustard plate with a slow lamp glow. The dealer button is a 24px cream coaster with a bottle "D"; the maker's badge is mustard; "sits out" is a chalk tag. Your plate sits just above your fan's top-left corner, its badges above it and the dealer chip pinned small over its left end, so nothing covers a card index.
 
