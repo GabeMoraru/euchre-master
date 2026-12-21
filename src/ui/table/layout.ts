@@ -1,0 +1,293 @@
+/* Where every one of the 24 cards sits on the table for a given moment of the game: a pose per card (position,
+   depth, rotation, face up or down, stacking). Pure: the card layer animates each card from its old pose to its new
+   one, so every change in the game becomes motion. Positions are in px from the stage's top-left corner. */
+import {DECK, effectiveSuit, legalPlays, sortHand, type Card, type Seat} from '../../model/cards.ts';
+import type {GameState} from '../../model/game.ts';
+
+export interface Pose {
+  x: number;
+  y: number;
+  /** toward the viewer, px */
+  z: number;
+  /** degrees */
+  rotateZ: number;
+  /** tilt into the table plane */
+  rotateX: number;
+  /** 0 face up, 180 face down */
+  rotateY: number;
+  scale: number;
+  /** paint order */
+  layer: number;
+}
+
+/** the stage's measured size and the regions the table screen gives the cards */
+export interface Stage {
+  width: number;
+  height: number;
+  /** center of the coaster, where tricks land */
+  coasterX: number;
+  coasterY: number;
+  coasterRadius: number;
+  /** vertical center of your hand */
+  handY: number;
+  /** top edge of the seat fans (your partner's) */
+  partnerY: number;
+  /** base card size at scale 1 */
+  cardWidth: number;
+}
+
+/** the table plane's tilt away from you (the coaster uses the same) */
+export const TABLE_TILT_DEG = 34;
+export const CARD_ASPECT = 1.4;
+
+export interface CardState {
+  card: Card;
+  pose: Pose;
+  faceUp: boolean;
+  /** yours and playable now */
+  playable: boolean;
+  /** yours, but not a legal play now (dimmed) */
+  blocked: boolean;
+  /** where it was dealt from, in deal order (for the deal animation) */
+  dealIndex: number;
+}
+
+const seatAngle = (seat: Seat) => [0, 90, 180, -90][seat];
+
+/** deterministic small jitter per card, so tossed cards don't line up like a grid */
+function jitter(seed: string, spread: number): number {
+  let hash = 0;
+  for (const ch of seed) hash = (hash * 31 + ch.charCodeAt(0)) | 0;
+  return ((((hash % 1000) + 1000) % 1000) / 1000 - 0.5) * spread;
+}
+
+/** where a seat's cards gather (its hand fan, its won tricks, the dealer's deck) */
+export function seatAnchor(stage: Stage, seat: Seat): {x: number; y: number} {
+  const {width, coasterX, coasterY, handY, partnerY} = stage;
+  switch (seat) {
+    case 0:
+      return {x: coasterX, y: handY};
+    case 1:
+      return {x: -width * 0.02, y: coasterY - stage.coasterRadius * 0.15};
+    case 2:
+      return {x: coasterX, y: partnerY};
+    case 3:
+      return {x: width * 1.02, y: coasterY - stage.coasterRadius * 0.15};
+  }
+}
+
+/** a card lying on the table plane */
+const onTable = (x: number, y: number, rotateZ: number, faceUp: boolean, scale: number, layer: number): Pose => ({
+  x,
+  y,
+  z: 0,
+  rotateZ,
+  rotateX: TABLE_TILT_DEG,
+  rotateY: faceUp ? 0 : 180,
+  scale,
+  layer,
+});
+
+/** the deal's deck: a squared-up pile by the dealer, pulled in toward the coaster */
+export function deckPose(stage: Stage, dealer: Seat, layer = 0): Pose {
+  const anchor = seatAnchor(stage, dealer);
+  const x = anchor.x + (stage.coasterX - anchor.x) * 0.45;
+  const y = anchor.y + (stage.coasterY - anchor.y) * 0.45;
+  return {...onTable(x, y, seatAngle(dealer), false, 0.62, layer), z: layer * 0.6};
+}
+
+/**
+ * Every card's pose for this moment. `collectedTricks`: finished tricks already swept to their winner; the next
+ * finished one still rests on the coaster. `highlight`: cards the coach points at (they lift a little).
+ * `recommended`: Optimal mode's pick (it rises out of the fan, over its neighbors).
+ */
+export function layoutTable(
+  game: GameState,
+  stage: Stage,
+  {
+    collectedTricks,
+    highlight = [],
+    recommended = null,
+  }: {collectedTricks: number; highlight?: readonly Card[]; recommended?: Card | null},
+): CardState[] {
+  const poses = new Map<Card, {pose: Pose; faceUp: boolean; playable?: boolean; blocked?: boolean}>();
+  const {coasterX, coasterY, coasterRadius} = stage;
+  const restingTrick = game.tricks.find((t, i) => t.winner !== null && i >= collectedTricks);
+  const trickOnCoaster = restingTrick ?? game.tricks.find((t) => t.winner === null);
+
+  // ---- your hand: an upright arc, legal cards lift when it's your turn
+  const yourTurn =
+    !restingTrick &&
+    game.turn === 0 &&
+    (game.phase === 'play' || game.phase === 'discard' || game.phase.startsWith('bid'));
+  const yourHand = sortHand(game.hands[0], game.trump);
+  const led =
+    trickOnCoaster?.plays.length && game.trump ? effectiveSuit(trickOnCoaster.plays[0].card, game.trump) : null;
+  const legal = new Set(
+    game.phase === 'play' && game.trump && yourTurn ? legalPlays(game.hands[0], led, game.trump) : game.hands[0],
+  );
+  const handCount = yourHand.length;
+  const handScale = 1;
+  const spreadDeg = Math.min(8.5, 34 / Math.max(1, handCount - 1));
+  const handWidth = stage.cardWidth * 0.62;
+  yourHand.forEach((card, i) => {
+    const centered = i - (handCount - 1) / 2;
+    const isPlayable = yourTurn && (game.phase === 'discard' || game.phase === 'play') && legal.has(card);
+    const isBlocked = yourTurn && game.phase === 'play' && !legal.has(card);
+    const picked = card === recommended;
+    const lift = (isPlayable ? 10 : 0) + (highlight.includes(card) ? 16 : 0) + (isBlocked ? -8 : 0) + (picked ? 16 : 0);
+    poses.set(card, {
+      pose: {
+        x: stage.coasterX + centered * handWidth,
+        y: stage.handY + Math.abs(centered) ** 1.6 * 5 - lift,
+        z: 0,
+        rotateZ: centered * spreadDeg,
+        rotateX: 0,
+        rotateY: 0,
+        scale: picked ? 1.06 : handScale,
+        layer: picked ? 400 : 300 + i,
+      },
+      faceUp: true,
+      playable: isPlayable,
+      blocked: isBlocked,
+    });
+  });
+
+  // ---- the bots' hands: face-down fans at their edges of the table
+  for (const seat of [1, 2, 3] as const) {
+    const hand = game.hands[seat];
+    const anchor = seatAnchor(stage, seat);
+    const count = hand.length;
+    hand.forEach((card, i) => {
+      const centered = i - (count - 1) / 2;
+      const along = centered * stage.cardWidth * 0.2;
+      const sittingOut = game.sittingOut === seat;
+      const pose =
+        seat === 2
+          ? onTable(anchor.x - along, anchor.y, 180 - centered * 7, false, 0.55, 100 + i)
+          : onTable(
+              anchor.x,
+              anchor.y + (seat === 1 ? along : -along),
+              seatAngle(seat) + centered * 7,
+              false,
+              0.55,
+              100 + i,
+            );
+      // a player sitting out lays the hand down flat, pushed back
+      if (sittingOut) {
+        pose.scale = 0.48;
+        pose.rotateZ = seatAngle(seat) + centered * 2;
+      }
+      poses.set(card, {pose, faceUp: false});
+    });
+  }
+
+  // ---- tricks: the one in play (or resting) on the coaster, each card tossed in from its seat
+  const tossOffset = coasterRadius * 0.34;
+  if (trickOnCoaster) {
+    trickOnCoaster.plays.forEach((play, i) => {
+      const direction = [
+        [0, 1],
+        [-1, 0],
+        [0, -1],
+        [1, 0],
+      ][play.seat];
+      const won = restingTrick && play.seat === restingTrick.winner;
+      const pose = onTable(
+        coasterX + direction[0] * tossOffset * 1.1 + jitter(play.card, 8),
+        coasterY + direction[1] * tossOffset * 0.82 + jitter(play.card + 'y', 6),
+        seatAngle(play.seat) * 0.15 + jitter(play.card + 'r', 16),
+        true,
+        0.74,
+        200 + i,
+      );
+      if (won) {
+        pose.z = 14;
+        pose.scale = 0.8;
+      }
+      poses.set(play.card, {pose, faceUp: true});
+    });
+  }
+  // ...swept tricks: small squared stacks in front of the winner, crossed so they can be counted
+  const wonCount: Record<Seat, number> = {0: 0, 1: 0, 2: 0, 3: 0};
+  game.tricks.forEach((trick, index) => {
+    if (trick.winner === null || index >= collectedTricks) return;
+    const winner = trick.winner;
+    const n = wonCount[winner]++;
+    const anchor = seatAnchor(stage, winner);
+    // won tricks gather near the winner, on the table between them and the coaster
+    const pull = winner === 0 ? 0.62 : 0.5;
+    const baseX = anchor.x + (coasterX - anchor.x) * pull + (winner === 0 || winner === 2 ? stage.cardWidth * 1.15 : 0);
+    const baseY =
+      anchor.y +
+      (coasterY - anchor.y) * pull +
+      (winner === 1 || winner === 3 ? stage.cardWidth * (winner === 1 ? 0.9 : -0.9) : 0);
+    trick.plays.forEach((play, k) => {
+      poses.set(play.card, {
+        pose: {
+          ...onTable(
+            baseX + n * 3,
+            baseY - n * 3,
+            seatAngle(winner) + (n % 2 ? 90 : 0) + jitter(play.card, 4),
+            false,
+            0.42,
+            20 + n * 4 + k,
+          ),
+          z: n * 1.5 + k * 0.3,
+        },
+        faceUp: false,
+      });
+    });
+  });
+
+  // ---- the kitty and upcard: on the coaster during round one, then a small pile by the dealer
+  const bidding = game.phase === 'bid1';
+  const kittyAnchor = deckPose(stage, game.dealer);
+  game.kitty.forEach((card, i) => {
+    const pose = bidding
+      ? {...onTable(coasterX + i * 1.2, coasterY - i * 1.2, 4 + i * 3, false, 0.7, 50 + i), z: i}
+      : {...kittyAnchor, layer: 40 + i, z: i * 0.6, scale: 0.42, rotateZ: kittyAnchor.rotateZ + i * 5};
+    poses.set(card, {pose, faceUp: false});
+  });
+  if (!poses.has(game.upcard)) {
+    // round one: face up on top of the kitty; turned down afterward (it sits face down on the kitty)
+    const faceUp = bidding;
+    const pose = bidding
+      ? {...onTable(coasterX, coasterY - 4, -3, true, 0.84, 60), z: 8}
+      : {...kittyAnchor, layer: 44, z: 4, scale: 0.42, rotateZ: kittyAnchor.rotateZ - 8};
+    poses.set(game.upcard, {pose, faceUp});
+  }
+
+  // every card must be somewhere: a missing one is a layout bug, not something to paper over
+  const missing = DECK.filter((c) => !poses.has(c));
+  if (missing.length) throw new Error('layoutTable: no place for ' + missing.join(', ') + ' in phase ' + game.phase);
+
+  const dealIndex = dealOrder(game);
+  return DECK.map((card) => {
+    const placed = poses.get(card)!;
+    return {
+      card,
+      pose: placed.pose,
+      faceUp: placed.faceUp,
+      playable: !!placed.playable,
+      blocked: !!placed.blocked,
+      dealIndex: dealIndex.get(card) ?? 24,
+    };
+  });
+}
+
+/**
+ * The order each card left the deck this hand (game.ts deals one at a time starting left of the dealer, and hands
+ * keep their dealt order as cards leave them). Played and discarded cards keep no index: the deal animation only
+ * runs at the start of a hand, when every card is still where it was dealt.
+ */
+function dealOrder(game: GameState): Map<Card, number> {
+  const order = new Map<Card, number>();
+  for (let seat = 0; seat < 4; seat++) {
+    const offset = (seat - game.dealer - 1 + 8) % 4;
+    game.hands[seat].forEach((card, k) => order.set(card, k * 4 + offset));
+  }
+  order.set(game.upcard, 20);
+  game.kitty.forEach((card, i) => order.set(card, 21 + i));
+  return order;
+}

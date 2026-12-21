@@ -1,0 +1,223 @@
+<!-- The card table: header, the coaster, all 24 cards in 3D, the seat plates, the coach's chalkboard, your bid bar,
+     and the bar tab between hands. Reads `table` and `coach` (app/table.svelte.ts) and calls its actions. -->
+<script lang="ts">
+  import {effectiveSuit, SEAT_NAME, SUIT_NAME, type Card, type Seat} from '../../model/cards.ts';
+  import {currentTrick, type Action} from '../../model/game.ts';
+  import {
+    act,
+    coach,
+    collectTrick,
+    continueAfterHand,
+    dismissNudge,
+    handSettled,
+    startNewGame,
+    table,
+    trickResting,
+    yourTurn,
+  } from '../../app/table.svelte.ts';
+  import {settings} from '../../app/settings.svelte.ts';
+  import {openSheet} from '../../app/ui.svelte.ts';
+  import {deckPose, layoutTable} from '../table/layout.ts';
+  import {BAR_PX, tableGeometry} from '../table/stage.ts';
+  import BarTab from '../table/BarTab.svelte';
+  import BidBar from '../table/BidBar.svelte';
+  import Coach from '../table/Coach.svelte';
+  import Coaster from '../table/Coaster.svelte';
+  import Header from '../table/Header.svelte';
+  import PlayingCard from '../table/PlayingCard.svelte';
+  import SeatPlates from '../table/SeatPlates.svelte';
+
+  let {ongohome}: {ongohome: () => void} = $props();
+
+  let width = $state(390);
+  let height = $state(844);
+  let safe = $state({top: 0, bottom: 0});
+  /** attachment: reads the safe-area insets (CSS env()) off a hidden probe, again whenever the screen size changes */
+  function measureSafeArea(probe: HTMLElement) {
+    void width;
+    void height;
+    const style = getComputedStyle(probe);
+    safe = {top: parseFloat(style.paddingTop) || 0, bottom: parseFloat(style.paddingBottom) || 0};
+  }
+
+  const game = $derived(table.game!);
+  const geometry = $derived(tableGeometry(width, height, safe.top, safe.bottom, settings.learning !== 'off'));
+  const advice = $derived(coach.advice);
+  let highlight = $state<Card[]>([]);
+  /** a fresh hand: the cards gather to the dealer and fly out */
+  const deal = $derived(
+    game.phase === 'bid1' && game.bids.length === 0
+      ? {key: game.handNumber, from: deckPose(geometry, game.dealer)}
+      : null,
+  );
+  const recommendedCard = $derived.by((): Card | null => {
+    if (settings.learning !== 'optimal' || !advice) return null;
+    const best = advice.best;
+    return best.type === 'play' || best.type === 'discard' ? best.card : null;
+  });
+  const cards = $derived(
+    layoutTable(game, geometry, {collectedTricks: table.collectedTricks, highlight, recommended: recommendedCard}),
+  );
+  const resting = $derived(trickResting());
+  const yours = $derived(yourTurn());
+  const decisionPhase = $derived(['bid1', 'bid2', 'discard', 'play'].includes(game.phase));
+  const activeSeat = $derived<Seat | null>(decisionPhase && !resting ? game.turn : null);
+  const trickOnCoaster = $derived(
+    game.tricks.find((t, i) => t.winner !== null && i >= table.collectedTricks) ?? currentTrick(game),
+  );
+  const facing = $derived<Seat>(trickOnCoaster ? trickOnCoaster.leader : game.turn);
+  /** tricks shown in the header: only the ones swept to their winners */
+  const tricksTaken = $derived.by((): [number, number] => {
+    const won: [number, number] = [0, 0];
+    game.tricks.slice(0, table.collectedTricks).forEach((t) => t.winner !== null && won[t.winner % 2]++);
+    return won;
+  });
+
+  const nameOf = (seat: Seat) => (seat === 0 ? 'You' : seat === 2 ? 'Your partner' : SEAT_NAME[seat]);
+  const status = $derived.by((): string => {
+    if (game.phase === 'thrownIn') return 'Everyone passed. Thrown in.';
+    if (resting) {
+      const winner = game.tricks[table.collectedTricks].winner!;
+      return winner === 0 ? 'You take the trick' : `${nameOf(winner)} takes it`;
+    }
+    if (yours && game.phase === 'discard') return 'Tap a card to bury it';
+    if (yours && game.phase === 'play') {
+      const trick = currentTrick(game);
+      if (!trick?.plays.length) return 'Your lead: tap a card or flick it up';
+      return `${SUIT_NAME[effectiveSuit(trick.plays[0].card, game.trump!)]} led: follow if you can`;
+    }
+    if (!decisionPhase) return '';
+    const verb = game.phase === 'play' ? 'to play' : game.phase === 'discard' ? 'picks up and buries' : 'to bid';
+    return `${nameOf(game.turn)} ${verb}…`;
+  });
+
+  // ---- notes and moves
+  let note = $state<string | null>(null);
+  let noteTimer: ReturnType<typeof setTimeout> | undefined;
+  function blocked() {
+    const trick = currentTrick(game);
+    if (!trick?.plays.length || !game.trump) return;
+    const led = effectiveSuit(trick.plays[0].card, game.trump);
+    note = `${SUIT_NAME[led]} were led and you hold one, so you must follow suit.`;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => (note = null), 3200);
+  }
+  function play(card: Card) {
+    if (!yours) return;
+    act(game.phase === 'discard' ? {type: 'discard', card} : {type: 'play', card});
+  }
+  const bid = (action: Action) => act(action);
+  const compact = $derived(geometry.coachBottom - geometry.coachTop < 140);
+</script>
+
+<div class="table wood" bind:clientWidth={width} bind:clientHeight={height} data-phase={game.phase}>
+  <div class="safeProbe" {@attach measureSafeArea} aria-hidden="true"></div>
+
+  <Header
+    scores={game.scores}
+    tricks={tricksTaken}
+    trump={game.trump}
+    pointsToWin={game.rules.pointsToWin}
+    onmenu={() => openSheet('menu')}
+  />
+
+  <div class="stage">
+    <Coaster
+      x={geometry.coasterX}
+      y={geometry.coasterY}
+      radius={geometry.coasterRadius}
+      {facing}
+      trump={game.trump}
+      {resting}
+      oncollect={collectTrick}
+    />
+    {#each cards as cardState (cardState.card)}
+      <PlayingCard
+        state={cardState}
+        trump={game.trump}
+        cardWidth={geometry.cardWidth}
+        {deal}
+        recommended={recommendedCard === cardState.card}
+        highlighted={highlight.includes(cardState.card)}
+        onplay={play}
+        onblocked={blocked}
+      />
+    {/each}
+  </div>
+
+  <SeatPlates {game} {geometry} {activeSeat} />
+
+  <div class="coachSlot" style:top="{geometry.coachTop}px" style:height="{geometry.coachBottom - geometry.coachTop}px">
+    <Coach
+      advice={yours ? advice : null}
+      mode={settings.learning}
+      nudge={table.nudge}
+      {note}
+      {compact}
+      onhighlight={(cardsToShow) => (highlight = cardsToShow)}
+      onconfirm={() => table.nudge && act(table.nudge.action, {confirmed: true})}
+      ondismiss={dismissNudge}
+    />
+  </div>
+
+  <div class="barSlot" style:top="{geometry.barTop}px" style:height="{BAR_PX}px">
+    <BidBar
+      {game}
+      yourTurn={yours}
+      {status}
+      recommended={settings.learning === 'optimal' && advice ? advice.best : null}
+      onact={bid}
+    />
+  </div>
+
+  {#if handSettled()}
+    <BarTab
+      {game}
+      decisions={table.handDecisions}
+      onnext={continueAfterHand}
+      onagain={() => startNewGame()}
+      onhome={ongohome}
+    />
+  {/if}
+</div>
+
+<style>
+  .table {
+    position: relative;
+    height: var(--screen);
+    overflow: clip;
+    isolation: isolate;
+  }
+  .safeProbe {
+    position: absolute;
+    visibility: hidden;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+  .stage {
+    position: absolute;
+    inset: 0;
+    perspective: 1000px;
+    /* fixed, not on the coaster: the coaster moves when the coach comes or goes, and every 3D card would shift */
+    perspective-origin: 50% 40%;
+  }
+  .coachSlot {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    z-index: 1400;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    pointer-events: none;
+  }
+  .coachSlot :global(.coach) {
+    pointer-events: auto;
+  }
+  .barSlot {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 1450;
+  }
+</style>

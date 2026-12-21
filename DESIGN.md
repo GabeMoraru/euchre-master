@@ -1,0 +1,278 @@
+---
+name: Euchre Master
+description: A late-night Midwest tavern card table on an iPhone: walnut, printed beer coasters, chalk and neon.
+colors:
+  walnut-0: "#1c120b"
+  walnut-1: "#2b1a0f"
+  walnut-2: "#3a2414"
+  walnut-3: "#5a3a22"
+  pine: "#b07a45"
+  card-stock: "#f4ead3"
+  coaster: "#efe2c4"
+  coaster-shade: "#e0cfa8"
+  brick: "#b8352a"
+  brick-deep: "#8e2a1f"
+  mustard: "#e2a93b"
+  bottle: "#245a44"
+  bottle-deep: "#183e2f"
+  ink-black: "#231a14"
+  slate: "#23292a"
+  slate-2: "#2e3536"
+  chalk: "#f1ede2"
+  chalk-dim: "#b9b6ac"
+  neon-mustard: "#ffc44a"
+  neon-pink: "#ff5a5f"
+  text: "#f6ecd6"
+  text-dim: "#cdb995"
+typography:
+  sign:
+    fontFamily: "Yellowtail, cursive"
+    fontSize: "40px"
+    fontWeight: 400
+    lineHeight: 1
+  sheet-title:
+    fontFamily: "Yellowtail, cursive"
+    fontSize: "34px"
+    fontWeight: 400
+    lineHeight: 1.1
+  coach-title:
+    fontFamily: "Yellowtail, cursive"
+    fontSize: "26px"
+    fontWeight: 400
+    lineHeight: 1
+  numeral:
+    fontFamily: "Alfa Slab One, serif"
+    fontSize: "21px"
+    fontWeight: 400
+    lineHeight: 1
+  button:
+    fontFamily: "Alfa Slab One, serif"
+    fontSize: "19px"
+    fontWeight: 400
+    lineHeight: 1
+    letterSpacing: "0.02em"
+  body:
+    fontFamily: "Barlow Condensed, system-ui, sans-serif"
+    fontSize: "17px"
+    fontWeight: 500
+    lineHeight: 1.35
+    fontFeature: "\"tnum\""
+  label:
+    fontFamily: "Barlow Condensed, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 700
+    letterSpacing: "0.16em"
+rounded:
+  plate: "4px"
+  chalk-button: "8px"
+  chalkboard: "10px"
+  coaster-button: "13px"
+  sheet: "22px"
+  round: "50%"
+spacing:
+  edge: "10px"
+  gutter: "12px"
+  panel: "16px"
+  page: "20px"
+components:
+  coaster-button:
+    backgroundColor: "{colors.coaster}"
+    textColor: "{colors.brick}"
+    typography: "{typography.button}"
+    rounded: "{rounded.coaster-button}"
+    padding: "0 18px"
+    height: "48px"
+  coaster-button-primary:
+    backgroundColor: "{colors.brick}"
+    textColor: "{colors.coaster}"
+    typography: "{typography.button}"
+    rounded: "{rounded.coaster-button}"
+    padding: "0 18px"
+    height: "48px"
+  coaster-button-round:
+    backgroundColor: "{colors.coaster}"
+    textColor: "{colors.brick}"
+    rounded: "{rounded.round}"
+    size: "56px"
+  token:
+    backgroundColor: "{colors.pine}"
+    textColor: "{colors.walnut-0}"
+    rounded: "{rounded.round}"
+    size: "44px"
+  chalkboard:
+    backgroundColor: "{colors.slate}"
+    textColor: "{colors.chalk}"
+    rounded: "{rounded.chalkboard}"
+    padding: "12px 16px"
+  chalk-button:
+    backgroundColor: "{colors.slate}"
+    textColor: "{colors.chalk}"
+    rounded: "{rounded.chalk-button}"
+    padding: "0 14px"
+    height: "40px"
+  chalk-button-strong:
+    backgroundColor: "{colors.chalk}"
+    textColor: "{colors.slate}"
+    rounded: "{rounded.chalk-button}"
+    padding: "0 14px"
+    height: "40px"
+  score-coaster:
+    backgroundColor: "{colors.coaster}"
+    textColor: "{colors.bottle}"
+    typography: "{typography.numeral}"
+    rounded: "{rounded.round}"
+    size: "52px"
+  seat-plate:
+    backgroundColor: "{colors.pine}"
+    textColor: "{colors.walnut-0}"
+    typography: "{typography.label}"
+    rounded: "{rounded.plate}"
+    padding: "3px 9px 2px"
+  sheet:
+    backgroundColor: "{colors.walnut-1}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.sheet}"
+    padding: "6px 20px 22px"
+---
+
+# Design System: Euchre Master
+
+## Overview
+
+**Creative North Star: "The Tavern Table at Closing Time"**
+
+You sit at a lacquered walnut table under a hanging lamp. Everything you touch is a bar object: cards are printed card stock, buttons are matte die-cut beer mats, the menu is a round wooden token, tricks land on a giant printed coaster, the coach writes on the chalk specials board, and the learning mode is a neon sign that hums on. The world is warm, dark and lamp-lit; the only cold light in the room is neon.
+
+The table is the interface. Play happens where the cards are, in CSS 3D with the table tilted away from you; decisions sit on a coaster bar above your hand, not in dialogs. Rejected: flat green felt, sprite cards in a grid, glossy pill buttons, a modal for every choice.
+
+**Key Characteristics:**
+
+- Walnut ground, cream coaster board, two-color brick and bottle-green printing, mustard as the warm accent.
+- Three faces, three jobs: sign-painter script, woodtype slab, condensed UI sans.
+- Matte printed materials with paper grain (SVG fractal noise), never gloss.
+- 3D cards posed and flown, never swapped; every state-changing tap animates.
+- iPhone portrait only, 320×568 to 440×956, standalone, safe areas honored.
+
+## Colors
+
+Lamp-lit walnut underneath, a two-ink printed coaster on top, chalk and neon for the coach.
+
+### Primary
+
+- **Brick Ink** (#b8352a): the coaster's print ink. Coaster button text and rings, the primary coaster button's board, red suits, "them" score, losing headline. Pressed or deeper print: **Brick Deep** (#8e2a1f).
+- **Coaster Board** (#efe2c4): matte pulp board of every coaster button, score coaster, the trick coaster and the trump stamp. Shade: **Coaster Shade** (#e0cfa8).
+
+### Secondary
+
+- **Bottle Green** (#245a44): the coaster's second ink. The trick coaster's wide inner ring, "us" score, winning headline, bar-tab ruling. Deep: **Bottle Deep** (#183e2f).
+- **Mustard** (#e2a93b): the warm printed accent. Trump corner flash and ribbon on cards, card-back rules, the active seat plate, the Alone checkbox, `accent-color` and `::selection`.
+
+### Tertiary
+
+- **Neon Mustard** (#ffc44a): the "Optimal" tube and everything Optimal points at (recommended-card outline and hum, the best odds bar, focus ring).
+- **Neon Pink** (#ff5a5f): the "Hint" tube only.
+- **Chalk Slate** (#23292a, raised #2e3536) with **Chalk** (#f1ede2) and **Chalk Dim** (#b9b6ac): the coach's board and its writing.
+
+### Neutral
+
+- **Walnut** (#1c120b, #2b1a0f, #3a2414, #5a3a22) and **Knotty Pine** (#b07a45): the table, sheets, wooden tokens and plates. #1c120b is the page ground.
+- **Card Stock** (#f4ead3): card faces and card-back ovals. **Ink Black** (#231a14): black suits, receipt text.
+- **Lamplight Text** (#f6ecd6) and **Text Dim** (#cdb995): text set directly on wood.
+
+### Named Rules
+
+**The Two-Ink Rule.** Anything printed (coasters, cards, the stamp, the receipt) uses cream board plus brick and bottle-green ink, with mustard as the only spot color; no other inks.
+
+**The Neon Means Coach Rule.** Neon light belongs to the coach: neon mustard marks the optimal move, neon pink marks hints. Nothing else on the table glows except the lamp-lit active seat plate.
+
+## Typography
+
+**Script:** Yellowtail (cursive), the sign painter: the name, neon tubes, sheet titles, coach headlines, the bar-tab verdict.
+**Slab:** Alfa Slab One (serif), the woodtype: numerals, card indices and courts, every coaster button label.
+**UI:** Barlow Condensed 500/600/700 (system-ui fallback): all running text, labels and controls that are not coasters. Tabular numerals globally.
+
+### Hierarchy
+
+- **Sign** (400, 40px, 1): bar-tab verdict; neon signs scale up from it on Home.
+- **Sheet Title** (400, 34px, 1.1): bottom-sheet headings.
+- **Coach Title** (400, 26px, 1; 22px compact): the chalk board's headline.
+- **Numeral** (400, 21px score, 64px final score, 19px card index): every number that matters.
+- **Button** (400, 19px, 0.02em): coaster button labels; 21px on Home's doors.
+- **Body** (500, 17px, 1.35): coach lines, status, receipt detail; 15px in compact coach.
+- **Label** (700, 12px, 0.16em, uppercase): seat plates, score-coaster captions (9.5px), odds header (11px), coaster ring text (600, 12.5px).
+
+**The Right Face Rule.** Numbers are slab, voices are script, instructions are condensed sans; never set running text in script or slab.
+
+## Layout
+
+One screen, no scrolling on the table. Geometry is computed in `src/ui/table/stage.ts` so cards, coaster and overlays agree:
+
+- Header strip 58px below the top safe inset (menu token, two score coasters, trump chip, neon sign).
+- Card width `clamp(50, min(20vw, 9.4vh), 88)`, height ×1.4. Hand fan centered 20px above the bottom inset, spread ≤8.5° per card.
+- Bid bar 60px, 16px above the hand.
+- Trick coaster centered at 50% width, radius `clamp(84, 37vw, 170)`, tilted 34° into the table (`TABLE_TILT_DEG`), stage `perspective: 1000px`, origin 50% 40%.
+- With the coach shown the coaster rises to make 108px (screens under 700px tall) or 150px of room for the chalkboard; with it off the coaster centers between partner and bid bar.
+
+Edges inset 10 to 12px on the table, 20 to 24px on Home and sheets. Short screens (`max-height: 640px`) tighten Home; narrow screens (`max-width: 360px`) shrink round coasters to 48px. Targets stay at least 44px.
+
+## Elevation & Depth
+
+Depth is physical: objects cast soft, dark, downward shadows onto wood, and the 3D stage supplies the rest. No hard offset shadows.
+
+**Shadow Vocabulary**
+
+- Coaster button: two-rule printed border as insets plus `0 1px 1px rgb(60 35 15 / 0.5), 0 6px 12px -5px rgb(0 0 0 / 0.75)`.
+- Token: `inset 0 -3px 0 rgb(0 0 0 / 0.25), 0 4px 10px -3px rgb(0 0 0 / 0.7)`.
+- Card: `0 1px 0 rgb(0 0 0 / 0.25), 0 6px 14px -4px rgb(12 6 2 / 0.7)`.
+- Trick coaster: `drop-shadow(0 18px 14px rgb(8 4 2 / 0.55))`.
+- Chalkboard: wooden frame insets (#6b4527, #3b2414), inner `0 2px 14px rgb(0 0 0 / 0.5)`, outer `0 10px 24px -10px rgb(0 0 0 / 0.85)`.
+- Sheet: `0 -14px 40px rgb(0 0 0 / 0.6)`. Bar tab: `drop-shadow(0 12px 18px rgb(0 0 0 / 0.6))`.
+- Neon glow: stacked text-shadows 2/6/14/28px in the tube color.
+
+**The Lamp Rule.** The room is lit from one lamp above center: a warm radial highlight at 50% 38% on the walnut and a dark vignette at the edges; nothing is lit from the side.
+
+## Shapes
+
+Die-cut and round. Beer mats are rounded squares (13px); coasters, tokens, score coasters, the trump stamp and Pass/suit buttons are circles. Cards are 8%/5.7% rounded. Chalkboard 10px inside a wooden frame; sheets 22px top corners; seat plates 4px. The bar tab has a torn zigzag top edge (7px teeth, 14px pitch). Printed borders are double rules (thick ink, board gap, thin ink), never a single hairline.
+
+## Components
+
+**Coaster button** (beer mat). Matte cream board with paper noise, brick slab label, double inset rule, 48px tall, 13px corners. Primary inverts to brick board with cream ink. Round variant 56px circle (Pass, suits). Pressed `translateY(1px) scale(0.98)` plus the global press pulse; disabled 0.4 opacity; focus is the neon-mustard 2px ring at 3px offset. A recommended bid gets a humming neon-mustard outline (`glow`).
+
+**Wooden token.** 44px round knotty-pine disc with a lamp highlight, 22px walnut SVG glyph (menu, close). Pressed `scale(0.94)`.
+
+**Score coaster.** 52px printed coaster: caption, slab numeral, tricks this hand as five 4px notches that fill and pop. Bottle ink for us, brick for them.
+
+**Seat plate.** Pine nameplate, uppercase label type; the seat to act lights to a mustard plate with a slow lamp glow.
+
+**Trick coaster (signature).** The giant printed coaster: brick rings and ring text, bottle-green band, script logo. Cards skid on from each seat; the winner's card is pulled to the winner while the coaster turns to the next leader; trump is rubber-stamped at the top (`stamp`: -14° rotation, overshoot) when made.
+
+**Playing card.** 3D card with front and back faces (`backface-visibility: hidden`), placed by a pose (`x, y, z, rotateX/Y/Z, scale`) and flown between poses with WAAPI: deals arc out of the dealer's deck, plays take `min(620, 360 + distance × 0.45)` ms. Unplayable cards wear a walnut veil; the Optimal pick has a neon-mustard outline that hums; a hint highlight is a dashed chalk outline. Trump cards get a mustard corner flash and ribbon printed on.
+
+**Chalkboard coach.** Slate panel in a wooden frame. Script headline, condensed chalk lines written in by `chalkIn` (left-to-right wipe), dashed chalk buttons (strong variant solid chalk), and an odds list with bars that grow, the best one in neon mustard.
+
+**Neon sign.** Script text as a glass tube: unlit is a faint stroked outline; lit adds the stacked glow in neon mustard (Optimal) or neon pink (Hint), transitioning over the base duration.
+
+**Bar tab.** Hand-settlement receipt (#f7efdc with faint green ruling, torn top) that rises from the bottom: script verdict (bottle if ours, brick if theirs), line items, slab total. Game end dims the room and drops bottle caps.
+
+**Sheet.** Walnut bottom sheet with drag handle, script title and a close token; slides up on `--ease-sheet` and follows the finger when flicked down.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** animate every tap that changes the screen; `test/taps.js` fails any that does not.
+- **Do** honor reduced motion as fades of 150ms or less and color changes only, with no View Transitions (`test/motion.js`).
+- **Do** take curves and durations from `--ease-out`, `--ease-in`, `--ease-spring`, `--ease-sheet` and `--dur-fast` 150ms, `--dur-base` 280ms, `--dur-slow` 480ms (read by `lib/motion.ts`).
+- **Do** move cards by pose, never by swapping elements; screens change by View Transition slide.
+- **Do** keep targets at 44px or larger and pad by `--safe-top` / `--safe-bottom`; size the screen from `--screen`, not `100svh`.
+- **Do** print things in two inks on cream board with a double rule.
+
+### Don't:
+
+- **Don't** use glossy or pill-shaped buttons; buttons are matte beer mats, coasters or wooden tokens.
+- **Don't** put play decisions in modal dialogs; they live on the table and the coaster bar.
+- **Don't** use green felt or a flat card grid.
+- **Don't** make anything glow that is not the coach's neon or the active seat's lamp.
+- **Don't** use hard offset shadows or a single-hairline border on printed objects.
+- **Don't** add eyebrow or kicker labels above headings.

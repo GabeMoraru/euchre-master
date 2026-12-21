@@ -1,0 +1,51 @@
+<!-- App shell: the front door or the table (a View Transition slides between them), and the open sheet. -->
+<script lang="ts">
+  import {leaveTable, openTable, startNewGame, table} from './app/table.svelte.ts';
+  import {closeSheet, openSheet, ui} from './app/ui.svelte.ts';
+  import {viewTransition} from './lib/motion.ts';
+  import Sheet from './ui/parts/Sheet.svelte';
+  import Home from './ui/screens/Home.svelte';
+  import Table from './ui/screens/Table.svelte';
+  import HowToSheet from './ui/sheets/HowToSheet.svelte';
+  import MenuSheet from './ui/sheets/MenuSheet.svelte';
+  import SvgDefs from './ui/table/SvgDefs.svelte';
+
+  let sheet: Sheet | undefined = $state();
+
+  const toTable = (go: () => void) => viewTransition('push', go);
+  function goHome() {
+    viewTransition('pop', leaveTable);
+  }
+</script>
+
+<SvgDefs />
+
+{#if table.screen === 'table' && table.game}
+  <Table ongohome={goHome} />
+{:else}
+  <Home
+    onresume={() => toTable(openTable)}
+    onnew={() => toTable(() => startNewGame())}
+    onhowto={() => openSheet('howTo')}
+  />
+{/if}
+
+{#if ui.sheet === 'menu'}
+  <Sheet title="Menu" onclose={closeSheet} bind:this={sheet}>
+    <MenuSheet
+      onnewgame={() => {
+        startNewGame();
+        sheet?.close();
+      }}
+      onhowto={() => (ui.sheet = 'howTo')}
+      onhome={() => {
+        sheet?.close();
+        goHome();
+      }}
+    />
+  </Sheet>
+{:else if ui.sheet === 'howTo'}
+  <Sheet title="How to play" onclose={closeSheet} bind:this={sheet}>
+    <HowToSheet />
+  </Sheet>
+{/if}

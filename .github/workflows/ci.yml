@@ -1,0 +1,29 @@
+# Lint, format check, types and production build, alongside the Playwright suite. Read-only token, so running PR code
+# here is safe. deploy.yml publishes main on its own; this is the gate for pull requests and a report for main.
+name: CI
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+# a new push to a PR cancels its older run; runs on main always finish
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/node
+      # lint, format:check, typecheck and build at once (scripts/parallel.js)
+      - run: npm run check
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/node
+      - uses: ./.github/actions/playwright
+      - run: npm test

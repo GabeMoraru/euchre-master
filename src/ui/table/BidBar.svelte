@@ -1,0 +1,196 @@
+<!-- Your bid, on printed coasters over your hand. Round one: pass, or order the upcard up (pick it up when you deal).
+     Round two: pass, or name one of the other three suits. "Alone" sends your partner to sit out. In Optimal mode the
+     coach's pick glows. Also says what the table is waiting for when it isn't a bid. -->
+<script lang="ts">
+  import {SUIT_NAME, SUITS, suitOf, type Suit} from '../../model/cards.ts';
+  import {legalActions, type Action, type GameState} from '../../model/game.ts';
+  import {rise} from '../motion.ts';
+  import {sameAction} from '../../app/table.svelte.ts';
+
+  let {
+    game,
+    yourTurn,
+    status,
+    recommended,
+    onact,
+  }: {
+    game: GameState;
+    yourTurn: boolean;
+    /** one line on what's happening when there is nothing to bid */
+    status: string;
+    /** the coach's pick (Optimal mode) */
+    recommended: Action | null;
+    onact: (action: Action) => void;
+  } = $props();
+
+  let alone = $state(false);
+  const legal = $derived(yourTurn ? legalActions(game) : []);
+  const canPass = $derived(legal.some((a) => a.type === 'pass'));
+  const bidding = $derived(yourTurn && (game.phase === 'bid1' || game.phase === 'bid2'));
+  // a new decision starts with "alone" off
+  $effect(() => {
+    void game.phase;
+    void game.bids.length;
+    alone = false;
+  });
+
+  const glows = (action: Action) =>
+    !!recommended &&
+    (sameAction(recommended, action) ||
+      (recommended.type !== 'pass' &&
+        action.type !== 'pass' &&
+        sameAction({...recommended, alone: false} as Action, action)));
+  const callable = $derived(SUITS.filter((s) => s !== suitOf(game.upcard)));
+  const recommendsAlone = $derived(!!recommended && 'alone' in recommended && recommended.alone);
+  const orderLabel = $derived(game.dealer === 0 ? 'Pick it up' : 'Order up');
+  const callSuit = (suit: Suit): Action => ({type: 'call', suit, alone});
+</script>
+
+<div class="bar">
+  {#if bidding}
+    {#key game.phase}
+      <div class="bids" in:rise|global data-round={game.phase === 'bid1' ? 1 : 2}>
+        {#if canPass}
+          <button
+            class={['coasterButton round', {glow: glows({type: 'pass'})}]}
+            id="pass"
+            onclick={() => onact({type: 'pass'})}
+          >
+            Pass
+          </button>
+        {/if}
+        {#if game.phase === 'bid1'}
+          <button
+            class={['coasterButton primary', {glow: glows({type: 'orderUp', alone: false})}]}
+            id="orderUp"
+            onclick={() => onact({type: 'orderUp', alone})}
+          >
+            {orderLabel}
+          </button>
+        {:else}
+          {#each callable as suit (suit)}
+            <button
+              class={['coasterButton round suit', {red: suit === 'H' || suit === 'D', glow: glows(callSuit(suit))}]}
+              data-suit={suit}
+              aria-label="Call {SUIT_NAME[suit]}{alone ? ' alone' : ''}"
+              onclick={() => onact(callSuit(suit))}
+            >
+              <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#suit-{suit}" /></svg>
+            </button>
+          {/each}
+        {/if}
+        <button
+          class={['alone', {glow: recommendsAlone && !alone}]}
+          id="alone"
+          aria-pressed={alone}
+          onclick={() => (alone = !alone)}
+        >
+          <span class="box"></span>Alone
+        </button>
+      </div>
+    {/key}
+  {:else}
+    {#key status}
+      <p class="status" in:rise|global={{y: 8}} aria-live="polite">{status}</p>
+    {/key}
+  {/if}
+</div>
+
+<style>
+  .bar {
+    height: 100%;
+    display: grid;
+    align-items: center;
+    padding: 0 10px;
+  }
+  .bids {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+  }
+  .bids .coasterButton:not(.round) {
+    flex: 0 1 auto;
+    padding: 0 16px;
+  }
+  .suit {
+    display: grid;
+    place-items: center;
+  }
+  .suit svg {
+    width: 24px;
+    fill: var(--ink-black);
+  }
+  .suit.red svg {
+    fill: var(--brick);
+  }
+  .glow {
+    outline: 2.5px solid var(--neon-mustard);
+    outline-offset: 3px;
+    animation: glowHum 1.4s var(--ease-out) infinite alternate;
+  }
+  @keyframes glowHum {
+    to {
+      outline-color: #fff1c4;
+      outline-offset: 5px;
+    }
+  }
+  .alone {
+    appearance: none;
+    border: 0;
+    background: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 4px;
+    font: 600 16px var(--font-ui);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .box {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    border: 2px solid var(--mustard);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      transform var(--dur-base) var(--ease-spring);
+  }
+  .alone[aria-pressed='true'] .box {
+    background: var(--mustard);
+    transform: rotate(-8deg) scale(1.1);
+  }
+  /* a narrow phone: round two's four buttons and Alone share 300 px */
+  @media (max-width: 360px) {
+    .bids {
+      gap: 5px;
+    }
+    .bids .coasterButton:not(.round) {
+      padding: 0 11px;
+    }
+    .round {
+      width: 48px;
+      height: 48px;
+    }
+    .alone {
+      gap: 4px;
+      font-size: 15px;
+    }
+  }
+  .status {
+    /* at the top of the strip: a lifted card in your hand reaches up into its lower half */
+    align-self: start;
+    margin: 6px 0 0;
+    text-align: center;
+    font: 600 17px var(--font-ui);
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glow {
+      animation: none;
+    }
+  }
+</style>

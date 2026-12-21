@@ -1,0 +1,61 @@
+// Opens the app once its modules expose window.T (see src/main.ts).
+// Tests run against one build of the app (`vite build --mode test`: the production bundle plus window.T), served statically.
+// `npm test` builds it once for every test file (test/support/setup.js passes EUCHRE_TEST_URL); a file run on its own builds its own.
+import {mkdtempSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+import {build, preview} from 'vite';
+
+const root = fileURLToPath(new URL('../..', import.meta.url));
+
+/** Builds the test bundle into a temporary folder and serves it; `close()` stops the server and removes the folder. */
+export async function serveTestBuild() {
+  const outDir = mkdtempSync(join(tmpdir(), 'euchre-test-'));
+  await build({root, mode: 'test', logLevel: 'error', build: {outDir, emptyOutDir: true}});
+  const server = await preview({root, logLevel: 'error', build: {outDir}, preview: {host: '127.0.0.1', port: 0}});
+  return {
+    url: server.resolvedUrls.local[0],
+    server,
+    outDir,
+    close: async () => {
+      await server.close();
+      rmSync(outDir, {recursive: true, force: true});
+    },
+  };
+}
+
+let ownServer;
+const appUrl = async () => {
+  if (process.env.EUCHRE_TEST_URL) return process.env.EUCHRE_TEST_URL;
+  ownServer ??= serveTestBuild().then((served) => {
+    // never keep a finished test process alive, and leave no build behind
+    served.server.httpServer.unref();
+    process.once('exit', () => rmSync(served.outDir, {recursive: true, force: true}));
+    return served;
+  });
+  return (await ownServer).url;
+};
+
+export const launch = () => chromium.launch();
+
+// Every CSS, WAAPI and View Transition animation plays this many times faster, so a tap does not wait ~0.4-0.9 s for a
+// card to land (Playwright taps only still elements). Timers are untouched: the bots' beats shrink through T.pace.
+const ANIMATION_SPEED = 10;
+
+// the rate holds only while its devtools session stays attached (detaching puts it back to 1×): one per page, kept
+const sessions = new WeakMap();
+/** Sets how many times faster than real time the page's animations play, from now on and after reloads. */
+export async function setAnimationSpeed(p, playbackRate) {
+  if (!sessions.has(p)) sessions.set(p, p.context().newCDPSession(p));
+  await (await sessions.get(p)).send('Animation.setPlaybackRate', {playbackRate});
+}
+
+/** Opens the app and waits `settleMs` once its modules are up. */
+export default async (p, {settleMs = 300, animationSpeed = ANIMATION_SPEED} = {}) => {
+  if (animationSpeed !== 1) await setAnimationSpeed(p, animationSpeed);
+  await p.goto(await appUrl());
+  await p.waitForFunction(() => window.T);
+  await p.waitForTimeout(settleMs);
+};

@@ -1,0 +1,42 @@
+# Publishes the site to GitHub Pages (https://gabemoraru.github.io/euchre-master/) on every push to main.
+# Needs Settings > Pages > Source set to "GitHub Actions". vite's base './' keeps every URL relative to /euchre-master/.
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  # one job: a second one would wait in the queue again
+  deploy:
+    runs-on: ubuntu-latest
+    # one deploy at a time; a newer one waiting replaces an older one, and publishes main as it is then, so nothing is lost
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/node
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
+  # PR runs can read only main's caches (and their own): keep node_modules and Playwright's Chromium cached on main.
+  # Off the deploy's path; a no-op while both caches are current.
+  caches:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Playwright's installer comes from node_modules
+      - uses: ./.github/actions/node
+      - uses: ./.github/actions/playwright
+        with:
+          lookup-only: 'true'

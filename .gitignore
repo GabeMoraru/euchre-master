@@ -1,0 +1,10 @@
+node_modules
+test-results/
+dist/
+# agents' git worktrees, and each person's own Claude Code settings
+.claude/worktrees/
+.claude/settings.local.json
+.eslintcache
+.DS_Store
+# impeccable runtime folders (they ignore themselves too)
+.impeccable/review/

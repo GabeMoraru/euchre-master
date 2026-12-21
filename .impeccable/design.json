@@ -1,0 +1,605 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T01:07:23.167008+00:00",
+  "title": "Design System: Euchre Master",
+  "extensions": {
+    "colorMeta": {
+      "walnut-0": {
+        "role": "neutral",
+        "displayName": "Walnut Night",
+        "canonical": "#1c120b",
+        "tonalRamp": [
+          "#30241c",
+          "#5c3b24",
+          "#845534",
+          "#ac6f44",
+          "#c38c65",
+          "#d4ad91",
+          "#e5cebd",
+          "#f6f2ef"
+        ]
+      },
+      "walnut-1": {
+        "role": "neutral",
+        "displayName": "Walnut",
+        "canonical": "#2b1a0f",
+        "tonalRamp": [
+          "#31241b",
+          "#5f3921",
+          "#88522f",
+          "#b26b3e",
+          "#c88960",
+          "#d7ab8e",
+          "#e7ccbb",
+          "#f6f1ef"
+        ]
+      },
+      "walnut-2": {
+        "role": "neutral",
+        "displayName": "Walnut Plank",
+        "canonical": "#3a2414",
+        "tonalRamp": [
+          "#31241b",
+          "#5f3b21",
+          "#89552f",
+          "#b26f3d",
+          "#c88c60",
+          "#d8ad8d",
+          "#e7cebb",
+          "#f6f2ef"
+        ]
+      },
+      "walnut-3": {
+        "role": "neutral",
+        "displayName": "Walnut Grain",
+        "canonical": "#5a3a22",
+        "tonalRamp": [
+          "#31251c",
+          "#5d3c23",
+          "#855632",
+          "#ae7042",
+          "#c48d64",
+          "#d5ae90",
+          "#e6cebc",
+          "#f6f2ef"
+        ]
+      },
+      "pine": {
+        "role": "neutral",
+        "displayName": "Knotty Pine",
+        "canonical": "#b07a45",
+        "tonalRamp": [
+          "#30261c",
+          "#5c3f24",
+          "#845b34",
+          "#ac7744",
+          "#c39365",
+          "#d4b291",
+          "#e5d1bd",
+          "#f6f2ef"
+        ]
+      },
+      "card-stock": {
+        "role": "neutral",
+        "displayName": "Card Stock",
+        "canonical": "#f4ead3",
+        "tonalRamp": [
+          "#342c18",
+          "#664f19",
+          "#937125",
+          "#c09430",
+          "#d4ad54",
+          "#e0c585",
+          "#eddcb6",
+          "#f7f4ee"
+        ]
+      },
+      "coaster": {
+        "role": "primary",
+        "displayName": "Coaster Board",
+        "canonical": "#efe2c4",
+        "tonalRamp": [
+          "#332b19",
+          "#644e1b",
+          "#907127",
+          "#bd9333",
+          "#d1ac56",
+          "#dec487",
+          "#ebdcb7",
+          "#f7f4ee"
+        ]
+      },
+      "coaster-shade": {
+        "role": "primary",
+        "displayName": "Coaster Shade",
+        "canonical": "#e0cfa8",
+        "tonalRamp": [
+          "#312b1b",
+          "#5e4c21",
+          "#876d30",
+          "#b18e3f",
+          "#c7a861",
+          "#d7c18e",
+          "#e7dabb",
+          "#f6f4ef"
+        ]
+      },
+      "brick": {
+        "role": "primary",
+        "displayName": "Brick Ink",
+        "canonical": "#b8352a",
+        "tonalRamp": [
+          "#351a18",
+          "#681e18",
+          "#952b22",
+          "#c3382d",
+          "#d75b51",
+          "#e38a82",
+          "#eeb9b4",
+          "#f7eeed"
+        ]
+      },
+      "brick-deep": {
+        "role": "primary",
+        "displayName": "Brick Deep",
+        "canonical": "#8e2a1f",
+        "tonalRamp": [
+          "#351a18",
+          "#691f17",
+          "#972d21",
+          "#c53a2b",
+          "#d95d4f",
+          "#e48b81",
+          "#efb9b4",
+          "#f7eeed"
+        ]
+      },
+      "mustard": {
+        "role": "secondary",
+        "displayName": "Mustard",
+        "canonical": "#e2a93b",
+        "tonalRamp": [
+          "#372c15",
+          "#6f4f10",
+          "#a07118",
+          "#d1941f",
+          "#e3ad44",
+          "#ebc57a",
+          "#f3dcaf",
+          "#f8f4ed"
+        ]
+      },
+      "bottle": {
+        "role": "secondary",
+        "displayName": "Bottle Green",
+        "canonical": "#245a44",
+        "tonalRamp": [
+          "#1c3028",
+          "#245b45",
+          "#348363",
+          "#44ab81",
+          "#66c29c",
+          "#92d3b9",
+          "#bde5d5",
+          "#eff6f3"
+        ]
+      },
+      "bottle-deep": {
+        "role": "secondary",
+        "displayName": "Bottle Deep",
+        "canonical": "#183e2f",
+        "tonalRamp": [
+          "#1c3028",
+          "#245c46",
+          "#338464",
+          "#43ad83",
+          "#65c39e",
+          "#91d4ba",
+          "#bde5d5",
+          "#eff6f3"
+        ]
+      },
+      "ink-black": {
+        "role": "neutral",
+        "displayName": "Ink Black",
+        "canonical": "#231a14",
+        "tonalRamp": [
+          "#2d2520",
+          "#513c2e",
+          "#755743",
+          "#997157",
+          "#b18e77",
+          "#c7ae9e",
+          "#decfc5",
+          "#f4f2f0"
+        ]
+      },
+      "slate": {
+        "role": "tertiary",
+        "displayName": "Chalk Slate",
+        "canonical": "#23292a",
+        "tonalRamp": [
+          "#242828",
+          "#3a4446",
+          "#536264",
+          "#6d8083",
+          "#8a9b9e",
+          "#acb7b9",
+          "#cdd4d5",
+          "#f2f3f3"
+        ]
+      },
+      "slate-2": {
+        "role": "tertiary",
+        "displayName": "Chalk Slate Raised",
+        "canonical": "#2e3536",
+        "tonalRamp": [
+          "#242828",
+          "#3b4445",
+          "#546163",
+          "#6e7f81",
+          "#8b9a9c",
+          "#acb7b9",
+          "#cdd4d5",
+          "#f2f3f3"
+        ]
+      },
+      "chalk": {
+        "role": "tertiary",
+        "displayName": "Chalk",
+        "canonical": "#f1ede2",
+        "tonalRamp": [
+          "#2e2a1e",
+          "#564a2a",
+          "#7c6b3c",
+          "#a28b4e",
+          "#b9a56f",
+          "#cdbf98",
+          "#e1d9c1",
+          "#f5f3f0"
+        ]
+      },
+      "chalk-dim": {
+        "role": "tertiary",
+        "displayName": "Chalk Dim",
+        "canonical": "#b9b6ac",
+        "tonalRamp": [
+          "#282724",
+          "#45433a",
+          "#646054",
+          "#827d6e",
+          "#9d998b",
+          "#b9b6ac",
+          "#d5d3cd",
+          "#f3f3f2"
+        ]
+      },
+      "neon-mustard": {
+        "role": "tertiary",
+        "displayName": "Neon Mustard",
+        "canonical": "#ffc44a",
+        "tonalRamp": [
+          "#3d2e0f",
+          "#805600",
+          "#b87c00",
+          "#f0a200",
+          "#ffb929",
+          "#ffcd66",
+          "#ffe1a3",
+          "#faf5eb"
+        ]
+      },
+      "neon-pink": {
+        "role": "tertiary",
+        "displayName": "Neon Pink",
+        "canonical": "#ff5a5f",
+        "tonalRamp": [
+          "#3d0f11",
+          "#800004",
+          "#b80006",
+          "#f00007",
+          "#ff292f",
+          "#ff666b",
+          "#ffa3a6",
+          "#faebeb"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Lamplight Text",
+        "canonical": "#f6ecd6",
+        "tonalRamp": [
+          "#352c18",
+          "#694f17",
+          "#977221",
+          "#c5952b",
+          "#d8ae4f",
+          "#e3c582",
+          "#eedcb4",
+          "#f7f4ed"
+        ]
+      },
+      "text-dim": {
+        "role": "neutral",
+        "displayName": "Text Dim",
+        "canonical": "#cdb995",
+        "tonalRamp": [
+          "#2e291e",
+          "#574629",
+          "#7d653b",
+          "#a3844d",
+          "#ba9f6d",
+          "#ceba97",
+          "#e2d6c1",
+          "#f5f3f0"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "sign": {
+        "displayName": "Sign",
+        "purpose": "Bar-tab verdict; neon signs scale up from it on Home."
+      },
+      "sheet-title": {
+        "displayName": "Sheet Title",
+        "purpose": "Bottom-sheet headings."
+      },
+      "coach-title": {
+        "displayName": "Coach Title",
+        "purpose": "The chalk board's headline (22px compact)."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Scores, card indices, totals: every number that matters."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Coaster button labels (21px on Home)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Coach lines, status, receipt detail."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase seat plates, score captions, odds header, coaster ring text."
+      }
+    },
+    "shadows": [
+      {
+        "name": "coaster-button",
+        "value": "0 1px 1px rgb(60 35 15 / 0.5), 0 6px 12px -5px rgb(0 0 0 / 0.75)",
+        "purpose": "Beer mat resting on wood (under its inset double rule)."
+      },
+      {
+        "name": "token",
+        "value": "inset 0 -3px 0 rgb(0 0 0 / 0.25), 0 4px 10px -3px rgb(0 0 0 / 0.7)",
+        "purpose": "Wooden token thickness and cast shadow."
+      },
+      {
+        "name": "card",
+        "value": "0 1px 0 rgb(0 0 0 / 0.25), 0 6px 14px -4px rgb(12 6 2 / 0.7)",
+        "purpose": "Playing card on the table."
+      },
+      {
+        "name": "trick-coaster",
+        "value": "drop-shadow(0 18px 14px rgb(8 4 2 / 0.55))",
+        "purpose": "The tilted trick coaster."
+      },
+      {
+        "name": "chalkboard",
+        "value": "inset 0 0 0 5px #6b4527, inset 0 0 0 6px #3b2414, inset 0 2px 14px rgb(0 0 0 / 0.5), 0 10px 24px -10px rgb(0 0 0 / 0.85)",
+        "purpose": "Wooden frame and recess of the coach board."
+      },
+      {
+        "name": "sheet",
+        "value": "inset 0 1px 0 rgb(255 220 180 / 0.18), 0 -14px 40px rgb(0 0 0 / 0.6)",
+        "purpose": "Bottom sheet over the room."
+      },
+      {
+        "name": "bar-tab",
+        "value": "drop-shadow(0 12px 18px rgb(0 0 0 / 0.6))",
+        "purpose": "Receipt lifted off the table."
+      },
+      {
+        "name": "neon-mustard",
+        "value": "0 0 2px #fff, 0 0 6px #ffc44a, 0 0 14px #ffc44a, 0 0 28px rgb(255 196 74 / 0.6)",
+        "purpose": "Lit Optimal tube (text-shadow)."
+      },
+      {
+        "name": "neon-pink",
+        "value": "0 0 2px #fff, 0 0 6px #ff5a5f, 0 0 14px #ff5a5f, 0 0 28px rgb(255 90 95 / 0.65)",
+        "purpose": "Lit Hint tube (text-shadow)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Most entrances, slides and card flights."
+      },
+      {
+        "name": "ease-in",
+        "value": "cubic-bezier(0.55, 0, 1, 0.45)",
+        "purpose": "Exits."
+      },
+      {
+        "name": "ease-spring",
+        "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+        "purpose": "Pops and snaps (overshoot about 1.08)."
+      },
+      {
+        "name": "ease-sheet",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Bottom sheets."
+      },
+      {
+        "name": "dur-fast",
+        "value": "150ms",
+        "purpose": "Press states, small color changes."
+      },
+      {
+        "name": "dur-base",
+        "value": "280ms",
+        "purpose": "Neon lighting, notches, plates."
+      },
+      {
+        "name": "dur-slow",
+        "value": "480ms",
+        "purpose": "Screen View Transitions, coaster and plates moving with the coach."
+      },
+      {
+        "name": "reduced-fade",
+        "value": "150ms linear",
+        "purpose": "The only motion under prefers-reduced-motion (REDUCED_FADE_MS)."
+      },
+      {
+        "name": "card-play",
+        "value": "min(620, 360 + distance * 0.45) ms",
+        "purpose": "Card flight to the coaster; 260ms nudge, 420ms flip."
+      },
+      {
+        "name": "table-tilt",
+        "value": "rotateX(34deg), perspective 1000px at 50% 40%",
+        "purpose": "The 3D stage."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "max-width: 360px"
+      },
+      {
+        "name": "short",
+        "value": "max-height: 640px"
+      },
+      {
+        "name": "coach-room-short",
+        "value": "height < 700px (stage.ts)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Coaster Button",
+      "kind": "button",
+      "refersTo": "coaster-button",
+      "description": "Matte printed beer mat; the default action button.",
+      "html": "<button class=\"ds-coaster\">Order up</button>",
+      "css": ".ds-coaster { appearance: none; border: 0; min-height: 48px; padding: 0 18px; border-radius: 13px; background: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.33 0 0 0 0 0.18 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23p)'/%3E%3C/svg%3E\"), #efe2c4; color: #b8352a; font: 19px/1 'Alfa Slab One', serif; letter-spacing: 0.02em; cursor: pointer; box-shadow: inset 0 0 0 3px #efe2c4, inset 0 0 0 4.5px #b8352a, inset 0 0 0 6.5px #efe2c4, inset 0 0 0 7.2px color-mix(in srgb, #b8352a 55%, transparent), 0 1px 1px rgb(60 35 15 / 0.5), 0 6px 12px -5px rgb(0 0 0 / 0.75); transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-coaster:hover { filter: brightness(1.03); } .ds-coaster:active { transform: translateY(1px) scale(0.98); } .ds-coaster:focus-visible { outline: 2px solid #ffc44a; outline-offset: 3px; }"
+    },
+    {
+      "name": "Coaster Button Primary",
+      "kind": "button",
+      "refersTo": "coaster-button-primary",
+      "description": "Brick board with cream ink; the one main action (Deal me in, Next hand).",
+      "html": "<button class=\"ds-coaster-primary\">Deal me in</button>",
+      "css": ".ds-coaster-primary { appearance: none; border: 0; min-height: 48px; padding: 0 18px; border-radius: 13px; background: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.33 0 0 0 0 0.18 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23p)'/%3E%3C/svg%3E\"), #b8352a; color: #efe2c4; font: 19px/1 'Alfa Slab One', serif; letter-spacing: 0.02em; cursor: pointer; box-shadow: inset 0 0 0 3px #b8352a, inset 0 0 0 4.5px #efe2c4, inset 0 0 0 6.5px #b8352a, inset 0 0 0 7.2px color-mix(in srgb, #efe2c4 55%, transparent), 0 1px 1px rgb(60 35 15 / 0.5), 0 6px 12px -5px rgb(0 0 0 / 0.75); transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-coaster-primary:hover { filter: brightness(1.03); } .ds-coaster-primary:active { transform: translateY(1px) scale(0.98); } .ds-coaster-primary:focus-visible { outline: 2px solid #ffc44a; outline-offset: 3px; }"
+    },
+    {
+      "name": "Round Coaster Button",
+      "kind": "button",
+      "refersTo": "coaster-button-round",
+      "description": "56px round coaster for Pass and suit choices.",
+      "html": "<button class=\"ds-coaster-round\" aria-label=\"Hearts\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path fill=\"#b8352a\" d=\"M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.4 5c2.1 0 3.6 1.2 4.6 2.8C12 6.2 13.5 5 15.6 5 19 5 21 8.6 21.6 11.8 19.5 16.4 12 21 12 21z\"/></svg></button>",
+      "css": ".ds-coaster-round { appearance: none; border: 0; min-height: 48px; padding: 0 18px; border-radius: 13px; background: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.33 0 0 0 0 0.18 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23p)'/%3E%3C/svg%3E\"), #efe2c4; color: #b8352a; font: 19px/1 'Alfa Slab One', serif; letter-spacing: 0.02em; cursor: pointer; box-shadow: inset 0 0 0 3px #efe2c4, inset 0 0 0 4.5px #b8352a, inset 0 0 0 6.5px #efe2c4, inset 0 0 0 7.2px color-mix(in srgb, #b8352a 55%, transparent), 0 1px 1px rgb(60 35 15 / 0.5), 0 6px 12px -5px rgb(0 0 0 / 0.75); transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1); width: 56px; height: 56px; min-height: 0; padding: 0; border-radius: 50%; display: inline-grid; place-items: center; } .ds-coaster-round:hover { filter: brightness(1.03); } .ds-coaster-round:active { transform: translateY(1px) scale(0.98); } .ds-coaster-round:focus-visible { outline: 2px solid #ffc44a; outline-offset: 3px; }"
+    },
+    {
+      "name": "Wooden Token",
+      "kind": "button",
+      "refersTo": "token",
+      "description": "44px knotty-pine disc for menu and close.",
+      "html": "<button class=\"ds-token\" aria-label=\"Menu\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\"><path fill=\"#1c120b\" d=\"M4 6h16v2.4H4zm0 4.8h16v2.4H4zm0 4.8h16V18H4z\"/></svg></button>",
+      "css": ".ds-token { appearance: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; cursor: pointer; background: radial-gradient(circle at 35% 30%, rgb(255 220 170 / 0.35), transparent 55%), radial-gradient(circle, #b07a45, #7a5230); box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.25), 0 4px 10px -3px rgb(0 0 0 / 0.7); transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-token:hover { filter: brightness(1.05); } .ds-token:active { transform: scale(0.94); } .ds-token:focus-visible { outline: 2px solid #ffc44a; outline-offset: 3px; }"
+    },
+    {
+      "name": "Score Coaster",
+      "kind": "custom",
+      "refersTo": "score-coaster",
+      "description": "Team score: caption, slab numeral, trick notches.",
+      "html": "<div class=\"ds-score\"><span class=\"ds-score-label\">US</span><b class=\"ds-score-points\">7</b><span class=\"ds-score-notches\"><i class=\"on\"></i><i class=\"on\"></i><i></i><i></i><i></i></span></div>",
+      "css": ".ds-score { width: 52px; height: 52px; border-radius: 50%; display: grid; grid-template-rows: 12px 1fr 9px; justify-items: center; align-items: center; padding: 5px 0 6px; box-sizing: border-box; background: #efe2c4; color: #245a44; box-shadow: inset 0 0 0 2px #efe2c4, inset 0 0 0 3.5px currentColor, 0 4px 10px -3px rgb(0 0 0 / 0.7); } .ds-score-label { font: 700 9.5px 'Barlow Condensed', sans-serif; letter-spacing: 0.2em; } .ds-score-points { font: 21px/1 'Alfa Slab One', serif; } .ds-score-notches { display: flex; gap: 2px; } .ds-score-notches i { width: 4px; height: 4px; box-sizing: border-box; border-radius: 50%; border: 1px solid currentColor; } .ds-score-notches i.on { background: currentColor; }"
+    },
+    {
+      "name": "Chalkboard Coach",
+      "kind": "card",
+      "refersTo": "chalkboard",
+      "description": "Slate board in a wooden frame where the coach writes.",
+      "html": "<div class=\"ds-chalk\"><p class=\"ds-chalk-title\">Play A&#9830;</p><p class=\"ds-chalk-line\">The ace is the highest diamond left, so lead it while it can still win.</p><div class=\"ds-chalk-actions\"><button class=\"ds-chalk-btn\">Why?</button><button class=\"ds-chalk-btn strong\">Next step</button></div></div>",
+      "css": ".ds-chalk { background: radial-gradient(90% 80% at 30% 20%, rgb(255 255 255 / 0.06), transparent 70%), #23292a; color: #f1ede2; border-radius: 10px; padding: 12px 16px; box-shadow: inset 0 0 0 5px #6b4527, inset 0 0 0 6px #3b2414, inset 0 2px 14px rgb(0 0 0 / 0.5), 0 10px 24px -10px rgb(0 0 0 / 0.85); } .ds-chalk-title { margin: 0 0 6px; font: 26px/1 Yellowtail, cursive; } .ds-chalk-line { margin: 0; font: 500 17px/1.3 'Barlow Condensed', sans-serif; } .ds-chalk-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; } .ds-chalk-btn { appearance: none; min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1.5px dashed rgb(241 237 226 / 0.6); background: rgb(241 237 226 / 0.06); color: #f1ede2; font: 600 16px 'Barlow Condensed', sans-serif; letter-spacing: 0.04em; cursor: pointer; } .ds-chalk-btn.strong { border-style: solid; background: #f1ede2; color: #23292a; } .ds-chalk-btn:hover { background: rgb(241 237 226 / 0.14); } .ds-chalk-btn.strong:hover { background: #fff; } .ds-chalk-btn:active { transform: scale(0.97); } .ds-chalk-btn:focus-visible { outline: 2px solid #ffc44a; outline-offset: 3px; }"
+    },
+    {
+      "name": "Neon Sign",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Script glass tube: unlit outline, lit mustard (Optimal) or pink (Hint).",
+      "html": "<span class=\"ds-neon lit mustard\">Optimal</span> <span class=\"ds-neon lit pink\">Hint</span> <span class=\"ds-neon\">Off</span>",
+      "css": ".ds-neon { display: inline-block; font: 40px/1 Yellowtail, cursive; padding: 0.1em 0.15em 0.2em; color: rgb(255 240 230 / 0.12); -webkit-text-stroke: 1.2px rgb(255 236 220 / 0.62); text-shadow: 0 1px 0 rgb(0 0 0 / 0.6); background: #1c120b; } .ds-neon.lit.pink { color: #ffe6e2; -webkit-text-stroke: 0; text-shadow: 0 0 2px #fff, 0 0 6px #ff5a5f, 0 0 14px #ff5a5f, 0 0 28px rgb(255 90 95 / 0.65); } .ds-neon.lit.mustard { color: #fff4d6; -webkit-text-stroke: 0; text-shadow: 0 0 2px #fff, 0 0 6px #ffc44a, 0 0 14px #ffc44a, 0 0 28px rgb(255 196 74 / 0.6); }"
+    },
+    {
+      "name": "Seat Plate",
+      "kind": "chip",
+      "refersTo": "seat-plate",
+      "description": "Pine nameplate per seat; mustard and lamp-lit when that seat acts.",
+      "html": "<span class=\"ds-plate\">West</span> <span class=\"ds-plate active\">Partner</span>",
+      "css": ".ds-plate { display: inline-block; padding: 3px 9px 2px; border-radius: 4px; font: 700 12px 'Barlow Condensed', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #2a170b; background: linear-gradient(180deg, #d9a56b, #a8743f); box-shadow: inset 0 1px 0 rgb(255 230 190 / 0.6), 0 2px 4px rgb(0 0 0 / 0.5); } .ds-plate.active { background: linear-gradient(180deg, #ffd879, #e2a93b); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 0 18px 3px rgb(255 196 74 / 0.45); }"
+    },
+    {
+      "name": "Bar Tab",
+      "kind": "card",
+      "refersTo": null,
+      "description": "Torn-top receipt that settles each hand.",
+      "html": "<div class=\"ds-tab\"><p class=\"ds-tab-head\">We took it</p><dl class=\"ds-tab-lines\"><div><dt>Tricks</dt><dd>4 of 5</dd></div><div class=\"total\"><dt>Points</dt><dd>1</dd></div></dl></div>",
+      "css": ".ds-tab { width: min(100%, 360px); box-sizing: border-box; padding: 18px 20px 16px; color: #231a14; background: repeating-linear-gradient(0deg, transparent 0 27px, rgb(36 90 68 / 0.12) 27px 28px), #f7efdc; -webkit-mask: conic-gradient(#000 0 0) 50% 100% / 100% calc(100% - 7px) no-repeat, conic-gradient(from 135deg at top, #000 90deg, #0000 0) 50% 0 / 14px 7px repeat-x; mask: conic-gradient(#000 0 0) 50% 100% / 100% calc(100% - 7px) no-repeat, conic-gradient(from 135deg at top, #000 90deg, #0000 0) 50% 0 / 14px 7px repeat-x; } .ds-tab-head { margin: 4px 0 8px; font: 40px/1 Yellowtail, cursive; color: #245a44; } .ds-tab-lines { margin: 0; display: grid; gap: 4px; } .ds-tab-lines div { display: flex; justify-content: space-between; font: 600 16px 'Barlow Condensed', sans-serif; letter-spacing: 0.04em; } .ds-tab-lines dd { margin: 0; } .ds-tab-lines .total { margin-top: 4px; padding-top: 6px; border-top: 1.5px solid rgb(35 26 20 / 0.55); } .ds-tab-lines .total dd { font: 20px 'Alfa Slab One', serif; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Tavern Table at Closing Time",
+    "overview": "You sit at a lacquered walnut table under a hanging lamp. Everything you touch is a bar object: cards are printed card stock, buttons are matte die-cut beer mats, the menu is a round wooden token, tricks land on a giant printed coaster, the coach writes on the chalk specials board, and the learning mode is a neon sign that hums on. The world is warm, dark and lamp-lit; the only cold light in the room is neon.\n\nThe table is the interface. Play happens where the cards are, in CSS 3D with the table tilted away from you; decisions sit on a coaster bar above your hand, not in dialogs. Rejected: flat green felt, sprite cards in a grid, glossy pill buttons, a modal for every choice.",
+    "keyCharacteristics": [
+      "Walnut ground, cream coaster board, two-color brick and bottle-green printing, mustard as the warm accent.",
+      "Three faces, three jobs: sign-painter script, woodtype slab, condensed UI sans.",
+      "Matte printed materials with paper grain (SVG fractal noise), never gloss.",
+      "3D cards posed and flown, never swapped; every state-changing tap animates.",
+      "iPhone portrait only, 320×568 to 440×956, standalone, safe areas honored."
+    ],
+    "rules": [
+      {
+        "name": "The Two-Ink Rule",
+        "body": "Anything printed (coasters, cards, the stamp, the receipt) uses cream board plus brick and bottle-green ink, with mustard as the only spot color; no other inks.",
+        "section": "colors"
+      },
+      {
+        "name": "The Neon Means Coach Rule",
+        "body": "Neon light belongs to the coach: neon mustard marks the optimal move, neon pink marks hints. Nothing else on the table glows except the lamp-lit active seat plate.",
+        "section": "colors"
+      },
+      {
+        "name": "The Right Face Rule",
+        "body": "Numbers are slab, voices are script, instructions are condensed sans; never set running text in script or slab.",
+        "section": "typography"
+      },
+      {
+        "name": "The Lamp Rule",
+        "body": "The room is lit from one lamp above center: a warm radial highlight at 50% 38% on the walnut and a dark vignette at the edges; nothing is lit from the side.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** animate every tap that changes the screen; `test/taps.js` fails any that does not.",
+      "**Do** honor reduced motion as fades of 150ms or less and color changes only, with no View Transitions (`test/motion.js`).",
+      "**Do** take curves and durations from `--ease-out`, `--ease-in`, `--ease-spring`, `--ease-sheet` and `--dur-fast` 150ms, `--dur-base` 280ms, `--dur-slow` 480ms (read by `lib/motion.ts`).",
+      "**Do** move cards by pose, never by swapping elements; screens change by View Transition slide.",
+      "**Do** keep targets at 44px or larger and pad by `--safe-top` / `--safe-bottom`; size the screen from `--screen`, not `100svh`.",
+      "**Do** print things in two inks on cream board with a double rule."
+    ],
+    "donts": [
+      "**Don't** use glossy or pill-shaped buttons; buttons are matte beer mats, coasters or wooden tokens.",
+      "**Don't** put play decisions in modal dialogs; they live on the table and the coaster bar.",
+      "**Don't** use green felt or a flat card grid.",
+      "**Don't** make anything glow that is not the coach's neon or the active seat's lamp.",
+      "**Don't** use hard offset shadows or a single-hairline border on printed objects.",
+      "**Don't** add eyebrow or kicker labels above headings."
+    ]
+  }
+}
