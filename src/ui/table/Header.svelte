@@ -5,6 +5,7 @@
   import {LEARNING_LABEL, nextLearningMode, settings} from '../../app/settings.svelte.ts';
   import {pulse, popIn} from '../motion.ts';
   import Neon from '../parts/Neon.svelte';
+  import {HEADER_GAP_UNDER_STATUS_BAR_PX, HEADER_ROW_PX} from './stage.ts';
 
   let {
     scores,
@@ -26,7 +27,11 @@
   ] as const;
 </script>
 
-<header class="header">
+<header
+  class="header"
+  style:--header-gap-under-status-bar="{HEADER_GAP_UNDER_STATUS_BAR_PX}px"
+  style:--header-row="{HEADER_ROW_PX}px"
+>
   <button class="token" id="menu" aria-label="Menu" onclick={onmenu}>
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M5 7.5h14M5 12h14M5 16.5h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
@@ -82,9 +87,9 @@
   .header {
     position: absolute;
     inset: 0 0 auto;
-    /* the gap under the status bar and Dynamic Island: HEADER_GAP_UNDER_STATUS_BAR_PX in stage.ts */
-    padding: calc(var(--safe-top) + 8px) 10px 0;
-    height: calc(var(--safe-top) + 8px + 58px);
+    /* the gap under the status bar and Dynamic Island, then the row: from stage.ts */
+    padding: calc(var(--safe-top) + var(--header-gap-under-status-bar)) 10px 0;
+    height: calc(var(--safe-top) + var(--header-gap-under-status-bar) + var(--header-row));
     /* the scores sit on the screen's center line whatever the widths of the menu token and the sign beside them */
     display: grid;
     grid-template-columns: 1fr auto 1fr;
