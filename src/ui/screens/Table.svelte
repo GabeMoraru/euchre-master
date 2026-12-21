@@ -19,6 +19,7 @@
   import {openSheet} from '../../app/ui.svelte.ts';
   import {deckPose, layoutTable} from '../table/layout.ts';
   import {BAR_PX, tableGeometry} from '../table/stage.ts';
+  import type {Landing} from '../table/cardFlight.ts';
   import BarTab from '../table/BarTab.svelte';
   import BidBar from '../table/BidBar.svelte';
   import Coach from '../table/Coach.svelte';
@@ -54,6 +55,11 @@
       geometry.cardWidth,
     ].join(),
   );
+  /** the lamp over the table (DESIGN.md, the Lamp Rule: the room's highlight at 50% 38%) */
+  const lamp = $derived({x: geometry.width / 2, y: geometry.height * 0.38});
+  /** the latest card tossed onto the coaster: the coaster jolts and the cards on it shift as it lands */
+  let landing = $state<Landing | null>(null);
+  let landingsSoFar = 0;
   const advice = $derived(coach.advice);
   let highlight = $state<Card[]>([]);
   /** a fresh hand: the cards gather to the dealer and fly out */
@@ -116,7 +122,13 @@
 <div class="table wood" bind:clientWidth={width} bind:clientHeight={height} data-phase={game.phase}>
   <div class="safeProbe" {@attach measureSafeArea} aria-hidden="true"></div>
 
-  <Header scores={game.scores} {trickWinners} pointsToWin={game.rules.pointsToWin} onmenu={() => openSheet('menu')} />
+  <Header
+    scores={game.scores}
+    result={game.result}
+    {trickWinners}
+    pointsToWin={game.rules.pointsToWin}
+    onmenu={() => openSheet('menu')}
+  />
 
   <div class="stage">
     <Coaster
@@ -127,6 +139,7 @@
       trump={game.trump}
       maker={game.maker}
       {resting}
+      {landing}
       oncollect={collectTrick}
     />
     {#each cards as cardState (cardState.card)}
@@ -136,10 +149,13 @@
         cardWidth={geometry.cardWidth}
         {stageGeometryKey}
         {deal}
+        {lamp}
+        {landing}
         recommended={recommendedCard === cardState.card}
         highlighted={highlight.includes(cardState.card)}
         onplay={play}
         onblocked={blocked}
+        onlanding={(touchdown) => (landing = {id: ++landingsSoFar, ...touchdown})}
       />
     {/each}
   </div>

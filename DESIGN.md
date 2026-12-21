@@ -231,7 +231,9 @@ Depth is physical: objects cast soft, dark, downward shadows onto wood, and the 
 - Sheet: `0 -14px 40px rgb(0 0 0 / 0.6)`. Bar tab: `drop-shadow(0 12px 18px rgb(0 0 0 / 0.6))`.
 - Neon glow: stacked text-shadows 2/6/14/28px in the tube color.
 
-**The Lamp Rule.** The room is lit from one lamp above center: a warm radial highlight at 50% 38% on the walnut and a dark vignette at the edges; nothing is lit from the side.
+**The Lamp Rule.** The room is lit from one lamp above center: a warm radial highlight at 50% 38% on the walnut and a dark vignette at the edges; nothing is lit from the side. Cards obey it too (`ui/table/cardFlight.ts`): each card's shadow lies under it at rest and, as it lifts, falls farther from the lamp, bigger and fainter; the sheen on its face always turns toward the lamp. Both are pre-drawn layers moved by transform and opacity only.
+
+**The Throw.** A played card is tossed, never slid: it leaves along the finger's own motion (a quick short flick counts), leans into the drag while held, spins with any sideways flick, touches down short of its slot and skids in; the coaster jolts along its path and the cards already there shift. Bots' cards come in the same way from their seats.
 
 ## Shapes
 
@@ -243,7 +245,7 @@ Die-cut and round. Beer mats are rounded squares (13px); coasters, tokens, score
 
 **Wooden token.** 44px round knotty-pine disc with a lamp highlight, 22px walnut SVG glyph (menu, close). Pressed `scale(0.94)`.
 
-**Score coaster.** 52px printed coaster: caption, slab numeral. Beneath the two coasters, one row of five notches for this hand's tricks, each filling and popping in the ink of the team that took it: bottle for us, brick for them.
+**Score coaster.** 52px printed coaster: caption, slab numeral. Beneath the two coasters, one row of five notches for this hand's tricks, each filling and popping in the ink of the team that took it: bottle for us, brick for them. A plain make ticks the number in; a euchre, march or lone march tosses the scoring team's coaster (`coasterToss.ts`, 1150 ms, while the last trick rests): flicked off its spot out over the table, two turns end over end, the old number until it first turns edge-on, then a slap and settle. Its shadow is a pre-drawn spot on the wood that grows, thins and slides away from the lamp as the coaster rises, a sliver when it is edge-on. Reduced motion: the number just changes.
 
 **Seat plate.** Pine nameplate, uppercase label type; the seat to act lights to a mustard plate with a slow lamp glow. The dealer button is a 24px cream coaster with a bottle "D"; the maker's badge is mustard; "sits out" is a chalk tag. Your plate sits just above your fan's top-left corner, its badges above it and the dealer chip pinned small over its left end, so nothing covers a card index.
 

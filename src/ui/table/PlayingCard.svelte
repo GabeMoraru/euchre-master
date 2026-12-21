@@ -3,12 +3,25 @@
      (the coach's board comes or goes) it slides with the coaster and the seat plates instead: straight, same curve and
      duration. Your playable cards can be tapped, or flicked up onto the coaster. -->
 <script lang="ts">
-  import {untrack} from 'svelte';
+  import {onDestroy, tick, untrack} from 'svelte';
   import {longName, type Card, type Suit} from '../../model/cards.ts';
-  import {DUR, EASE, REDUCED_FADE_MS, reducedMotion} from '../../lib/motion.ts';
+  import {animate, DUR, EASE, REDUCED_FADE_MS, reducedMotion} from '../../lib/motion.ts';
   import CardBack from './CardBack.svelte';
   import CardFace from './CardFace.svelte';
-  import type {CardState, DealSlot, Pose} from './layout.ts';
+  import {
+    plainThrow,
+    poseTransform,
+    releaseVelocity,
+    shadowFrame,
+    sheenFrame,
+    spinFromVelocity,
+    tossFrames,
+    type FlightFrame,
+    type Landing,
+    type Point,
+    type Velocity,
+  } from './cardFlight.ts';
+  import {TABLE_TILT_DEG, type CardState, type DealSlot, type Pose} from './layout.ts';
 
   let {
     state: cardState,
@@ -16,10 +29,13 @@
     cardWidth,
     stageGeometryKey,
     deal,
+    lamp,
+    landing,
     recommended = false,
     highlighted = false,
     onplay,
     onblocked,
+    onlanding,
   }: {
     state: CardState;
     trump: Suit | null;
@@ -28,23 +44,27 @@
     stageGeometryKey: string;
     /** set for the render that starts a hand: every card gathers to the dealer's deck, then deals out in order */
     deal: {key: number; from: Pose} | null;
+    /** the lamp over the table, on the stage: shadows fall away from it, sheens face it */
+    lamp: Point;
+    /** the latest card tossed onto the coaster: a card already lying there shifts when it lands */
+    landing: Landing | null;
     recommended?: boolean;
     highlighted?: boolean;
     onplay: (card: Card) => void;
     onblocked: (card: Card) => void;
+    /** this card was tossed onto the coaster and will touch down */
+    onlanding: (landing: Omit<Landing, 'id'>) => void;
   } = $props();
 
   let element: HTMLElement;
+  let shadow: HTMLElement;
+  let sheen: HTMLElement;
   /** the pose last given to the element (what an interrupted animation was heading to) */
   let shown: Pose | undefined;
-  let running: {animation: Animation; from: Pose; to: Pose} | undefined;
+  let running: {animation: Animation; companions: Animation[]; from: Pose; to: Pose} | undefined;
   let lastDealKey: number | undefined;
   let lastStageGeometryKey: string | undefined;
 
-  /** tilt into the table plane first, then turn within it: a card turned to face a side seat still lies flat */
-  function poseTransform(p: Pose): string {
-    return `translate3d(${p.x}px,${p.y}px,${p.z}px) rotateX(${p.rotateX}deg) rotateZ(${p.rotateZ}deg) rotateY(${p.rotateY}deg) scale(${p.scale})`;
-  }
   const lerp = (a: Pose, b: Pose, t: number): Pose => {
     const mix = (k: keyof Pose) => a[k] + (b[k] - a[k]) * t;
     return {
@@ -65,10 +85,25 @@
     return lerp(running.from, running.to, progress ?? 1);
   }
 
+  /** the card, its shadow and its sheen, drawn at one pose (no animation) */
+  function draw(pose: Pose) {
+    element.style.transform = poseTransform(pose);
+    const fall = shadowFrame(pose, lamp);
+    shadow.style.transform = fall.transform;
+    shadow.style.opacity = String(fall.opacity);
+    const light = sheenFrame(pose, lamp);
+    sheen.style.transform = `rotate(${light.angleDeg}deg)`;
+    sheen.style.opacity = String(light.opacity);
+  }
   function place(to: Pose, zIndex = to.layer) {
-    element.style.transform = poseTransform(to);
+    draw(to);
     element.style.zIndex = String(zIndex);
     shown = to;
+  }
+  function stopFlight() {
+    running?.animation.cancel();
+    running?.companions.forEach((companion) => companion.cancel());
+    running = undefined;
   }
 
   /** the deal's beats, in ms: every card gathers to the deck, then packets fly out one after another */
@@ -81,11 +116,11 @@
   const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
   const smoothstep = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
   /**
-   * A dealt card's flight from the deck to its spot, as keyframes between `startOffset` and 1: it slows as it lands,
+   * A dealt card's flight from the deck to its spot, as frames between `startOffset` and 1: it slows as it lands,
    * rises off the table mid-way, and stays face down until the last part of the flight, where a card dealt to you
    * turns over as it settles into your hand.
    */
-  function sailFrames(from: Pose, to: Pose, startOffset: number): Keyframe[] {
+  function sailFrames(from: Pose, to: Pose, startOffset: number): FlightFrame[] {
     return Array.from({length: SAIL_SAMPLES + 1}, (_, sample) => {
       const time = sample / SAIL_SAMPLES;
       const along = easeOutCubic(time);
@@ -94,7 +129,7 @@
       pose.rotateY = from.rotateY + (to.rotateY - from.rotateY) * smoothstep((time - 0.45) / 0.55);
       pose.z += DEAL.lift * arch;
       pose.scale *= 1 + 0.05 * arch;
-      return {transform: poseTransform(pose), offset: startOffset + (1 - startOffset) * time};
+      return {pose, offset: startOffset + (1 - startOffset) * time};
     });
   }
 
@@ -102,6 +137,9 @@
   const samePose = (a: Pose, b: Pose) =>
     (['x', 'y', 'z', 'rotateX', 'rotateY', 'scale'] as const).every((k) => Math.abs(a[k] - b[k]) < 0.01) &&
     Math.abs(((((a.rotateZ - b.rotateZ) % 360) + 540) % 360) - 180) < 0.01;
+
+  /** set by a flick as it plays the card: the toss onto the coaster leaves with the finger's own motion */
+  let flickedWith: Velocity | undefined;
 
   function fly(target: Pose, dealFrom: Pose | null, dealSlot: DealSlot, slideWithTable = false) {
     // already flying there (a re-render that changed nothing about this card): let the flight, a deal above all, finish
@@ -111,8 +149,9 @@
     // turn the short way round (from the deck, in a deal): the same angle, a whole turn nearer
     const turnFrom = (dealFrom ?? from ?? target).rotateZ;
     const to = {...target, rotateZ: turnFrom + ((((target.rotateZ - turnFrom) % 360) + 540) % 360) - 180};
-    running?.animation.cancel();
-    running = undefined;
+    const throwVelocity = flickedWith;
+    flickedWith = undefined;
+    stopFlight();
     // at rest the card keeps its pose's own angle (a drag reads it); only the flight takes the short way
     place(target);
     if (!from) return;
@@ -125,8 +164,9 @@
       element.animate([{opacity: 0.35}, {opacity: 1}], {duration: REDUCED_FADE_MS, easing: 'linear'});
       return;
     }
-    let frames: Keyframe[];
+    let frames: FlightFrame[];
     let duration: number;
+    let easing = EASE.out;
     if (dealFrom) {
       // gather into the dealer's deck (turning the short way), wait for this card's packet, then sail out and land
       const wait = dealSlot.packet * DEAL.packetGap + (dealSlot.stacked ? 0 : dealSlot.inPacket * DEAL.inPacketGap);
@@ -137,31 +177,81 @@
         rotateZ: from.rotateZ + ((((dealFrom.rotateZ - from.rotateZ) % 360) + 540) % 360) - 180,
       };
       frames = [
-        {transform: poseTransform(from), offset: 0, easing: 'cubic-bezier(0.45, 0, 0.25, 1)'},
-        {transform: poseTransform(deck), offset: DEAL.gather / duration},
+        {pose: from, offset: 0, easing: 'cubic-bezier(0.45, 0, 0.25, 1)'},
+        {pose: deck, offset: DEAL.gather / duration},
         ...sailFrames(deck, to, sailStart),
       ];
+      easing = 'linear';
     } else if (slideWithTable) {
       // the table moved, not the card: no lift, the coaster's and seat plates' own slide (Coaster, SeatPlates)
       duration = DUR.slow;
-      frames = [{transform: poseTransform(from)}, {transform: poseTransform(to)}];
+      frames = [{pose: from}, {pose: to}];
+    } else if (cardState.inTrick && distance > cardWidth * 0.7) {
+      // played: tossed onto the coaster, touching down short of its slot and skidding in
+      const velocity = throwVelocity ?? plainThrow(from, to);
+      const spin = throwVelocity ? spinFromVelocity(throwVelocity) : cardSpin(cardState.card);
+      const toss = tossFrames(from, to, velocity, spin);
+      frames = toss.frames;
+      duration = toss.duration;
+      easing = 'linear';
+      onlanding({
+        card: cardState.card,
+        delayMs: toss.duration * toss.touchdown,
+        direction: toss.landingDirection,
+        strength: toss.landingStrength,
+      });
     } else if (distance > cardWidth * 0.7) {
       // across the table: lifted off and set down, turning over on the way if it changes face
       const arc = {...lerp(from, to, 0.5), z: 60 + distance * 0.06, scale: Math.max(from.scale, to.scale) * 1.06};
       duration = Math.min(620, 360 + distance * 0.45);
-      frames = [{transform: poseTransform(from)}, {transform: poseTransform(arc)}, {transform: poseTransform(to)}];
+      frames = [{pose: from}, {pose: arc}, {pose: to}];
     } else {
       duration = turned ? 420 : 260;
-      frames = [{transform: poseTransform(from)}, {transform: poseTransform(to)}];
+      frames = [{pose: from}, {pose: to}];
     }
     element.style.zIndex = String(dealFrom ? dealZIndex(dealSlot) : 900 + to.layer);
-    const animation = element.animate(frames, {duration, easing: dealFrom ? 'linear' : EASE.out});
-    running = {animation, from, to};
+    const timing = {duration, easing};
+    const keyed = (frame: FlightFrame, style: Keyframe): Keyframe => ({
+      ...style,
+      ...(frame.offset === undefined ? {} : {offset: frame.offset}),
+      ...(frame.easing ? {easing: frame.easing} : {}),
+    });
+    const animation = element.animate(
+      frames.map((frame) => keyed(frame, {transform: poseTransform(frame.pose)})),
+      timing,
+    );
+    // the shadow and sheen follow the same flight, lamp-lit at every frame
+    const companions = [
+      shadow.animate(
+        frames.map((frame) => keyed(frame, shadowFrame(frame.pose, lamp))),
+        timing,
+      ),
+      sheen.animate(sheenKeyframes(frames, keyed), timing),
+    ];
+    running = {animation, companions, from, to};
     animation.onfinish = () => {
-      if (running?.animation !== animation) return;
+      // a flight can finish after the table has gone (back to the home screen): nothing left to restack
+      if (running?.animation !== animation || !element) return;
       running = undefined;
       element.style.zIndex = String(to.layer);
     };
+  }
+
+  /** the sheen through a flight, each angle the near way round from the last (no spin across ±180°) */
+  function sheenKeyframes(frames: FlightFrame[], keyed: (frame: FlightFrame, style: Keyframe) => Keyframe) {
+    let previousAngleDeg: number | undefined;
+    return frames.map((frame) => {
+      const light = sheenFrame(frame.pose, lamp, previousAngleDeg);
+      previousAngleDeg = light.angleDeg;
+      return keyed(frame, {transform: `rotate(${light.angleDeg}deg)`, opacity: light.opacity});
+    });
+  }
+
+  /** a bot's (or a tapped) card turns a little on its way in, each card its own way: -18..18 degrees */
+  function cardSpin(card: Card): number {
+    let hash = 0;
+    for (const ch of card + 'spin') hash = (hash * 31 + ch.charCodeAt(0)) | 0;
+    return (((hash % 37) + 37) % 37) - 18;
   }
 
   $effect(() => {
@@ -175,42 +265,140 @@
     });
   });
 
-  // ---- flick to play: drag a playable card up past the line and let go
+  // ---- a card already on the coaster shifts a little when another lands
+  let seenLandingId = -1;
+  $effect(() => {
+    const latest = landing;
+    if (!latest || latest.id <= seenLandingId) return;
+    seenLandingId = latest.id;
+    if (!untrack(() => cardState.inTrick) || latest.card === cardState.card) return;
+    const shove = 2.4 * latest.strength;
+    animate(
+      element,
+      [
+        {translate: '0 0'},
+        {translate: `${latest.direction.x * shove}px ${latest.direction.y * shove}px`, offset: 0.3},
+        {translate: '0 0'},
+      ],
+      {duration: DUR.base, delay: latest.delayMs, easing: EASE.out},
+    );
+  });
+
+  // ---- flick to play: pick a playable card up, and throw it at the coaster (or drag it up past the line and let go)
   const FLICK_PX = 70;
-  let drag: {pointerId: number; startX: number; startY: number; moved: boolean} | undefined;
+  /** a quick throw counts from here up, if it is moving up fast enough (px per ms) */
+  const QUICK_FLICK_PX = 45;
+  const QUICK_FLICK_SPEED = 0.6;
+  /** how far up a drag lays the card fully into the table plane */
+  const LIE_DOWN_PX = 220;
+  let drag:
+    | {
+        pointerId: number;
+        startX: number;
+        startY: number;
+        moved: boolean;
+        x: number;
+        y: number;
+        samples: {x: number; y: number; time: number}[];
+        /** the lean the card shows, easing toward the finger's motion every frame */
+        lean: Velocity;
+        frame: number;
+        pose: Pose;
+      }
+    | undefined;
   let suppressClick = false;
   function pointerDown(event: PointerEvent) {
     if (!cardState.playable) return;
-    drag = {pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false};
+    drag = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+      x: event.clientX,
+      y: event.clientY,
+      samples: [{x: event.clientX, y: event.clientY, time: event.timeStamp}],
+      lean: {x: 0, y: 0},
+      frame: 0,
+      pose: shown!,
+    };
     element.setPointerCapture?.(event.pointerId);
   }
-  function draggedPose(event: PointerEvent): Pose {
-    const dx = event.clientX - drag!.startX,
-      dy = event.clientY - drag!.startY;
-    return {...shown!, x: shown!.x + dx, y: shown!.y + dy, rotateZ: shown!.rotateZ * 0.4 + dx * 0.06, scale: 1.08};
+  /** held up off the hand, following the finger, leaning into its motion and lying down toward the table as it rises */
+  function draggedPose(dx: number, dy: number, lean: Velocity): Pose {
+    const home = shown!;
+    const still = reducedMotion.matches;
+    const towardTable = Math.min(1, Math.max(0, -dy / LIE_DOWN_PX));
+    return {
+      ...home,
+      x: home.x + dx,
+      y: home.y + dy,
+      z: still ? home.z : 34,
+      rotateX: still ? home.rotateX : TABLE_TILT_DEG * 0.7 * towardTable + Math.max(-10, Math.min(16, -lean.y * 9)),
+      rotateY: still ? home.rotateY : Math.max(-14, Math.min(14, lean.x * 8)),
+      rotateZ: home.rotateZ * 0.4 + dx * 0.06,
+      scale: 1.08,
+    };
+  }
+  function followFinger() {
+    if (!drag) return;
+    // pointer timestamps share performance.now()'s clock: a finger held still reads as no motion
+    const motion = releaseVelocity(drag.samples, performance.now());
+    drag.lean = {x: drag.lean.x + (motion.x - drag.lean.x) * 0.3, y: drag.lean.y + (motion.y - drag.lean.y) * 0.3};
+    drag.pose = draggedPose(drag.x - drag.startX, drag.y - drag.startY, drag.lean);
+    draw(drag.pose);
+    drag.frame = requestAnimationFrame(followFinger);
   }
   function pointerMove(event: PointerEvent) {
     if (!drag || event.pointerId !== drag.pointerId) return;
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    drag.samples.push({x: event.clientX, y: event.clientY, time: event.timeStamp});
+    if (drag.samples.length > 12) drag.samples.shift();
     if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 8) return;
-    drag.moved = true;
-    running?.animation.cancel();
-    running = undefined;
-    element.style.transform = poseTransform(draggedPose(event));
-    element.style.zIndex = '1200';
+    if (!drag.moved) {
+      drag.moved = true;
+      stopFlight();
+      element.style.zIndex = '1200';
+      drag.frame = requestAnimationFrame(followFinger);
+    }
   }
-  function pointerUp(event: PointerEvent) {
+  function endDrag() {
+    if (drag) cancelAnimationFrame(drag.frame);
+  }
+  onDestroy(endDrag);
+  async function pointerUp(event: PointerEvent) {
     if (!drag || event.pointerId !== drag.pointerId) return;
+    endDrag();
     const wasDrag = drag.moved;
-    const released = wasDrag ? draggedPose(event) : undefined;
-    const flicked = wasDrag && event.clientY - drag.startY < -FLICK_PX;
+    const dy = event.clientY - drag.startY;
+    const velocity = releaseVelocity(drag.samples, event.timeStamp);
+    const released = wasDrag ? draggedPose(event.clientX - drag.startX, dy, drag.lean) : undefined;
+    const flicked = wasDrag && (dy < -FLICK_PX || (dy < -QUICK_FLICK_PX && velocity.y < -QUICK_FLICK_SPEED));
     drag = undefined;
     if (!wasDrag) return;
     suppressClick = true;
     const home = shown!;
     // fly from where the finger let go: to the coaster when flicked, else back into the hand
     shown = released;
-    if (flicked) onplay(cardState.card);
-    else fly(home, null, cardState.deal);
+    if (!flicked) return fly(home, null, cardState.deal);
+    flickedWith = velocity;
+    onplay(cardState.card);
+    // the move didn't happen (the coach asked "Sure?"): the card goes back into the hand
+    await tick();
+    if (shown === released) {
+      flickedWith = undefined;
+      fly(home, null, cardState.deal);
+    }
+  }
+  function pointerCancel() {
+    if (!drag) return;
+    endDrag();
+    const wasDrag = drag.moved;
+    const home = shown;
+    // fly back from where the finger was
+    if (wasDrag) shown = drag.pose;
+    drag = undefined;
+    if (wasDrag && home) fly(home, null, cardState.deal);
   }
 
   function activate() {
@@ -252,9 +440,15 @@
   onpointerdown={pointerDown}
   onpointermove={pointerMove}
   onpointerup={pointerUp}
-  onpointercancel={() => (drag = undefined)}
+  onpointercancel={pointerCancel}
+  onlostpointercapture={pointerCancel}
 >
-  <div class="side front"><CardFace card={cardState.card} {trump} /></div>
+  <!-- its shadow on the table: under the card at rest, falling away from the lamp as it lifts (cardFlight.ts) -->
+  <div class="shadow" bind:this={shadow} aria-hidden="true"></div>
+  <div class="side front">
+    <CardFace card={cardState.card} {trump} />
+    <div class="sheenClip" aria-hidden="true"><div class="sheen" bind:this={sheen}></div></div>
+  </div>
   <div class="side backSide"><CardBack /></div>
 </div>
 
@@ -274,20 +468,40 @@
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
     border-radius: 8%/5.7%;
-    box-shadow:
-      0 1px 0 rgb(0 0 0 / 0.25),
-      0 6px 14px -4px rgb(12 6 2 / 0.7);
+    /* the edge of the stock; the soft shadow is .shadow, lit by the lamp */
+    box-shadow: 0 1px 0 rgb(0 0 0 / 0.25);
+  }
+  /* drawn once, soft-edged; only its transform and opacity change (cardFlight.ts shadowFrame) */
+  .shadow {
+    position: absolute;
+    inset: 5% 6%;
+    border-radius: 10%/7%;
+    background: rgb(12 6 2 / 0.58);
+    box-shadow: 0 0 12px 5px rgb(12 6 2 / 0.55);
+    pointer-events: none;
   }
   .backSide {
     transform: rotateY(180deg);
   }
+  /* the lamp's sheen on the stock: turned to face the lamp, whichever way the card lies (cardFlight.ts sheenFrame) */
+  .sheenClip {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .sheen {
+    position: absolute;
+    inset: -30%;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.4) 18%, transparent 46%, rgb(60 30 10 / 0.16) 82%);
+  }
   .front::after {
-    /* a sheen on the stock, and the dim veil for cards you can't play now */
+    /* the dim veil for cards you can't play now */
     content: '';
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: linear-gradient(155deg, rgb(255 255 255 / 0.28), transparent 38%, rgb(60 30 10 / 0.12));
     transition: background-color var(--dur-fast) var(--ease-out);
   }
   .blocked .front::after {
