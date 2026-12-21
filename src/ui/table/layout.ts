@@ -419,6 +419,8 @@ export function arrivalFor(stage: Stage, state: CardState): Arrival {
   const slide = stage.cardWidth * 1.3;
   return {
     from: {...pose, x: pose.x + (outX / away) * slide, y: pose.y + (outY / away) * slide},
-    delayMs: (pose.layer % 10) * 20,
+    // the upcard and the kitty under it slide in as one squared stack: staggered, a lifted kitty card would cross over
+    // the upcard
+    delayMs: state.deal.stacked ? 0 : (pose.layer % 10) * 20,
   };
 }

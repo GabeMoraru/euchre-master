@@ -1,5 +1,10 @@
 <!-- The front door: the neon sign hums on over the table, the four Jacks fan out in 3D (drag to tilt them), and you
      deal in, pick up your game, or read how to play. Your record, once you have one, is chalked underneath. -->
+<script module lang="ts">
+  /** the Jacks' intro plays once a launch: back from the table the fan is already dealt and slides in with the screen */
+  let jacksIntroHasPlayed = false;
+</script>
+
 <script lang="ts">
   import type {Card} from '../../model/cards.ts';
   import {hasGameInProgress} from '../../app/table.svelte.ts';
@@ -26,7 +31,8 @@
   // The fade is on each side, never on the card: opacity on a 3D card flattens it, and its face would show through
   // its back, mirrored.
   function spread(node: HTMLElement) {
-    if (reducedMotion.matches) return;
+    if (reducedMotion.matches || jacksIntroHasPlayed) return;
+    jacksIntroHasPlayed = true;
     [...node.children].forEach((card, i) => {
       const offset = i - 1.5;
       const fanDegrees = offset * 15,
