@@ -324,12 +324,16 @@ function scoreStep(view: PlayerView, aloneMatters: boolean): HintStep | null {
 // Bidding
 
 /** win-chance words for a call: 55% and 97% never read the same */
-function oddsPhrase(winChance: number): string {
+function oddsPhrase({bestOption, options}: Decision): string {
+  const {winChance} = bestOption;
   const odds = percent(winChance);
   if (winChance >= 0.85) return `${good('should make it')} (${odds}%)`;
   if (winChance >= 0.65) return `${good('good odds')} (${odds}%)`;
   if (winChance >= 0.5) return `better than even (${odds}%)`;
-  return `${bad('risky')} (${odds}%), but passing is worse`;
+  // a stuck dealer can't pass, and a near tie may pick the bid by a hair
+  const pass = options.find((option) => option.action.type === 'pass');
+  const passIsWorse = pass && bestOption.expectedPoints - pass.expectedPoints >= CLOSE_CALL_POINTS;
+  return `${bad('risky')} (${odds}%)${passIsWorse ? ', but passing is worse' : ''}`;
 }
 
 /** a bid in words: "ordering up alone" (gerund) and "order up alone" (base) */
@@ -373,8 +377,20 @@ function bidContrast(decision: Decision): string | null {
   return null;
 }
 
+/** why pass (or turn it down) when ordering up would make it more often than not */
+function passOverLikelyOrder(view: PlayerView, pass: OptionValue, order: OptionValue): string {
+  const passing = bidMoveWords(view, pass.action).gerund;
+  const ordering = capitalize(bidMoveWords(view, order.action).gerund);
+  const passWins = percent(pass.winChance);
+  const orderWins = percent(order.winChance);
+  if (pass.expectedPoints <= order.expectedPoints) return `${ordering} is about as good (${orderWins}% to make it).`;
+  if (passWins - orderWins > 5) return `${capitalize(passing)} ${good(comparison(pass, order))}.`;
+  const howOften = orderWins - passWins > 5 ? 'more often' : 'about as often';
+  return `${ordering} wins ${howOften} (${orderWins}% vs ${passWins}%), but ${good(`${passing} scores more`)}.`;
+}
+
 function explainRoundOne(decision: Decision): Explanation {
-  const {view, best, bestOption} = decision;
+  const {view, best} = decision;
   const trump = suitOf(view.upcard);
   const upcard = view.upcard;
   const iAmDealer = view.dealer === view.seat;
@@ -391,7 +407,9 @@ function explainRoundOne(decision: Decision): Explanation {
     ? plannedDiscard === upcard
       ? `Pick up the ${shortName(upcard)}, then bury it.`
       : `Pick up the ${shortName(upcard)}, bury the ${shortName(plannedDiscard!)}.`
-    : `${seatToned(view, view.dealer)} (dealer) gets ${upcardRole(upcard)}.`;
+    : partnerDeals && isAloneBid(best)
+      ? `Alone, ${good('your partner')} (dealer) sits out: the ${shortName(upcard)} is buried.`
+      : `${seatToned(view, view.dealer)} (dealer) gets ${upcardRole(upcard)}.`;
   const holdVerb = iAmDealer ? "You'd hold" : 'You hold';
   const annotated = `${holdVerb} ${holdingCards(holding, trump)}. ${receiver}`;
   const steps: HintStep[] = [
@@ -414,6 +432,7 @@ function explainRoundOne(decision: Decision): Explanation {
   const defenders = [...holding.trumpCards, ...holding.sideAces];
   const passDefends =
     isPass &&
+    !iAmDealer &&
     !partnerDeals &&
     !!passOption &&
     passOption.winChance >= DEFENSIVE_PASS_WIN_CHANCE &&
@@ -455,29 +474,25 @@ function explainRoundOne(decision: Decision): Explanation {
   if (fact) steps.push(fact);
 
   // 3. the move
-  const summary = holdingSummary(holding, trump);
+  const summary = capitalize(holdingSummary(holding, trump));
   let reason: string;
   let move: string;
   const extra: OptionalSentence[] = [];
   if (best.type === 'orderUp') {
     move = `${iAmDealer ? 'Pick it up' : 'Order it up'}${best.alone ? ' and go alone' : ''}`;
-    reason = best.alone
-      ? `${summary}: ${good('strong enough alone')}.`
-      : `${summary}: ${oddsPhrase(bestOption.winChance)}.`;
+    reason = best.alone ? `${summary}: ${good('strong enough alone')}.` : `${summary}: ${oddsPhrase(decision)}.`;
     if (best.alone) extra.push('All 5 tricks alone scores 4.');
   } else {
     move = iAmDealer ? 'Turn it down' : 'Pass';
-    const orderWinsAsOften =
-      orderOption && passOption && orderOption.winChance >= passOption.winChance - 0.05
-        ? {order: percent(orderOption.winChance), pass: percent(passOption.winChance)}
-        : null;
-    if (!holding.trumpCards.length) reason = `${bad(`No ${symbol(trump)}`)}: 3 tricks is out of reach.`;
+    if (!orderOption || !passOption) throw new Error('explainRoundOne: passing and ordering up are always options');
+    const orderIsLikely = orderOption.winChance >= 0.5;
+    if (!holding.trumpCards.length && !orderIsLikely) reason = `${bad(`No ${symbol(trump)}`)}: 3 tricks is unlikely.`;
     else if (partnerDeals) reason = `${summary}: let your partner decide.`;
-    else if (holding.trumpCards.length === 1) reason = `${bad('Only 1 trump')}: too weak for 3 tricks.`;
+    else if (holding.trumpCards.length === 1 && !orderIsLikely)
+      reason = `${bad('Only 1 trump')}: too weak for 3 tricks.`;
     else if (betterInRoundTwo)
       reason = `${good(symbol(roundTwoSuit))} is your suit: call it if ${symbol(trump)} is turned down.`;
-    else if (passDefends && orderWinsAsOften)
-      reason = `Ordering wins about as often (${orderWinsAsOften.order}% vs ${orderWinsAsOften.pass}%), but ${good('defending scores more')}.`;
+    else if (orderIsLikely) reason = passOverLikelyOrder(view, passOption, orderOption);
     else if (passDefends) reason = `${summary}: ${good('better on defense')}, where a euchre scores 2.`;
     else if (rankOf(upcard) === 'J' && !iAmDealer)
       reason = `${summary}: not enough to hand ${bad(seatTitle(view, view.dealer) + ' the right bower')}.`;
@@ -494,7 +509,7 @@ function explainRoundOne(decision: Decision): Explanation {
 }
 
 function explainRoundTwo(decision: Decision): Explanation {
-  const {view, best, bestOption} = decision;
+  const {view, best} = decision;
   const turnedDown = suitOf(view.upcard);
   const nextSuit = sameColorSuit(turnedDown);
   const stuck = view.rules.stickTheDealer && view.seat === view.dealer;
@@ -524,7 +539,7 @@ function explainRoundTwo(decision: Decision): Explanation {
       aloneInPlay(decision)
         ? {question: 'Go alone?', answer: lonerAnswer(holding, view.hand, suit), cards: holding.trumpCards}
         : null,
-      leftOfDealer && suit === nextSuit
+      leftOfDealer && best.type === 'call' && suit === nextSuit
         ? {
             question: `Why ${symbol(nextSuit)}, "next"?`,
             answer: `Same color as the turned-down ${symbol(turnedDown)}: nobody took it, so ${good(`the ${isRed(nextSuit) ? 'red' : 'black'} jacks are likelier yours`)}.`,
@@ -547,7 +562,7 @@ function explainRoundTwo(decision: Decision): Explanation {
     if (best.alone) reason = `${summary}: ${good('strong enough alone')}.`;
     else if (stuck && byHand.strength < MAKE_TRUMP_THRESHOLD)
       reason = `You must call: ${symbol(suit)} is your best, with ${summary}.`;
-    else reason = `${summary}: ${oddsPhrase(bestOption.winChance)}.`;
+    else reason = `${summary}: ${oddsPhrase(decision)}.`;
     if (suit !== strongestSuit && !decision.isCloseCall)
       extra.push(`${symbol(strongestSuit)} counts stronger, but ${symbol(suit)} plays better here.`);
     if (best.alone) extra.push('All 5 tricks alone scores 4.');
@@ -555,7 +570,9 @@ function explainRoundTwo(decision: Decision): Explanation {
     move = 'Pass';
     reason = !holding.trumpCards.length
       ? `${bad('No suit')} gives you 3 tricks.`
-      : `Your best, ${symbol(suit)}, has only ${holdingSummary(holding, suit, 'bad')}.`;
+      : byHand.strength >= MAKE_TRUMP_THRESHOLD
+        ? `${symbol(suit)} is close, with ${summary}.`
+        : `Your best, ${symbol(suit)}, has only ${holdingSummary(holding, suit, 'bad')}.`;
     if (partnerStuck) extra.push('Your partner must call.');
   }
   return finishWithMove(
@@ -592,7 +609,10 @@ function explainDiscard(decision: Decision): Explanation {
   const steps: HintStep[] = [{question: 'Who called?', answer: makerAnswer, cards: holding.trumpCards}];
 
   // what the buried card itself says (true whoever picked it); "weakest" only when the rule of thumb agrees
-  const otherSingleton = view.hand.find((c) => c !== discard && isSingleton(c) && rankOf(c) !== 'A');
+  // a singleton king or queen kept over the buried card: it can still take a trick
+  const otherSingleton = view.hand.find(
+    (c) => c !== discard && isSingleton(c) && (rankOf(c) === 'K' || rankOf(c) === 'Q'),
+  );
   const cardReason =
     holding.trumpCards.length === view.hand.length
       ? `All trump, and it's the lowest.`
@@ -686,6 +706,10 @@ const isTopInSuit = (facts: PlayFacts, card: Card) =>
 /** the bots' "sure winner" (simulate.ts): top in its suit, and an off-suit card also safe from trump */
 const isSureWinner = (facts: PlayFacts, card: Card, led: Suit) =>
   isSureWinnerCard(suitIndex(facts.trump), cardIndex(card), suitIndex(led), facts.outstandingMask, facts.ledSuitsMask);
+/** a sure winner that nothing can beat: a trump, or no trump left to ruff it. The bots' other sure winners only
+    "should" win: someone may be out of a suit that has not been led yet */
+const isCertainWinner = (facts: PlayFacts, card: Card, led: Suit) =>
+  isSureWinner(facts, card, led) && (isTrump(card, facts.trump) || !unseenTrump(facts).length);
 const unseenTrump = (facts: PlayFacts) =>
   sortHand(
     facts.outstanding.filter((c) => isTrump(c, facts.trump)),
@@ -693,6 +717,7 @@ const unseenTrump = (facts: PlayFacts) =>
   );
 /** opponents still in the hand who have shown they are out of `suit` and might still hold trump */
 function opponentsWhoMayTrump(facts: PlayFacts, suit: Suit, among: readonly Seat[]): Seat[] {
+  if (!unseenTrump(facts).length) return [];
   return among.filter(
     (seat) =>
       !onMyTeam(facts.view, seat) &&
@@ -793,8 +818,8 @@ function decidedHand(decision: Decision, facts: PlayFacts, leading: boolean): Ex
           ? `${good('Made')}, ${tally}.`
           : `They made it, ${tally}.`
         : bestOption.winChance === 1
-          ? `You'll ${good(ourTeamMade ? 'make it' : 'euchre them')} whatever you play.`
-          : `No card saves this hand now.`;
+          ? `You should ${good(ourTeamMade ? 'make it' : 'euchre them')} whatever you play.`
+          : `No card is likely to save this hand.`;
   return finishWithMove(
     [],
     'Anything at stake?',
@@ -870,8 +895,9 @@ function playReason(
 function ruleOfThumbLabel(reason: RuleOfThumbReason, facts: PlayFacts, card: Card): string {
   switch (reason) {
     case 'leadMakerTopTrump':
-    case 'leadOnlyTrump':
       return 'top trump';
+    case 'leadOnlyTrump':
+      return isTopInSuit(facts, card) ? 'top trump' : 'low trump';
     case 'leadMakerTrumpLength':
     case 'leadMakerNoSideWinner':
       return 'pull trump';
@@ -887,7 +913,7 @@ function ruleOfThumbLabel(reason: RuleOfThumbReason, facts: PlayFacts, card: Car
       return 'let your partner win';
     case 'followOvertakeSure':
     case 'followSureWinner':
-      return 'sure winner';
+      return isCertainWinner(facts, card, effectiveSuit(card, facts.trump)) ? 'sure winner' : 'likely winner';
     case 'followLastCheapest':
       return 'cheapest winner';
     case 'followTrumpIn':
@@ -909,7 +935,7 @@ function trumpLeftAnswer(facts: PlayFacts): string {
     view.hand.filter((c) => isTrump(c, trump)),
     trump,
   )[0];
-  if (!unseen.length) return `${good('None')} unseen: the other trump are all played.`;
+  if (!unseen.length) return `${good('None')} unseen: yours are the only trump left.`;
   const count = `${unseen.length} unseen (some may be in the kitty).`;
   if (myTop && rankInSuit(myTop, trump) > rankInSuit(unseen[0], trump))
     return `${count} Your ${shortName(myTop)} ${good('beats them all')}.`;
@@ -918,7 +944,7 @@ function trumpLeftAnswer(facts: PlayFacts): string {
   const maker = view.maker!;
   const likely =
     holder !== undefined
-      ? `: ${seatTitle(view, holder)} picked it up`
+      ? `: ${seatLabel(view, holder)} picked it up`
       : !onMyTeam(view, maker) && !facts.voids[maker].has(trump) && rankInSuit(highest, trump) >= 4
         ? `, likely ${seatTitle(view, maker)}'s (they called)`
         : '';
@@ -950,7 +976,12 @@ function explainLead(decision: Decision, facts: PlayFacts): Explanation {
 
   // one fact about the card led
   const partnerVoidHere =
-    partnerInHand && suit !== trump && facts.voids[partner].has(suit) && !facts.voids[partner].has(trump);
+    partnerInHand &&
+    suit !== trump &&
+    !isTopInSuit(facts, card) &&
+    unseenTrump(facts).length > 0 &&
+    facts.voids[partner].has(suit) &&
+    !facts.voids[partner].has(trump);
   const trumpers = suit === trump ? [] : opponentsWhoMayTrump(facts, suit, opponentsInHand(view));
   if (partnerVoidHere)
     steps.push({
@@ -1178,8 +1209,10 @@ function explainFollow(decision: Decision, facts: PlayFacts): Explanation {
     if (sure.includes(card)) {
       const sureCard = card;
       steps.push({
-        question: 'Can you win it for sure?',
-        answer: `${good('Yes')}: the ${shortName(sureCard)} is the ${isTrump(sureCard, trump) ? 'top trump' : `top ${symbol(led)}`} left.`,
+        question: 'Can you win it?',
+        answer: isCertainWinner(facts, sureCard, led)
+          ? `${good('Yes')}: the ${shortName(sureCard)} is the ${isTrump(sureCard, trump) ? 'top trump' : `top ${symbol(led)}`} left.`
+          : `${good('Likely')}: the ${shortName(sureCard)} is the top ${symbol(led)} left, unless someone trumps it.`,
         cards: [sureCard],
       });
     } else
@@ -1202,17 +1235,20 @@ function explainFollow(decision: Decision, facts: PlayFacts): Explanation {
       case 'followPartnerSafe':
       case 'followPartnerUnsafe': {
         if (allTrump && led !== trump)
-          return `${bad('All you hold is trump')}: you must trump your partner. Play the lowest.`;
+          return trick.winners.length === trick.legalCards.length
+            ? `${bad('All you hold is trump')}: you must trump your partner. Play the lowest.`
+            : `${bad('All you hold is trump')}: play the lowest, under your partner's ${winnerName}.`;
         const throwing = throwClause(view, facts, trick, card);
+        if (winners.includes(card)) return `You can't stay under your partner's ${winnerName}: ${throwing}.`;
         if (decision.ruleOfThumb.reason === 'followPartnerSafe')
-          return `Your partner's ${winnerName} ${good('wins')}: ${throwing}.`;
+          return `Your partner's ${winnerName} ${good(!seatsAfterMe.length || isCertainWinner(facts, winning.card, led) ? 'wins' : 'should win')}: ${throwing}.`;
         const voidInLed = !view.hand.some((c) => effectiveSuit(c, trump) === led);
         return voidInLed && led !== trump
           ? `${good("Don't trump your partner")}: ${throwing}.`
           : `Let your partner's ${winnerName} ride: ${throwing}.`;
       }
       case 'followOvertakeSure':
-        return `Your partner's ${winnerName} may not hold; the ${shortName(card)} ${good('is sure to win')}.`;
+        return `Your partner's ${winnerName} may not hold; the ${shortName(card)} ${good(isCertainWinner(facts, card, led) ? 'is sure to win' : 'should win')}.`;
       case 'followCantWin':
         return `${bad("Can't win it")}: ${throwClause(view, facts, trick, card)}.`;
       case 'followLastCheapest':
@@ -1220,7 +1256,7 @@ function explainFollow(decision: Decision, facts: PlayFacts): Explanation {
           ? `You play last: the ${shortName(card)} is the ${good('cheapest card that wins')}.`
           : `You play last, and the ${shortName(card)} ${good('wins it')}.`;
       case 'followSureWinner':
-        return `${good('Sure to win')}: ${isTrump(card, trump) ? 'top trump' : `top ${symbol(led)}`} left.`;
+        return `${good(isCertainWinner(facts, card, led) ? 'Sure to win' : 'Should win')}: ${isTrump(card, trump) ? 'top trump' : `top ${symbol(led)}`} left.`;
       case 'followTrumpIn': {
         const higherTrump = sortHand(
           view.hand.filter((c) => isTrump(c, trump) && rankInSuit(c, trump) > rankInSuit(card, trump)),
@@ -1261,12 +1297,13 @@ export function explainCost(view: PlayerView, chosen: Action, advice: Advice): s
     view.phase === 'play'
       ? playCost(view, chosen, advice.best)
       : view.phase === 'discard'
-        ? discardCost(view, chosen)
+        ? discardCost(view, chosen, advice.best)
         : bidCost(view, chosen, chosenOption, bestOption);
   if (specific) return specific;
   const pointsBehind = (bestOption.expectedPoints - chosenOption.expectedPoints).toFixed(1);
+  // a move can win more often and still score less: the odds would then argue for it
   const odds =
-    percent(bestOption.winChance) !== percent(chosenOption.winChance)
+    percent(bestOption.winChance) > percent(chosenOption.winChance)
       ? ` (${percent(chosenOption.winChance)}% vs ${percent(bestOption.winChance)}% to win)`
       : '';
   return `${bad(`About ${pointsBehind} points worse`)} on average${odds}.`;
@@ -1280,20 +1317,18 @@ function playCost(view: PlayerView, chosen: Action, best: Action): string | null
   const bestCard = best.card;
   const trick = viewTrick(view);
   if (!trick) throw new Error('explainCost: no trick in progress');
-  const legalCards = view.legal.flatMap((a) => (a.type === 'play' ? [a.card] : []));
   const valueToKeep = (c: Card) => keepValue(cardIndex(c), maskOf(view.hand), suitIndex(trump), facts.outstandingMask);
-  const isWeakerChoiceAvailable = legalCards.some((other) => other !== card && valueToKeep(other) < valueToKeep(card));
   const topLabel = (c: Card) => (isTrump(c, trump) ? 'top trump' : `top ${symbol(effectiveSuit(c, trump))}`);
 
   if (!trick.plays.length) {
     const suit = effectiveSuit(card, trump);
     const trumpers = suit === trump ? [] : opponentsWhoMayTrump(facts, suit, opponentsInHand(view));
-    if (trumpers.length && unseenTrump(facts).length)
+    if (trumpers.length && effectiveSuit(bestCard, trump) !== suit)
       return `${bad(`${seatTitle(view, trumpers[0])} is out of ${symbol(suit)}`)} and can trump it.`;
     if (isTopInSuit(facts, bestCard) && !isTopInSuit(facts, card))
       return `The ${shortName(bestCard)} is the ${topLabel(bestCard)} left: ${good('lead it first')}.`;
     if (isTrump(card, trump) && !isTrump(bestCard, trump) && !facts.ourTeamMade)
-      return `Leading trump ${bad('helps the callers')}: they hold more of it.`;
+      return `Leading trump ${bad('helps the callers')}: it pulls your side's trump too.`;
     return null;
   }
 
@@ -1301,29 +1336,32 @@ function playCost(view: PlayerView, chosen: Action, best: Action): string | null
   const power = (c: Card) => trickPower(c, trump, current.led);
   const beats = (c: Card) => power(c) > power(current.winning.card);
   const winnerName = shortName(current.winning.card);
-  if (current.partnerWinning && beats(card))
+  if (current.partnerWinning && beats(card) && !beats(bestCard))
     return isTrump(card, trump) && current.led !== trump
       ? `That trumps ${bad(`your partner's winning ${winnerName}`)}.`
       : `That overtakes ${bad(`your partner's winning ${winnerName}`)}.`;
   if (!current.partnerWinning && !beats(card) && beats(bestCard))
-    return `The ${shortName(bestCard)} ${good('would take this trick')}.`;
+    return current.seatsAfterMe.length === 0 || isCertainWinner(facts, bestCard, current.led)
+      ? `The ${shortName(bestCard)} ${good('would take this trick')}.`
+      : `The ${shortName(bestCard)} ${good('could take this trick')}.`;
   if (!current.partnerWinning && beats(card) && beats(bestCard) && power(card) > power(bestCard))
-    return `The ${shortName(bestCard)} wins it too; ${bad(`save the ${shortName(card)}`)}.`;
+    return `The ${shortName(bestCard)} beats the ${winnerName} too; ${bad(`save the ${shortName(card)}`)}.`;
   if (!beats(card) && isTrump(card, trump) && !isTrump(bestCard, trump))
     return `The ${shortName(card)} ${bad(`can't beat the ${winnerName}`)}: save your trump.`;
-  if (!beats(card) && isTopInSuit(facts, card) && isWeakerChoiceAvailable)
+  if (!beats(card) && !beats(bestCard) && isTopInSuit(facts, card) && valueToKeep(bestCard) < valueToKeep(card))
     return `The ${shortName(card)} ${bad('could win a trick later')}; throw a weaker card.`;
   if (beats(card) && current.partnerStillToPlay && isTrump(card, trump) && isTopInSuit(facts, card))
     return `Your partner may win this; ${bad(`keep the ${shortName(card)}`)}.`;
   return null;
 }
 
-function discardCost(view: PlayerView, chosen: Action): string | null {
-  if (chosen.type !== 'discard' || !view.trump) throw new Error('explainCost: expected a discard with trump named');
+function discardCost(view: PlayerView, chosen: Action, best: Action): string | null {
+  if (chosen.type !== 'discard' || best.type !== 'discard' || !view.trump)
+    throw new Error('explainCost: expected a discard with trump named');
   const trump = view.trump;
   const card = chosen.card;
-  const hasJunk = view.hand.some((c) => !isTrump(c, trump) && rankOf(c) !== 'A');
-  if ((isTrump(card, trump) || rankOf(card) === 'A') && hasJunk)
+  const isJunk = (c: Card) => !isTrump(c, trump) && rankOf(c) !== 'A';
+  if (!isJunk(card) && isJunk(best.card))
     return `Burying the ${shortName(card)} ${bad(`throws away ${isTrump(card, trump) ? 'a trump' : 'an ace'}`)}.`;
   return null;
 }
@@ -1343,9 +1381,14 @@ function bidCost(view: PlayerView, chosen: Action, chosenOption: OptionValue, be
       )
     : view.hand;
   const holding = holdingOf(hand, trump);
-  if (holding.trumpCards.length <= 1)
+  const best = bestOption.action;
+  if (chosen.type === 'orderUp' && chosen.alone && best.type === 'orderUp' && view.dealer === partnerOf(view.seat))
+    return `Alone, ${bad('your partner sits out')} and the ${shortName(view.upcard)} is buried.`;
+  const bestSuit = best.type === 'orderUp' ? suitOf(view.upcard) : best.type === 'call' ? best.suit : null;
+  if (holding.trumpCards.length <= 1 && chosenOption.winChance < 0.5 && bestSuit !== trump)
     return `${bad(holding.trumpCards.length ? 'Only 1 trump' : 'No trump')}: they'll likely euchre you (−2).`;
-  if (chosen.alone) {
+  // when the coach goes alone too, the suit is what's wrong
+  if (chosen.alone && !isAloneBid(best)) {
     const {missingTop, sideLosers} = lonerRisks(holding, hand, trump);
     const sentence = (nameBowers: boolean, withSideLosers: boolean) => {
       const risks = [
@@ -1362,9 +1405,13 @@ function bidCost(view: PlayerView, chosen: Action, chosenOption: OptionValue, be
         (text) => text && visibleLength(text) <= HINT_TEXT_MAX_LENGTH,
       )!;
   }
-  if (chosen.type === 'orderUp' && rankOf(view.upcard) === 'J' && !onMyTeam(view, view.dealer))
+  if (chosen.type === 'orderUp' && best.type === 'pass' && rankOf(view.upcard) === 'J' && !onMyTeam(view, view.dealer))
     return `Ordering hands ${bad(`${seatTitle(view, view.dealer)} the right bower`)}, the top trump.`;
+  if (!chosen.alone && isAloneBid(best) && bestSuit === trump)
+    return `You're ${good('strong enough alone')}: all 5 tricks then scores 4, not 2.`;
   if (chosenOption.winChance < 0.5)
     return `${bad(`Only ${percent(chosenOption.winChance)}%`)} to make it, and a euchre costs 2.`;
+  if (best.type === 'pass' && chosenOption.winChance < 0.75)
+    return `You'd make it ${percent(chosenOption.winChance)}% of the time, but ${bad('a euchre costs 2')}: passing scores more.`;
   return null;
 }
