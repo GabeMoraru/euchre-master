@@ -1,10 +1,11 @@
 <!-- One of the 24 cards, always on screen. Whenever its pose changes it flies there in 3D: an arc for a move across
-     the table, a real flip when it turns over, a gather-and-deal at the start of a hand. Your playable cards can be
-     tapped, or flicked up onto the coaster. -->
+     the table, a real flip when it turns over, a gather-and-deal at the start of a hand. When the table itself moves
+     (the coach's board comes or goes) it slides with the coaster and the seat plates instead: straight, same curve and
+     duration. Your playable cards can be tapped, or flicked up onto the coaster. -->
 <script lang="ts">
   import {untrack} from 'svelte';
   import {longName, type Card, type Suit} from '../../model/cards.ts';
-  import {EASE, REDUCED_FADE_MS, reducedMotion} from '../../lib/motion.ts';
+  import {DUR, EASE, REDUCED_FADE_MS, reducedMotion} from '../../lib/motion.ts';
   import CardBack from './CardBack.svelte';
   import CardFace from './CardFace.svelte';
   import type {CardState, Pose} from './layout.ts';
@@ -13,6 +14,7 @@
     state: cardState,
     trump,
     cardWidth,
+    stageGeometryKey,
     deal,
     recommended = false,
     highlighted = false,
@@ -22,6 +24,8 @@
     state: CardState;
     trump: Suit | null;
     cardWidth: number;
+    /** changes whenever the table's geometry does: a pose change that comes with it slides with the table */
+    stageGeometryKey: string;
     /** set for the render that starts a hand: every card gathers to the dealer's deck, then deals out in order */
     deal: {key: number; from: Pose} | null;
     recommended?: boolean;
@@ -35,6 +39,7 @@
   let shown: Pose | undefined;
   let running: {animation: Animation; from: Pose; to: Pose} | undefined;
   let lastDealKey: number | undefined;
+  let lastStageGeometryKey: string | undefined;
 
   /** tilt into the table plane first, then turn within it: a card turned to face a side seat still lies flat */
   function poseTransform(p: Pose): string {
@@ -66,7 +71,7 @@
     shown = to;
   }
 
-  function fly(target: Pose, dealFrom: Pose | null, dealIndex: number) {
+  function fly(target: Pose, dealFrom: Pose | null, dealIndex: number, slideWithTable = false) {
     // a card's first placement in a fresh hand starts from the deck
     const from = currentPose() ?? dealFrom ?? undefined;
     // turn the short way round (from the deck, in a deal): the same angle, a whole turn nearer
@@ -102,6 +107,10 @@
         {transform: poseTransform(arc), offset: (gather + wait + sail * 0.55) / duration},
         {transform: poseTransform(to), offset: 1},
       ];
+    } else if (slideWithTable) {
+      // the table moved, not the card: no lift, the coaster's and seat plates' own slide (Coaster, SeatPlates)
+      duration = DUR.slow;
+      frames = [{transform: poseTransform(from)}, {transform: poseTransform(to)}];
     } else if (distance > cardWidth * 0.7) {
       // across the table: lifted off and set down, turning over on the way if it changes face
       const arc = {...lerp(from, to, 0.5), z: 60 + distance * 0.06, scale: Math.max(from.scale, to.scale) * 1.06};
@@ -124,9 +133,11 @@
   $effect(() => {
     const to = cardState.pose;
     const dealNow = deal && deal.key !== lastDealKey ? deal : null;
+    const stageMoved = lastStageGeometryKey !== undefined && stageGeometryKey !== lastStageGeometryKey;
+    lastStageGeometryKey = stageGeometryKey;
     untrack(() => {
       if (dealNow) lastDealKey = dealNow.key;
-      fly(to, dealNow?.from ?? null, cardState.dealIndex);
+      fly(to, dealNow?.from ?? null, cardState.dealIndex, stageMoved);
     });
   });
 

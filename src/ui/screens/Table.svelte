@@ -42,6 +42,18 @@
 
   const game = $derived(table.game!);
   const geometry = $derived(tableGeometry(width, height, safe.top, safe.bottom, settings.learning !== 'off'));
+  /** what the cards' poses depend on in the geometry: a change slides every card with the coaster */
+  const stageGeometryKey = $derived(
+    [
+      geometry.width,
+      geometry.coasterX,
+      geometry.coasterY,
+      geometry.coasterRadius,
+      geometry.handY,
+      geometry.partnerY,
+      geometry.cardWidth,
+    ].join(),
+  );
   const advice = $derived(coach.advice);
   let highlight = $state<Card[]>([]);
   /** a fresh hand: the cards gather to the dealer and fly out */
@@ -132,6 +144,7 @@
         state={cardState}
         trump={game.trump}
         cardWidth={geometry.cardWidth}
+        {stageGeometryKey}
         {deal}
         recommended={recommendedCard === cardState.card}
         highlighted={highlight.includes(cardState.card)}

@@ -109,10 +109,13 @@
   .coaster {
     position: absolute;
     border-radius: 50%;
-    /* the coach's board coming or going moves the coaster up or down */
+    /* the coach's board coming or going moves the coaster up or down and resizes it; the cards (PlayingCard) and seat
+       plates slide with the same curve and duration */
     transition:
       left var(--dur-slow) var(--ease-out),
-      top var(--dur-slow) var(--ease-out);
+      top var(--dur-slow) var(--ease-out),
+      width var(--dur-slow) var(--ease-out),
+      height var(--dur-slow) var(--ease-out);
     filter: drop-shadow(0 18px 14px rgb(8 4 2 / 0.55));
     -webkit-tap-highlight-color: transparent;
   }
