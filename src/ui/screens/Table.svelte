@@ -77,7 +77,7 @@
   );
   /** the lamp over the table (DESIGN.md, the Lamp Rule: the room's highlight at 50% 38%) */
   const lamp = $derived({x: geometry.width / 2, y: geometry.height * 0.38});
-  /** the latest card tossed onto the coaster: the coaster jolts and the cards on it shift as it lands */
+  /** the latest card tossed onto the coaster: the cards on it shift as it lands */
   let landing = $state<Landing | null>(null);
   let landingsSoFar = 0;
   const advice = $derived(coach.advice);
@@ -159,7 +159,6 @@
       trump={game.trump}
       maker={game.maker}
       {resting}
-      {landing}
       oncollect={collectTrick}
     />
     {#each cards as cardState (cardState.card)}

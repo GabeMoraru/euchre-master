@@ -87,7 +87,7 @@ export interface Toss {
   duration: number;
   /** the fraction of the flight at which the card touches down on the coaster */
   touchdown: number;
-  /** its direction of travel as it touches down (unit vector on screen), for the coaster's jolt */
+  /** its direction of travel as it touches down (unit vector on screen), for the shift of the cards already there */
   landingDirection: Point;
   /** 0..1: how hard it lands */
   landingStrength: number;
@@ -187,7 +187,7 @@ export function releaseVelocity(samples: readonly {x: number; y: number; time: n
   return {x, y};
 }
 
-/** a tossed card touching down on the coaster: the coaster jolts along its path and the cards already there shift */
+/** a tossed card touching down on the coaster: the cards already there shift */
 export interface Landing {
   /** counts up: each landing once */
   id: number;

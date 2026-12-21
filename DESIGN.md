@@ -233,7 +233,7 @@ Depth is physical: objects cast soft, dark, downward shadows onto wood, and the 
 
 **The Lamp Rule.** The room is lit from one lamp above center: a warm radial highlight at 50% 38% on the walnut and a dark vignette at the edges; nothing is lit from the side. Cards obey it too (`ui/table/cardFlight.ts`): each card's shadow lies under it at rest and, as it lifts, falls farther from the lamp, bigger and fainter; the sheen on its face always turns toward the lamp. Both are pre-drawn layers moved by transform and opacity only.
 
-**The Throw.** A played card is tossed, never slid: it leaves along the finger's own motion (a quick short flick counts), leans into the drag while held, spins with any sideways flick, touches down short of its slot and skids in; the coaster jolts along its path and the cards already there shift. Bots' cards come in the same way from their seats.
+**The Throw.** A played card is tossed, never slid: it leaves along the finger's own motion (a quick short flick counts), leans into the drag while held, spins with any sideways flick, touches down short of its slot and skids in; the cards already there shift (the coaster itself stays still). Bots' cards come in the same way from their seats.
 
 ## Shapes
 
