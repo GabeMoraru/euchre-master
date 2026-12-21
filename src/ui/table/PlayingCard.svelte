@@ -21,7 +21,7 @@
     type Point,
     type Velocity,
   } from './cardFlight.ts';
-  import {TABLE_TILT_DEG, type CardState, type DealSlot, type Pose} from './layout.ts';
+  import {TABLE_TILT_DEG, type Arrival, type CardState, type DealSlot, type Pose} from './layout.ts';
 
   let {
     state: cardState,
@@ -29,6 +29,7 @@
     cardWidth,
     stageGeometryKey,
     deal,
+    arrival,
     lamp,
     landing,
     recommended = false,
@@ -44,6 +45,8 @@
     stageGeometryKey: string;
     /** set for the render that starts a hand: every card gathers to the dealer's deck, then deals out in order */
     deal: {key: number; from: Pose} | null;
+    /** where it comes back from when the table opens on a game in progress (its first placement, without a deal) */
+    arrival: Arrival;
     /** the lamp over the table, on the stage: shadows fall away from it, sheens face it */
     lamp: Point;
     /** the latest card tossed onto the coaster: a card already lying there shifts when it lands */
@@ -106,6 +109,8 @@
     running = undefined;
   }
 
+  /** sitting back down: each card's flight back into place, ms */
+  const ARRIVAL_MS = 520;
   /** the deal's beats, in ms: every card gathers to the deck, then packets fly out one after another */
   // the last packet lands within BEAT_MS.deal (app/table.svelte.ts), before the first bot bids
   const DEAL = {gather: 260, packetGap: 100, inPacketGap: 30, sail: 400, lift: 46};
@@ -144,8 +149,9 @@
   function fly(target: Pose, dealFrom: Pose | null, dealSlot: DealSlot, slideWithTable = false) {
     // already flying there (a re-render that changed nothing about this card): let the flight, a deal above all, finish
     if (!dealFrom && running && running.animation.playState === 'running' && samePose(running.to, target)) return;
-    // a card's first placement in a fresh hand starts from the deck
-    const from = currentPose() ?? dealFrom ?? undefined;
+    // a card's first placement starts from the deck in a fresh hand, else (sitting back down) from its arrival
+    const arriving = !shown && !dealFrom ? untrack(() => arrival) : null;
+    const from = currentPose() ?? dealFrom ?? arriving?.from;
     // turn the short way round (from the deck, in a deal): the same angle, a whole turn nearer
     const turnFrom = (dealFrom ?? from ?? target).rotateZ;
     const to = {...target, rotateZ: turnFrom + ((((target.rotateZ - turnFrom) % 360) + 540) % 360) - 180};
@@ -167,6 +173,7 @@
     let frames: FlightFrame[];
     let duration: number;
     let easing = EASE.out;
+    let delay = 0;
     if (dealFrom) {
       // gather into the dealer's deck (turning the short way), wait for this card's packet, then sail out and land
       const wait = dealSlot.packet * DEAL.packetGap + (dealSlot.stacked ? 0 : dealSlot.inPacket * DEAL.inPacketGap);
@@ -182,6 +189,12 @@
         ...sailFrames(deck, to, sailStart),
       ];
       easing = 'linear';
+    } else if (arriving) {
+      // back at the table: lifted a little on the way in, turning face up if it was turned down to arrive
+      const lifted = {...lerp(arriving.from, to, 0.55), z: Math.max(arriving.from.z, to.z) + 24};
+      frames = [{pose: arriving.from}, {pose: lifted}, {pose: to}];
+      duration = ARRIVAL_MS;
+      delay = arriving.delayMs;
     } else if (slideWithTable) {
       // the table moved, not the card: no lift, the coaster's and seat plates' own slide (Coaster, SeatPlates)
       duration = DUR.slow;
@@ -210,7 +223,8 @@
       frames = [{pose: from}, {pose: to}];
     }
     element.style.zIndex = String(dealFrom ? dealZIndex(dealSlot) : 900 + to.layer);
-    const timing = {duration, easing};
+    // a delayed start holds the card where it comes from, not where it is going
+    const timing: KeyframeAnimationOptions = {duration, easing, delay, fill: delay ? 'backwards' : 'auto'};
     const keyed = (frame: FlightFrame, style: Keyframe): Keyframe => ({
       ...style,
       ...(frame.offset === undefined ? {} : {offset: frame.offset}),

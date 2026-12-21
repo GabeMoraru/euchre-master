@@ -1,8 +1,9 @@
 // Run with Playwright. Reduced motion moves nothing: every tap of every scene (the crawler of taps.js) starts only
 // short fades (≤150 ms) and color changes, and no View Transition. With motion: a new hand deals every card out of the
-// dealer's deck, flicking a card up tosses it onto the coaster (its shadow with it; the coaster jolts as it lands), a
-// quick short flick plays too while a short slow drag springs back, a sheet flicked down by its handle closes, and a
-// euchre or a march tosses the scoring team's score coaster (a plain make, a resumed game do not).
+// dealer's deck (on any screen size), sitting back down brings the cards back into place, flicking a card up tosses it
+// onto the coaster (its shadow with it; the coaster jolts as it lands), a quick short flick plays too while a short
+// slow drag springs back, a sheet flicked down by its handle closes, and a euchre or a march tosses the scoring team's
+// score coaster (a plain make, a resumed game do not).
 import assert from 'node:assert/strict';
 import open, {launch, setAnimationSpeed} from './support/app.js';
 import {crawlEveryTap, firstShard, SHARD} from './support/crawl.js';
@@ -40,16 +41,48 @@ const settled = () =>
     await open(p);
     await setAnimationSpeed(p, 1);
 
-    // the deal: every card flies from the dealer's deck
+    // the deal: every card flies from the dealer's deck, a new game started in its first hand included (the table
+    // stays up and the new game is on hand 1 again)
     await p.evaluate(showScene, {name: 'bid1', learning: 'off'});
     await p.evaluate(() => T.startNewGame(7));
     await p.waitForTimeout(80);
     const dealing = await p.evaluate(
       () =>
-        document.querySelectorAll('.card').length &&
-        [...document.querySelectorAll('.card')].filter((c) => c.getAnimations().length).length,
+        // a dealt card's flight gathers to the deck, then sails out over many frames; a plain move has two or three
+        [...document.querySelectorAll('.card')].filter((c) =>
+          c.getAnimations().some((a) => a.effect.getKeyframes().length > 5),
+        ).length,
     );
-    assert(dealing >= 23, 'a new hand deals its cards out: ' + dealing + ' animating');
+    assert(dealing >= 23, 'a new game deals its cards out: ' + dealing + ' dealt from the deck');
+
+    // sitting back down at a game in progress: the cards come back into place (none are just there)
+    await p.evaluate(showScene, {name: 'lead', learning: 'off'});
+    await p.waitForFunction(settled, null, {timeout: 6000});
+    await p.evaluate(() => T.leaveTable());
+    await p.waitForTimeout(400);
+    await p.locator('#resume').click();
+    await p.waitForTimeout(80);
+    const arriving = await p.evaluate(
+      () => [...document.querySelectorAll('.card')].filter((c) => c.getAnimations().length).length,
+    );
+    assert(arriving >= 23, 'back at the table, the cards come back into place: ' + arriving + ' moving');
+
+    // on a screen of another size the deal plays out too (the table is measured before the cards are first laid out)
+    const big = await browser.newPage({viewport: {width: 440, height: 956}, hasTouch: true});
+    big.on('pageerror', (e) => errors.push(e.message));
+    await open(big);
+    await setAnimationSpeed(big, 1);
+    await big.evaluate(showScene, {name: 'home', learning: 'off'});
+    await big.locator('#deal').click();
+    await big.waitForTimeout(300);
+    const dealingOnBig = await big.evaluate(
+      () =>
+        [...document.querySelectorAll('.card')].filter((c) =>
+          c.getAnimations().some((a) => a.effect.getKeyframes().length > 5),
+        ).length,
+    );
+    assert(dealingOnBig >= 23, 'a 440×956 screen sees the deal: ' + dealingOnBig + ' dealt from the deck');
+    await big.close();
 
     // flick to play: drag a playable card up and let go
     await p.evaluate(showScene, {name: 'lead', learning: 'off'});

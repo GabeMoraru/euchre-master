@@ -67,6 +67,8 @@ export const table = $state({
   nudge: null as Nudge | null,
   /** your moves this hand that matched the coach, for the bar tab */
   handDecisions: {made: 0, matched: 0},
+  /** counts every deal (a new hand, or a new game, whose first hand is hand 1 again): keys the deal animation */
+  dealsSoFar: 0,
 });
 
 function restore() {
@@ -119,6 +121,7 @@ function commit(game: GameState) {
   if (previous?.handNumber !== game.handNumber) {
     table.collectedTricks = 0;
     table.handDecisions = {made: 0, matched: 0};
+    table.dealsSoFar++;
     dealtAt = performance.now();
   }
   if (game.result && previous?.result !== game.result) recordHand(game.result);
