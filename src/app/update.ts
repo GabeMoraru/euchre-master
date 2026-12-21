@@ -7,8 +7,8 @@
      The launch check catches a launch that showed the worker's saved page (a slow network: public/sw.js).
      A lazy chunk this build named that is gone from the server (vite:preloadError) reloads onto the new build at once,
      at most once per RELOAD_LOOP_GUARD_MS.
-   public/sw.js lets the check (cache: 'no-store') through to the network. Every URL is relative: GitHub Pages serves
-   the app under /euchre-master/. */
+   public/sw.js lets the check (cache: 'no-store') through to the network. Every URL is relative: the app may run
+   under a sub-path. */
 
 const RELOADED_AT_SESSION_KEY = 'euchreMasterReloadedForNewBuildAt';
 /** a second reload this soon after the last one would loop: the failure is not a deploy */

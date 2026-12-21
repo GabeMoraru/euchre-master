@@ -12,7 +12,7 @@ Home Screen** icon (standalone, offline-capable). Desktop browsers work but are 
 - **No backend:** settings, the game in progress and your record stay on the device (`localStorage`).
 
 Built with [Svelte 5](https://svelte.dev) and TypeScript, bundled by [Vite](https://vite.dev), published to GitHub
-Pages.
+Pages at [euchremaster.com](https://euchremaster.com) (custom domain set in Settings › Pages; DNS at Porkbun).
 
 ## Development
 
