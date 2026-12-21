@@ -81,7 +81,9 @@
     font: 600 17px var(--font-ui);
     letter-spacing: 0.04em;
     color: var(--text);
-    transition: color var(--dur-base) var(--ease-out);
+    transition:
+      color var(--dur-base) var(--ease-out),
+      scale var(--dur-fast) var(--ease-out);
   }
   button[aria-checked='true'] {
     color: var(--ink-black);

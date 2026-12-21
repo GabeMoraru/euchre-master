@@ -4,8 +4,8 @@
 // every bidding round, burying, leading, following, a resting trick, the bar tab, the end of a game, the sheets,
 // under each coach mode they differ in). A tap changed the screen when an element appeared or its box, text,
 // transform, opacity or colors differ once the page settles (endless loops left out). It animated when a WAAPI
-// animation, CSS animation or transition, Svelte transition or View Transition started on something visible, the
-// press pulse every button gets aside. Each changed element must be in, around, or beside (only moved) something that
+// animation, CSS animation or transition, Svelte transition or View Transition started on something visible (a
+// button's own :active press never counts). Each changed element must be in, around, or beside (only moved) something that
 // animated. No-preference motion only: reduced motion is motion.js's.
 import assert from 'node:assert/strict';
 import {launch} from './support/app.js';

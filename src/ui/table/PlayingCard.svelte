@@ -21,7 +21,6 @@
     poseTransform,
     releaseVelocity,
     shadowFrame,
-    glintFrame,
     spinTurnsFromVelocity,
     tossFrames,
     type FlightFrame,
@@ -52,7 +51,7 @@
     deal: {key: number; from: Pose} | null;
     /** where it comes back from when the table opens on a game in progress (its first placement, without a deal) */
     arrival: Arrival;
-    /** the lamp over the table, on the stage: shadows fall away from it, the glint on each face reflects it */
+    /** the lamp over the table, on the stage: shadows fall away from it */
     lamp: Point;
     recommended?: boolean;
     highlighted?: boolean;
@@ -62,7 +61,6 @@
 
   let element: HTMLElement;
   let shadow: HTMLElement;
-  let glint: HTMLElement;
   /** the pose last given to the element (what an interrupted animation was heading to) */
   let shown: Pose | undefined;
   let running:
@@ -110,15 +108,12 @@
     return lerp(frames[next - 1].pose, frames[next].pose, end > start ? (progress - start) / (end - start) : 1);
   }
 
-  /** the card, its shadow and its glint, drawn at one pose (no animation) */
+  /** the card and its shadow, drawn at one pose (no animation) */
   function draw(pose: Pose) {
     element.style.transform = poseTransform(pose);
     const fall = shadowFrame(pose, lamp);
     shadow.style.transform = fall.transform;
     shadow.style.opacity = String(fall.opacity);
-    const light = glintFrame(pose, lamp);
-    glint.style.transform = light.transform;
-    glint.style.opacity = String(light.opacity);
   }
   function place(to: Pose, zIndex = to.layer) {
     draw(to);
@@ -221,6 +216,8 @@
     let frames: FlightFrame[];
     let duration: number;
     let easing = EASE.out;
+    /** a toss onto the coaster flies its shadow too; elsewhere it rides under the card as drawn at the target */
+    let tossed = false;
     // a table's opening deal starts as the screen's slide brings the table in (OPENING_DEAL_SLIDE_FRACTION)
     const opening = firstPlacement ? screenChangeMs() : 0;
     /** slower, for show, after a screen change */
@@ -288,6 +285,7 @@
       frames = toss.frames;
       duration = toss.duration;
       easing = 'linear';
+      tossed = true;
     } else if (distance > cardWidth * 0.7) {
       // across the table: lifted off and set down, turning over on the way if it changes face
       const arc = {...lerp(from, to, 0.5), z: 60 + distance * 0.06, scale: Math.max(from.scale, to.scale) * 1.06};
@@ -319,17 +317,18 @@
       frames.map((frame) => keyed(frame, {transform: poseTransform(frame.pose)})),
       timing,
     );
-    // the shadow and glint follow the same flight, lamp-lit at every frame
-    const companions = [
-      shadow.animate(
-        frames.map((frame) => keyed(frame, shadowFrame(frame.pose, lamp))),
-        timing,
-      ),
-      glint.animate(
-        frames.map((frame) => keyed(frame, glintFrame(frame.pose, lamp))),
-        timing,
-      ),
-    ];
+    // the shadow follows a toss (falling away from the lamp) and a turn-over (drawn for the target's face, it would
+    // lie over the card while the other face shows); otherwise it rides under the card, one layer animated, not two
+    const turnsOver = frames.some((frame) => Math.abs(frame.pose.rotateY - frames[0].pose.rotateY) > 1);
+    const companions =
+      tossed || turnsOver
+        ? [
+            shadow.animate(
+              frames.map((frame) => keyed(frame, shadowFrame(frame.pose, lamp))),
+              timing,
+            ),
+          ]
+        : [];
     running = {animation, companions, frames, to};
     // a timer, not an animated z-index: WebKit runs a z-index animation on the main thread, a full rendering update
     // every frame of the deal (the flights themselves run on the compositor). Timed from the flight's actual start.
@@ -534,11 +533,11 @@
   onpointercancel={pointerCancel}
   onlostpointercapture={pointerCancel}
 >
-  <!-- its shadow on the table: under the card at rest, falling away from the lamp as it lifts (cardFlight.ts) -->
+  <!-- its shadow on the table: under the card at rest, falling away from the lamp as it lifts or is tossed (cardFlight.ts) -->
   <div class="shadow" bind:this={shadow} aria-hidden="true"></div>
   <div class="side front">
     <CardFace card={cardState.card} {trump} />
-    <div class="glintClip" aria-hidden="true"><div class="glint" bind:this={glint}></div></div>
+    <div class="sheen" aria-hidden="true"></div>
   </div>
   <div class="side backSide"><CardBack /></div>
 </div>
@@ -558,13 +557,13 @@
     inset: 0;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
-    /* round corners, one px radius (not 8%/5.7%: a hair elliptical): WebKit clips the glint's layer with a plain
+    /* round corners, one px radius (not 8%/5.7%: a hair elliptical): WebKit clips a composited layer with a plain
        corner radius only when the corners are circular, else with a shape mask, an extra GPU pass per card per frame */
     border-radius: var(--card-corner);
     /* the edge of the stock; the soft shadow is .shadow, lit by the lamp */
     box-shadow: 0 1px 0 rgb(0 0 0 / 0.25);
   }
-  /* drawn once, soft-edged; only its transform and opacity change (cardFlight.ts shadowFrame) */
+  /* drawn once, soft-edged; only its transform and opacity change (cardFlight.ts shadowFrame), animated only in a toss */
   .shadow {
     position: absolute;
     inset: 5% 6%;
@@ -576,28 +575,13 @@
   .backSide {
     transform: rotateY(180deg);
   }
-  /* the printed stock's own soft sheen, and over it the lamp's glint: a soft warm spot, twice the card's size, slid
-     to where the lamp reflects toward you (cardFlight.ts glintFrame) */
-  .glintClip {
+  /* the printed stock's own soft sheen, lit from the lamp above: painted once, never animated */
+  .sheen {
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    overflow: hidden;
     pointer-events: none;
     background: linear-gradient(155deg, rgb(255 255 255 / 0.18), transparent 40%, rgb(60 30 10 / 0.1));
-  }
-  .glint {
-    position: absolute;
-    left: -50%;
-    top: -50%;
-    width: 200%;
-    height: 200%;
-    background: radial-gradient(
-      ellipse 30% 24% at 50% 50%,
-      rgb(255 250 232 / 0.8),
-      rgb(255 244 214 / 0.3) 45%,
-      transparent 100%
-    );
   }
   .front::after {
     /* the dim veil for cards you can't play now */

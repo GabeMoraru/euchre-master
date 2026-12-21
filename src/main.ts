@@ -4,7 +4,7 @@ import App from './App.svelte';
 import {registerServiceWorker, watchForNewBuild} from './app/update.ts';
 import {table} from './app/table.svelte.ts';
 import {offerHomeScreenGuideOnFirstVisit, ui} from './app/ui.svelte.ts';
-import {installPressFeedback} from './ui/motion.ts';
+import {enableActivePressStyles} from './ui/motion.ts';
 
 // dev server only: ?fresh forgets everything this address saved, for a first run
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('fresh')) {
@@ -12,7 +12,7 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).has('fresh')) {
   history.replaceState(null, '', location.pathname);
 }
 
-installPressFeedback();
+enableActivePressStyles();
 mount(App, {target: document.body});
 // a first visit in Safari: once the front door has lit up and the Jacks have all turned over (Home.svelte's INTRO
 // ends near 2.4 s), show how to add the app to the Home Screen; sooner, the sheet rises over the cards mid-flip

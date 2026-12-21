@@ -129,7 +129,8 @@
 {#if showing}
   <section class={['menuCard coach', {compact}]} transition:rise|global {@attach slideOnResize} aria-live="polite">
     {#key branch}
-      <div class="content" in:rise|global={{y: 8}}>
+      <!-- the board itself rises (section); a change of subject only fades the new writing up, no second slide -->
+      <div class="content" in:chalkIn|global>
         {#if nudge}
           <!-- a short screen drops the headline: the line in brick already asks it -->
           {#if !compact}
@@ -324,10 +325,7 @@
       inset 0 0 0 1.5px var(--ink),
       inset 0 0 0 3.5px var(--card-stock),
       inset 0 0 0 4.2px color-mix(in srgb, var(--ink) 50%, transparent);
-    transition: transform var(--dur-fast) var(--ease-out);
-  }
-  .inkButton:active {
-    transform: translateY(1px) scale(0.98);
+    transition: scale var(--dur-fast) var(--ease-out);
   }
   /* the move the coach would make: solid ink, a thin card-stock rule inside */
   .inkButton.strong {
