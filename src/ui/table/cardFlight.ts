@@ -38,9 +38,7 @@ const LAMP_HEIGHT_PX = 520;
 /** the shadow's resting drop below the card, px on screen */
 const RESTING_SHADOW_DROP_PX = 5;
 
-const isFaceDown = (pose: Pose) => Math.cos(pose.rotateY * RADIANS_PER_DEGREE) < 0;
-
-/** an offset on screen, as the same offset in the card's own (turned, tilted, flipped, scaled) plane */
+/** an offset on screen, as the same offset in the card's own (turned, tilted, scaled) plane, before it turns over */
 function screenToCard(pose: Pose, screen: Point): Point {
   const turn = -pose.rotateZ * RADIANS_PER_DEGREE;
   // a card tilted into the table is foreshortened on screen: undo it
@@ -49,22 +47,29 @@ function screenToCard(pose: Pose, screen: Point): Point {
   const unfoldedY = screen.y / foreshortening;
   const x = (screen.x * Math.cos(turn) - unfoldedY * Math.sin(turn)) / pose.scale;
   const y = (screen.x * Math.sin(turn) + unfoldedY * Math.cos(turn)) / pose.scale;
-  return {x: isFaceDown(pose) ? -x : x, y};
+  return {x, y};
 }
 
-/** the card's shadow (a child of the card, so in its own plane): under it at rest, away from the lamp as it lifts */
+/**
+ * The card's shadow (a child of the card, so in its own plane): under it at rest, away from the lamp as it lifts. It
+ * undoes the card's turn-over first, so a card turning over in the air narrows its shadow and widens it again
+ * instead of swinging it across and flipping it to the other side halfway.
+ */
 export function shadowFrame(pose: Pose, lamp: Point): {transform: string; opacity: number} {
   const lift = Math.max(0, pose.z);
   const reach = lift / Math.max(80, LAMP_HEIGHT_PX - lift);
   // (a card tilted into the table also sees its shadow drop below it on screen as the shadow goes back down to the table)
   const screen = {x: (pose.x - lamp.x) * reach, y: (pose.y - lamp.y) * reach + RESTING_SHADOW_DROP_PX + lift * 0.18};
   const offset = screenToCard(pose, screen);
-  // back down onto the table, which is behind the face (in front of it when the card lies face down)
-  const depth = ((lift + 1) / pose.scale) * (isFaceDown(pose) ? 1 : -1);
+  // back down onto the table, behind the card whichever face is up
+  const depth = -(lift + 1) / pose.scale;
   const spread = 1 + Math.min(lift, 140) * 0.006;
-  const opacity = clamp(0.42, 1 - lift * 0.0055, 1);
+  // the card's footprint on the table narrows as it stands on edge, and its shadow thins and fades with it
+  const facing = Math.abs(Math.cos(pose.rotateY * RADIANS_PER_DEGREE));
+  const width = spread * Math.max(0.04, facing);
+  const opacity = clamp(0.42, 1 - lift * 0.0055, 1) * (0.35 + 0.65 * facing);
   return {
-    transform: `translate3d(${offset.x.toFixed(2)}px,${offset.y.toFixed(2)}px,${depth.toFixed(2)}px) scale(${spread.toFixed(3)})`,
+    transform: `rotateY(${-pose.rotateY}deg) translate3d(${offset.x.toFixed(2)}px,${offset.y.toFixed(2)}px,${depth.toFixed(2)}px) scale(${width.toFixed(3)},${spread.toFixed(3)})`,
     opacity: +opacity.toFixed(3),
   };
 }

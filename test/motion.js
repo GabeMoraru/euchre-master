@@ -54,6 +54,28 @@ const settled = () =>
         ).length,
     );
     assert(dealing >= 23, 'a new game deals its cards out: ' + dealing + ' dealt from the deck');
+    // your five cards land face down, then you pick the hand up: they turn over one after another, left to right
+    const yourCardsTurnOver = await p.evaluate(() =>
+      T.table.game.hands[0]
+        .map((card) => {
+          const flight = document
+            .querySelector(`[data-card="${card}"]`)
+            .getAnimations()
+            .find((a) => a.effect.getKeyframes().some((k) => k.transform));
+          const frames = flight.effect.getKeyframes();
+          const lastFaceDown = frames.findLast((k) => k.transform.includes('rotateY(180deg)'));
+          return {
+            x: parseFloat(frames.at(-1).transform.match(/translate3d\(([-\d.]+)px/)[1]),
+            turnsAtMs: Math.round(lastFaceDown.computedOffset * flight.effect.getComputedTiming().duration),
+          };
+        })
+        .sort((a, b) => a.x - b.x)
+        .map((card) => card.turnsAtMs),
+    );
+    assert(
+      yourCardsTurnOver[0] > 1000 && yourCardsTurnOver.every((ms, i) => i === 0 || ms > yourCardsTurnOver[i - 1]),
+      'your cards turn over after the deal, left to right: ' + yourCardsTurnOver.join(', ') + ' ms',
+    );
 
     // sitting back down at a game in progress: the cards come back into place (none are just there)
     await p.evaluate(showScene, {name: 'lead', learning: 'off'});
