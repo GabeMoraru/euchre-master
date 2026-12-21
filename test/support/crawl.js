@@ -7,7 +7,12 @@ import {availableParallelism} from 'node:os';
 import open from './app.js';
 import {SCENES, showScene} from './scenes.js';
 
-const WORKERS = Math.max(2, Math.min(6, Math.floor(availableParallelism() / 2)));
+// pages crawling at once: CRAWL_PAGES (CI gives each crawler a runner of its own), else half the cores (other test
+// files run beside this one), so a small machine isn't starved
+const WORKERS = process.env.CRAWL_PAGES
+  ? Number(process.env.CRAWL_PAGES)
+  : Math.max(2, Math.min(6, Math.floor(availableParallelism() / 2)));
+if (!(Number.isInteger(WORKERS) && WORKERS > 0)) throw new Error('CRAWL_PAGES must be a positive whole number');
 const verbose = !!process.env.TAPS_VERBOSE;
 
 /** In the page, before the app: records every animation that starts and tells when the page is quiet. */
