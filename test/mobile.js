@@ -105,6 +105,32 @@ const SIZES = [
     assert(moves > 10, 'you made your own moves: ' + moves);
     assert.deepEqual(errors, []);
     console.log(`Passed mobile (a whole game): ${moves} of your moves, final ${end.scores.join('–')}`);
+
+    // ---- from the Home Screen, iOS can report innerHeight short by the top inset (WebKit bug 301108): the table
+    // still fills the whole screen, your hand at its bottom, not over a dead strip
+    const fullScreenHeight = 874,
+      shortInnerHeight = 874 - 62;
+    const homeScreen = await browser.newPage({viewport: {width: 402, height: shortInnerHeight}, hasTouch: true});
+    await homeScreen.addInitScript((height) => {
+      Object.defineProperty(navigator, 'standalone', {get: () => true});
+      Object.defineProperty(screen, 'height', {get: () => height});
+    }, fullScreenHeight);
+    await open(homeScreen);
+    await homeScreen.evaluate(showScene, {name: 'bid1', learning: 'off'});
+    await homeScreen.waitForTimeout(450);
+    const filled = await homeScreen.evaluate(() => ({
+      table: document.querySelector('.table').getBoundingClientRect().height,
+      lowestCard: Math.max(
+        ...[...document.querySelectorAll('[data-card]')].map((c) => c.getBoundingClientRect().bottom),
+      ),
+    }));
+    assert.equal(filled.table, fullScreenHeight, 'the table fills the screen from the Home Screen');
+    assert(
+      filled.lowestCard > shortInnerHeight,
+      'your hand sits in the strip under the short innerHeight: ' + filled.lowestCard,
+    );
+    await homeScreen.close();
+    console.log('Passed mobile (Home Screen): the table fills the screen when innerHeight is short');
   } finally {
     await browser.close();
   }

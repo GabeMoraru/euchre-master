@@ -202,7 +202,7 @@
     left: 50%;
     width: min(88%, 340px);
     translate: -50% 0;
-    top: calc(var(--safe-top) + 70px);
+    top: calc(var(--safe-top) + 78px);
     padding: 14px 16px 18px;
     border-radius: 18px;
     /* its own dark board, hung over the dimmed room: nothing on the table runs through it */

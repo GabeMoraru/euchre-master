@@ -5,9 +5,16 @@ import {registerServiceWorker, watchForNewBuild} from './app/update.ts';
 import {table} from './app/table.svelte.ts';
 import {offerHomeScreenGuideOnFirstVisit, ui} from './app/ui.svelte.ts';
 import {installPressFeedback} from './ui/motion.ts';
+import {isHomeScreenApp} from './lib/platform.ts';
 
-// the screen's real height (see --screen in app.css)
-const measureScreen = () => document.documentElement.style.setProperty('--screen', innerHeight + 'px');
+// the screen's real height (see --screen in app.css). From the Home Screen the page covers the whole screen
+// (viewport-fit=cover, black-translucent status bar), yet iOS can report innerHeight short by the top inset too
+// (WebKit bug 301108), leaving a dead strip under your hand: there the screen's own height is the truth.
+const measureScreen = () => {
+  const screenHeightInThisOrientation = matchMedia('(orientation: portrait)').matches ? screen.height : screen.width;
+  const screenHeight = isHomeScreenApp() ? Math.max(innerHeight, screenHeightInThisOrientation) : innerHeight;
+  document.documentElement.style.setProperty('--screen', screenHeight + 'px');
+};
 measureScreen();
 addEventListener('resize', measureScreen);
 

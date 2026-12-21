@@ -47,7 +47,7 @@
   --dur-slow: 480ms;
 
   /* the screen's height: on the Home Screen iOS can report 100svh short by the top inset (WebKit bug 301108),
-     so main.ts measures innerHeight into --screen */
+     and innerHeight too, so main.ts measures the screen into --screen */
   --screen: 100vh;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -62,7 +62,8 @@
 html,
 body {
   margin: 0;
-  height: 100%;
+  /* not 100%: on the Home Screen that can stop short of the screen's bottom and clip the table */
+  height: var(--screen);
   overflow: hidden;
   overscroll-behavior: none;
 }

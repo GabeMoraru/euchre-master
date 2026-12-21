@@ -2,7 +2,9 @@
    header, the coach and the bid bar. One function so the card layer, the coaster and the overlays agree. Pure. */
 import type {Stage} from './layout.ts';
 
-export const HEADER_PX = 58;
+/** the header's strip under the status bar: a gap clear of the status bar and Dynamic Island, then its 58 px row */
+export const HEADER_GAP_UNDER_STATUS_BAR_PX = 8;
+export const HEADER_PX = HEADER_GAP_UNDER_STATUS_BAR_PX + 58;
 /** the bid bar's height above your hand */
 export const BAR_PX = 60;
 

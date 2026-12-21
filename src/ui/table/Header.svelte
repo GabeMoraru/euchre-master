@@ -82,8 +82,9 @@
   .header {
     position: absolute;
     inset: 0 0 auto;
-    padding: var(--safe-top) 10px 0;
-    height: calc(var(--safe-top) + 58px);
+    /* the gap under the status bar and Dynamic Island: HEADER_GAP_UNDER_STATUS_BAR_PX in stage.ts */
+    padding: calc(var(--safe-top) + 8px) 10px 0;
+    height: calc(var(--safe-top) + 8px + 58px);
     /* the scores sit on the screen's center line whatever the widths of the menu token and the sign beside them */
     display: grid;
     grid-template-columns: 1fr auto 1fr;
