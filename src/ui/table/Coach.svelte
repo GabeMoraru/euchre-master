@@ -1,8 +1,8 @@
 <!-- The coach's menu card between the coaster and your hand. Hints: one leading question at a time; you reveal its
      answer, then the next, until the last names the move (a forced move has no steps: just its reason). Optimal: the
-     best move and why, then up to five options in the coach's order, each a bar of its chance to win the hand colored
-     by how far it falls behind the pick in points; when a move at least as likely ranks lower, one line says why.
-     Also writes the "sure?" nudge for a costly move, and why a card can't be played. -->
+     best move and why, then up to five options in the coach's order, each a bar of its chance we score this hand,
+     colored by how far it falls behind the pick in points; when a move at least as likely ranks lower, one line says
+     why. Also writes the "sure?" nudge for a costly move, and why a card can't be played. -->
 <script lang="ts">
   import {shortName, type Card} from '../../model/cards.ts';
   import type {Action} from '../../model/game.ts';
@@ -151,7 +151,7 @@
             <ol class="odds">
               <li class="oddsHead" aria-hidden="true">
                 <span>{cardActionVerb ? `If you ${cardActionVerb}…` : ''}</span>
-                <span class="overBars">Chance to win the hand</span>
+                <span class="overBars">Chance we score this hand</span>
               </li>
               {#each shownOptions as { option, winPercent, tone }, i (i)}
                 <li class={{best: i === 0}} data-gap-tone={tone} style:--row-index={i}>
@@ -163,9 +163,9 @@
             </ol>
             {#if rivalOfPick && !isCloseCall}
               <p class="tradeOff">
-                <SuitText text={optionLabel(rivalOfPick.option.action)} /> wins
+                <SuitText text={optionLabel(rivalOfPick.option.action)} /> scores
                 {rivalOfPick.winPercent > shownOptions[0].winPercent ? 'more' : 'as'} often, but
-                <SuitText text={optionLabel(advice.best)} /> scores more:
+                <SuitText text={optionLabel(advice.best)} /> earns more:
                 {whyItScoresMore(advice.best, rivalOfPick.option.action)}.
               </p>
             {/if}
