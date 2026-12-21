@@ -5,7 +5,7 @@
 <script lang="ts">
   import {onDestroy, tick, untrack} from 'svelte';
   import {longName, type Card, type Suit} from '../../model/cards.ts';
-  import {DUR, EASE, REDUCED_FADE_MS, reducedMotion} from '../../lib/motion.ts';
+  import {DUR, EASE, REDUCED_FADE_MS, OPENING_PACE, reducedMotion, screenChangeMs} from '../../lib/motion.ts';
   import CardBack from './CardBack.svelte';
   import CardFace from './CardFace.svelte';
   import {
@@ -186,7 +186,8 @@
     // already flying there (a re-render that changed nothing about this card): let the flight, a deal above all, finish
     if (!dealFrom && running && running.animation.playState === 'running' && samePose(running.to, target)) return;
     // a card's first placement starts from the deck in a fresh hand, else (sitting back down) from its arrival
-    const arriving = !shown && !dealFrom ? untrack(() => arrival) : null;
+    const firstPlacement = !shown;
+    const arriving = firstPlacement && !dealFrom ? untrack(() => arrival) : null;
     const from = currentPose() ?? dealFrom ?? arriving?.from;
     // turn the short way round (from the deck, in a deal): the same angle, a whole turn nearer
     const turnFrom = (dealFrom ?? from ?? target).rotateZ;
@@ -209,7 +210,12 @@
     let frames: FlightFrame[];
     let duration: number;
     let easing = EASE.out;
-    let delay = 0;
+    // the table's first flights (a deal, or sitting back down) wait for the screen to slide in: in step with the slide
+    // they ran mostly unseen, and in WebKit every frame of them redrew the sliding screen's snapshot
+    const opening = firstPlacement ? screenChangeMs() : 0;
+    /** slower, for show, after the slide */
+    const pace = opening ? OPENING_PACE : 1;
+    let delay = opening;
     /** your dealt card's stacking through the deal: under the cards dealt before it in the deck, then over the pile */
     let restackOnLeavingDeck: {afterMs: number; zIndex: number} | undefined;
     if (dealFrom && dealSlot.reveal) {
@@ -233,7 +239,7 @@
         ...revealFrames(landed, to, revealFrom / duration),
       ];
       easing = 'linear';
-      restackOnLeavingDeck = {afterMs: sailFrom, zIndex: YOUR_DEALT_Z_INDEX + order};
+      restackOnLeavingDeck = {afterMs: delay + sailFrom * pace, zIndex: YOUR_DEALT_Z_INDEX + order};
     } else if (dealFrom) {
       // gather into the dealer's deck (turning the short way), wait for this card's packet, then sail out and land
       const wait = dealSlot.packet * DEAL.packetGap + (dealSlot.stacked ? 0 : dealSlot.inPacket * DEAL.inPacketGap);
@@ -254,7 +260,7 @@
       const lifted = {...lerp(arriving.from, to, 0.55), z: Math.max(arriving.from.z, to.z) + 24};
       frames = [{pose: arriving.from}, {pose: lifted}, {pose: to}];
       duration = ARRIVAL_MS;
-      delay = arriving.delayMs;
+      delay = opening + arriving.delayMs * pace;
     } else if (slideWithTable) {
       // the table moved, not the card: no lift, the coaster's and seat plates' own slide (Coaster, SeatPlates)
       duration = DUR.slow;
@@ -280,7 +286,12 @@
     }
     element.style.zIndex = String(dealFrom ? dealZIndex(dealSlot) : 900 + to.layer);
     // a delayed start holds the card where it comes from, not where it is going
-    const timing: KeyframeAnimationOptions = {duration, easing, delay, fill: delay ? 'backwards' : 'auto'};
+    const timing: KeyframeAnimationOptions = {
+      duration: duration * pace,
+      easing,
+      delay,
+      fill: delay ? 'backwards' : 'auto',
+    };
     const keyed = (frame: FlightFrame, style: Keyframe): Keyframe => ({
       ...style,
       ...(frame.offset === undefined ? {} : {offset: frame.offset}),
