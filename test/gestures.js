@@ -67,16 +67,18 @@ const settled = () =>
     // the home screen fully in: a Resume during the slide out would cancel it, leaving the table (and its cards) up
     await p.waitForFunction(settled, null, {timeout: 6000});
     await p.locator('#resume').click();
-    await p.waitForTimeout(80);
-    const sittingDown = await p.evaluate(() => ({
-      cardsFlying: [...document.querySelectorAll('.card')].filter((c) => c.getAnimations().length).length,
-      cardsSlideWithTable: document
-        .getAnimations()
-        .some((a) => a.effect?.pseudoElement === '::view-transition-new(table-cards)'),
-    }));
+    // looked at in the frame the slide is first seen, however late a busy machine starts it
+    const cardsFlyingMidSlide = await p.waitForFunction(
+      () =>
+        document.getAnimations().some((a) => a.effect?.pseudoElement === '::view-transition-new(table-cards)') && {
+          count: [...document.querySelectorAll('.card')].filter((c) => c.getAnimations().length).length,
+        },
+      null,
+      {timeout: 6000},
+    );
     assert.deepEqual(
-      sittingDown,
-      {cardsFlying: 0, cardsSlideWithTable: true},
+      await cardsFlyingMidSlide.jsonValue(),
+      {count: 0},
       'back at the table, the cards slide in with it, in place',
     );
 

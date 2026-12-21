@@ -107,7 +107,8 @@ const SIZES = [
     });
     await p.locator('#deal').tap();
     let moves = 0,
-      forcedSeen = 0;
+      cardsTappedThisHand = 0,
+      forcedCardsPlayed = 0;
     for (let step = 0; step < 4000; step++) {
       const state = await p.evaluate(() => {
         const advice = T.coach.advice;
@@ -115,17 +116,23 @@ const SIZES = [
           phase: T.table.game?.phase,
           barTab: !!document.getElementById('barTab'),
           best: advice?.best ?? null,
+          yourCardsPlayed: T.table.game?.tricks.flatMap((trick) => trick.plays).filter((play) => play.seat === 0)
+            .length,
           forced: T.table.game?.phase === 'play' && advice?.options.length === 1,
         };
       });
+      // a forced card waits only a few ms at this pace, too short to catch: count them once the hand is over
+      if (state.barTab && (state.phase === 'gameOver' || state.phase === 'handOver')) {
+        forcedCardsPlayed += state.yourCardsPlayed - cardsTappedThisHand;
+        cardsTappedThisHand = 0;
+      }
       if (state.barTab && state.phase === 'gameOver') break;
       // a receipt still sinking away after "Next hand" is no new one to tap
       if (state.barTab && state.phase === 'handOver') {
         await p.locator('#nextHand').click();
-      } else if (state.forced) {
-        forcedSeen++;
-      } else if (state.best) {
+      } else if (state.best && !state.forced) {
         const best = state.best;
+        if (best.type === 'play') cardsTappedThisHand++;
         if (best.type === 'play' || best.type === 'discard') await p.locator(`[data-card="${best.card}"]`).click();
         else {
           if ('alone' in best && best.alone) await p.locator('#alone').click();
@@ -140,10 +147,10 @@ const SIZES = [
     const end = await p.evaluate(() => ({phase: T.table.game.phase, scores: T.table.game.scores}));
     assert.equal(end.phase, 'gameOver', 'the game reached its end: ' + JSON.stringify(end));
     assert(moves > 5, 'you made your own moves: ' + moves);
-    assert(forcedSeen > 0, 'some of your cards were forced, and played themselves');
+    assert(forcedCardsPlayed > 0, 'some of your cards were forced, and played themselves: ' + forcedCardsPlayed);
     assert.deepEqual(errors, []);
     console.log(
-      `Passed mobile (a whole game): ${moves} of your moves, forced cards played themselves, final ${end.scores.join('–')}`,
+      `Passed mobile (a whole game): ${moves} of your moves, ${forcedCardsPlayed} forced cards played themselves, final ${end.scores.join('–')}`,
     );
   } finally {
     await browser.close();
