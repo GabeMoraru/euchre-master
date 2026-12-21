@@ -1,8 +1,10 @@
-<!-- The coach's menu card between the coaster and your hand. Hints: one leading question at a time; you reveal its
-     answer, then the next, until the last names the move (a forced move has no steps: just its reason). Optimal: the
-     best move and why, then up to five options in the coach's order, each a bar of its chance we score this hand,
-     colored by how far it falls behind the pick in points; when a move about as likely ranks lower, one line says
-     why. Also writes the "sure?" nudge for a costly move, and why a card can't be played. -->
+<!-- The coach's menu card between the coaster and your hand, for a decision with something to weigh (a forced move's
+     reason and "you must follow suit" are one line each: the bid bar says them, straight on the wood).
+     Hints: the headline is one leading question at a time; you reveal its answer, then the next, until the last is
+     answered by the pick. The pick (Optimal, and where the hints end) is the move as a brick headline, then why.
+     Optimal adds up to five options in the coach's order, each a bar of its chance we score this hand, colored by how
+     far it falls behind the pick in points; when a move about as likely ranks lower, one line says why.
+     Also asks "Sure?" about a costly move. -->
 <script lang="ts">
   import {shortName, type Card} from '../../model/cards.ts';
   import type {Action} from '../../model/game.ts';
@@ -19,7 +21,6 @@
     advice,
     mode,
     nudge,
-    note,
     compact,
     weCalledTrump,
     onhighlight,
@@ -29,8 +30,6 @@
     advice: Advice | null;
     mode: LearningMode;
     nudge: Nudge | null;
-    /** a short note (why a card can't be played), shown in any mode */
-    note: string | null;
     /** a short screen: one line at a time */
     compact: boolean;
     /** your team made trump (true), theirs did (false), or nobody yet (null): why a sweep matters */
@@ -122,9 +121,14 @@
     return weCalledTrump === false ? 'it guards against their march (2)' : 'a march scores 2';
   }
   /** what the board is showing: a change of subject wipes it and writes the new one */
-  const branch = $derived(nudge ? 'nudge' : note ? 'note' : mode === 'off' ? 'off' : advice);
-  const showing = $derived(!!nudge || !!note || (mode !== 'off' && !!advice));
+  const branch = $derived(nudge ? 'nudge' : mode === 'off' ? 'off' : advice);
+  const showing = $derived(!!nudge || (mode !== 'off' && !!advice));
 </script>
+
+{#snippet pick(decision: Advice, why: string)}
+  <h2 class="title pick" in:chalkIn><span><SuitText text={describeAction(decision.best)} /></span></h2>
+  <p class="line" in:chalkIn><ChalkText text={why} /></p>
+{/snippet}
 
 {#if showing}
   <section class={['menuCard coach', {compact}]} transition:rise|global {@attach slideOnResize} aria-live="polite">
@@ -132,28 +136,17 @@
       <!-- the board itself rises (section); a change of subject only fades the new writing up, no second slide -->
       <div class="content" in:chalkIn|global>
         {#if nudge}
-          <!-- a short screen drops the headline: the line in brick already asks it -->
-          {#if !compact}
-            <h2 class="title">Sure?</h2>
-          {/if}
-          <p class="line" in:chalkIn>
-            <b class="costly"><SuitText text={describeAction(nudge.action)} /> could cost you.</b>
-            <ChalkText text={nudge.reason} />
-          </p>
+          <h2 class="title">
+            <span>Sure? <span class="costly"><SuitText text={describeAction(nudge.action)} /></span></span>
+          </h2>
+          <p class="line"><ChalkText text={nudge.reason} /></p>
           <!-- the coach's way out is the strong button; going ahead anyway is printed in the warning's brick -->
           <div class="actions">
             <button class="inkButton warn" id="playAnyway" onclick={onconfirm}>Do it anyway</button>
             <button class="inkButton strong" id="rethink" onclick={ondismiss}>Rethink</button>
           </div>
-        {:else if note}
-          {#key note}<p class="line note" in:chalkIn><SuitText text={note} /></p>{/key}
         {:else if advice && mode === 'optimal'}
-          <h2 class="title pick"><span><SuitText text={describeAction(advice.best)} /></span></h2>
-          {#key advice}
-            <p class="line" in:chalkIn>
-              <ChalkText text={isCloseCall ? 'Close call: any of these is fine.' : advice.why} />
-            </p>
-          {/key}
+          {@render pick(advice, isCloseCall ? 'Close call: any of these is fine.' : advice.why)}
           {#if !compact}
             <ol class="odds">
               <li class="oddsHead" aria-hidden="true">
@@ -177,31 +170,33 @@
               </p>
             {/if}
           {/if}
-        {:else if advice && mode === 'hints' && step}
-          {#if !compact}
-            <h2 class="title">Think it through</h2>
-          {/if}
-          <!-- a short screen shows one line at a time: the answer takes the question's place -->
+        {:else if advice && step && lastStep && answerShown}
+          <!-- the questions end where Optimal starts: the move itself -->
+          {@render pick(advice, advice.why)}
+        {:else if advice && step}
+          <!-- a short screen shows one thing at a time: the answer takes the question's place -->
           {#if !(compact && answerShown)}
             {#key stepsShown}
-              <p class="line question" in:chalkIn><ChalkText text={step.question} /></p>
+              <h2 class="title" in:chalkIn><span><ChalkText text={step.question} /></span></h2>
             {/key}
           {/if}
           {#if answerShown}
-            <p class="line answer" in:chalkIn><ChalkText text={step.answer} /></p>
+            <p class="line" in:chalkIn><ChalkText text={step.answer} /></p>
           {/if}
           <div class="actions">
             <!-- how far through the questions you are: a pip per question, inked as you reach it -->
-            <span class="stepPips" role="img" aria-label="Question {stepsShown} of {advice.steps.length}">
-              {#each {length: advice.steps.length}, i (i)}
-                <span class={['stepPip', {reached: i < stepsShown}]}></span>
-              {/each}
-            </span>
+            {#if advice.steps.length > 1}
+              <span class="stepPips" role="img" aria-label="Question {stepsShown} of {advice.steps.length}">
+                {#each {length: advice.steps.length}, i (i)}
+                  <span class={['stepPip', {reached: i < stepsShown}]}></span>
+                {/each}
+              </span>
+            {/if}
             {#if !answerShown}
               <button class="inkButton" id="showAnswer" in:popIn onclick={() => (answerShown = true)}>
                 {lastStep ? 'Show me the move' : 'Show answer'}
               </button>
-            {:else if !lastStep}
+            {:else}
               <button
                 class="inkButton"
                 id="nextHint"
@@ -215,9 +210,6 @@
               </button>
             {/if}
           </div>
-        {:else if advice && mode === 'hints'}
-          <!-- a forced move needs no questions: just the one-line reason -->
-          <p class="line" in:chalkIn><ChalkText text={advice.why} /></p>
         {/if}
       </div>
     {/key}
@@ -227,7 +219,8 @@
 <style>
   .coach {
     position: relative;
-    padding: 12px 16px 12px;
+    /* clear of the printed hairline, 9px in */
+    padding: 16px 20px;
   }
   .content {
     display: grid;
@@ -238,9 +231,7 @@
     margin: 0;
     font: 26px/1 var(--font-script);
     color: var(--ink-black);
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
+    text-wrap: balance;
   }
   .stepPips {
     margin-right: auto;
@@ -270,8 +261,8 @@
   .pick {
     color: var(--brick);
   }
-  .pick :global(.pip) {
-    /* the script's slanted last letter leans right: room so the pip never touches it */
+  .title :global(.pip) {
+    /* the script's slanted letters lean right: room so the pip never touches the one before it */
     margin-left: 0.16em;
   }
   .line {
@@ -280,20 +271,11 @@
     color: var(--ink-black);
     text-wrap: pretty;
   }
-  /* the answer under its question: walnut ink, a little heavier */
-  .answer {
-    color: var(--walnut-3);
-    font-weight: 600;
-  }
   .costly {
-    font-weight: 700;
-    color: var(--brick);
-  }
-  .note {
     color: var(--brick);
   }
   .compact {
-    padding: 8px 12px;
+    padding: 12px 16px;
   }
   .compact .line {
     font-size: 15px;
@@ -422,6 +404,7 @@
     border-top: 1px dashed color-mix(in srgb, var(--ink-black) 30%, transparent);
     font: 500 14px/1.3 var(--font-ui);
     color: var(--ink-dim);
+    text-wrap: pretty;
   }
   @media (prefers-reduced-motion: reduce) {
     .fill,

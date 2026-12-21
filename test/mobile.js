@@ -57,6 +57,12 @@ const SIZES = [
             const bids = document.querySelector('.bids')?.getBoundingClientRect();
             if (hand.length && coach && coach.bottom > Math.min(...hand) + 6) out.push('coach covers your hand');
             if (bids && hand.length && bids.bottom > Math.min(...hand) + 6) out.push('bid bar covers your hand');
+            // one line needs no card: a forced move's reason sits on the wood, clear of the card it is about
+            const status = document.querySelector('.status');
+            if (status?.textContent && hand.length && status.getBoundingClientRect().bottom > Math.min(...hand) + 6)
+              out.push('the status line covers your hand');
+            if (T.coach.advice?.options.length === 1 && (coach || !status?.textContent))
+              out.push('a forced move is not told by the status line alone');
             // seat plates, their dealer chips and badges never run into another seat's
             const seatParts = [...document.querySelectorAll('.plate')].flatMap((plate) =>
               [...plate.querySelectorAll('.name, .dealer, .maker, .sits')].map((el) => ({

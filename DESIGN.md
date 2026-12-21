@@ -104,7 +104,7 @@ components:
     backgroundColor: "{colors.card-stock}"
     textColor: "{colors.ink-black}"
     rounded: "{rounded.menu-card}"
-    padding: "12px 16px"
+    padding: "16px 20px"
   ink-button:
     backgroundColor: "{colors.card-stock}"
     textColor: "{colors.ink-black}"
@@ -173,7 +173,7 @@ Lamp-lit walnut underneath, a two-ink printed coaster on top, a printed menu car
 - **Neon Mustard** (#ffc44a): the "Optimal" tube and everything Optimal points at (recommended-card outline and hum, focus ring).
 - **Neon Pink** (#ff5a5f): the "Hint" tube only.
 - **Chalk Slate** (#23292a, raised #2e3536) with **Chalk** (#f1ede2) and **Chalk Dim** (#b9b6ac): bid bubbles and "sits out" tags. **Chalk Red** (#ff9585) is the red suits' pips in text on dark grounds (`SuitText`: never the emoji ♥♦), where black suits are white chalk.
-- The coach's **menu card** is card stock printed in the cards' own inks: **Ink Black** text and black-suit pips, **Brick** red-suit pips and the pick's headline, **Ink Dim** (#6e5c47) for secondary lines, walnut (#5a3a22) for a hint's answer. Its words carry no other color: what helps or hurts you is bold, so red only ever means a suit (or a costly move's warning).
+- The coach's **menu card** is card stock printed in the cards' own inks: **Ink Black** text and black-suit pips, **Brick** red-suit pips and the pick's headline, **Ink Dim** (#6e5c47) for secondary lines, with **Brick** also for a costly move's name. Its words carry no other color: what helps or hurts you is bold, so red only ever means a suit (or a costly move's warning).
 
 ### Neutral
 
@@ -253,7 +253,7 @@ Die-cut and round. Beer mats are rounded squares (13px); coasters, tokens, score
 
 **Playing card.** 3D card with front and back faces (`backface-visibility: hidden`), placed by a pose (`x, y, z, rotateX/Y/Z, scale`) and flown between poses with WAAPI: deals throw 3-2 packets in eased, lifted arcs out of the dealer's deck (yours land face down, squared up, then turn over and fan out one by one, left to right, as you pick the hand up), plays take `min(620, 360 + distance × 0.45)` ms. Unplayable cards wear a walnut veil; the Optimal pick has a neon-mustard outline that hums; the cards a hint's answer is about lift and wear the same outline in neon pink. Trump cards get a mustard tab printed on in the bottom-left corner, the one a fan leaves showing; on the bowers it grows and reads RB or LB in the index slab.
 
-**Menu card coach.** A cream printed card in a wooden holder, so suits show in the cards' own inks. Brick script headline for the pick (ink black for "Think it through"), condensed lines that fade up by `chalkIn` (opacity only), ink buttons printed with a double rule (strong variant solid ink for the coach's way, brick for going ahead with a costly move), a pip per hint question inked as you reach it, and an odds list in the coach's order (best average points first): label, bar and percent in three aligned columns, the pick's row marked over in mustard, each option's bar of its chance we score this hand drawing in row after row, colored by how far it trails the pick in points (bottle close, mustard behind, brick where Hints would ask "Sure?"); a small header over the percents says they are the chance we score this hand; when a move at least as likely ranks lower, one dim note under a dashed rule names why the pick earns more (a euchre costs 2, a march scores 2, a loner scores 4).
+**Menu card coach.** A cream printed card in a wooden holder, so suits show in the cards' own inks. It appears only when there is something to weigh: a single line (why your one legal card is forced, "you must follow suit") is lettered straight on the wood in the bid bar's strip, never boxed. The script headline is always the card's point: a hint's question in ink black, the pick in brick (Optimal, and where the hints end), or "Sure?" with the costly move in brick. Under it, condensed lines that fade up by `chalkIn` (opacity only), ink buttons printed with a double rule (strong variant solid ink for the coach's way, brick for going ahead with a costly move), a pip per hint question inked as you reach it (gone, with the button, once the pick shows), and an odds list in the coach's order (best average points first): label, bar and percent in three aligned columns, the pick's row marked over in mustard, each option's bar of its chance we score this hand drawing in row after row, colored by how far it trails the pick in points (bottle close, mustard behind, brick where Hints would ask "Sure?"); a small header over the percents says they are the chance we score this hand; when a move at least as likely ranks lower, one dim note under a dashed rule names why the pick earns more (a euchre costs 2, a march scores 2, a loner scores 4).
 
 **Neon sign.** Script text (or spaced condensed capitals, as in the front door's MASTER) as a glass tube: unlit is a faint stroked outline; lit adds the stacked glow in neon mustard (Optimal) or neon pink (Hint), transitioning over the base duration.
 

@@ -65,6 +65,10 @@ export function showScene({name, learning}) {
       state = drive(state, (s) => s.phase === 'play' && s.turn === 0 && s.tricks.at(-1).plays.length > 0);
       break;
     }
+    case 'forced':
+      // one legal card, with the longest reason a forced move gets (the left bower is your only trump)
+      state = drive(newGame(rules, 3, 2), (s) => s.phase === 'play' && s.turn === 0 && legalActions(s).length === 1);
+      break;
     case 'resting':
       state = drive(newGame(rules, seed, 3), (s) => s.phase === 'play' && finished(s) === 1);
       collected = 0;
@@ -129,6 +133,7 @@ export const SCENES = [
   ['lead', 'optimal'],
   ['follow', 'off'],
   ['follow', 'hints'],
+  ['forced', 'optimal'],
   ['resting', 'off'],
   ['handOver', 'hints'],
   ['gameOver', 'hints'],
