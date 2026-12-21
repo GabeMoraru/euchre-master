@@ -3,7 +3,7 @@
 // dealer's deck, flicking a card up plays it onto the coaster, and a sheet flicked down by its handle closes cleanly.
 import assert from 'node:assert/strict';
 import open, {launch, setAnimationSpeed} from './support/app.js';
-import {crawlEveryTap} from './support/crawl.js';
+import {crawlEveryTap, firstShard, SHARD} from './support/crawl.js';
 import {showScene} from './support/scenes.js';
 
 (async () => {
@@ -21,7 +21,9 @@ import {showScene} from './support/scenes.js';
       },
     });
     assert.deepEqual(moving, [], 'with reduced motion these taps still move things');
-    console.log(`Passed motion (reduced): ${taps} taps, fades only`);
+    console.log(`Passed motion (reduced): ${taps} taps (shard ${SHARD.index}/${SHARD.count}), fades only`);
+    // the gestures run once, on the first shard
+    if (!firstShard) return;
 
     // ---- gestures and the deal, at real speed
     const p = await browser.newPage({viewport: {width: 390, height: 844}, hasTouch: true});

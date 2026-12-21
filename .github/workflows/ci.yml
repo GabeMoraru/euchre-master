@@ -33,17 +33,19 @@ jobs:
           retention-days: 1
   test:
     runs-on: ubuntu-latest
-    # the test files in groups of even CI time (test/support/groups.js, which fails the job when a file is in no group):
-    # each tap crawler on a runner of its own with CRAWL_PAGES pages at once (a runner has 4 vCPUs), the rest together
+    # the test files in jobs of even CI time (test/support/groups.js, which fails the job when a file is in none):
+    # each tap crawler split over two runners (CRAWL_SHARD) crawling with CRAWL_PAGES pages at once (a runner has
+    # 4 vCPUs), the rest together
     strategy:
       matrix:
-        group: [1, 2, 3]
+        job: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/node
       - uses: ./.github/actions/playwright
       - run: |
-          files=$(node test/support/groups.js ${{ matrix.group }}/3)
+          files=$(node test/support/groups.js ${{ matrix.job }}/5)
+          export CRAWL_SHARD=$(node test/support/groups.js shard ${{ matrix.job }}/5)
           node --test --test-global-setup=test/support/setup.js --test-concurrency=3 $files
         env:
           CRAWL_PAGES: 3

@@ -13,6 +13,18 @@ const WORKERS = process.env.CRAWL_PAGES
   ? Number(process.env.CRAWL_PAGES)
   : Math.max(2, Math.min(6, Math.floor(availableParallelism() / 2)));
 if (!(Number.isInteger(WORKERS) && WORKERS > 0)) throw new Error('CRAWL_PAGES must be a positive whole number');
+
+/** CRAWL_SHARD=k/n: this run taps every nth control, starting at the kth (CI splits each crawler over n runners) */
+export const SHARD = (() => {
+  const value = process.env.CRAWL_SHARD;
+  if (!value) return {index: 1, count: 1};
+  const [, index, count] = value.match(/^(\d+)\/(\d+)$/) ?? [];
+  if (!index || Number(index) < 1 || Number(index) > Number(count))
+    throw new Error('CRAWL_SHARD must look like 2/3, got ' + value);
+  return {index: Number(index), count: Number(count)};
+})();
+/** this run is the first (or only) shard: work done once per crawler goes here */
+export const firstShard = SHARD.index === 1;
 const verbose = !!process.env.TAPS_VERBOSE;
 
 /** In the page, before the app: records every animation that starts and tells when the page is quiet. */
@@ -230,6 +242,10 @@ export async function crawlEveryTap(browser, {reducedMotion = 'no-preference', c
     for (const control of controls) jobs.push({name, learning, description, control});
   }
   await first.close();
+  // this shard's share, spread evenly over every scene
+  const mine = jobs.filter((_, i) => i % SHARD.count === SHARD.index - 1);
+  jobs.length = 0;
+  jobs.push(...mine);
 
   const errors = [];
   let taps = 0;

@@ -46,13 +46,25 @@ disappears gets an exit (`transition:`), or what it leaves behind jumps. Curves 
 
 ## Tests
 
-`test/*.js`, one suite per file. `model.js` and `strategy.js` run in Node. Playwright files open the test build with
+`test/*.js`, one suite per file. `npm test` all (about 25 s), `npm run test:quick` all but the two crawlers
+(`taps.js`, `motion.js`), `node test/x.js` one file (`CRAWL_SHARD=1/2` for half a crawl). `model.js` and
+`strategy.js` run in Node. Playwright files open the test build with
 `open()` from `test/support/app.js` (animations 10× fast; `setAnimationSpeed(p, 1)` where motion is measured) and
 reach modules through `window.T` (dev and test builds expose every module's exports: `T.table`, `T.advise`). Scenes:
 `showScene` builds real states by playing legal actions. Wait on what the page shows, not a fixed time where possible.
 
-## Deploy
+## Workflow and deploy
 
-GitHub Pages under `/euchre-master/`: every URL relative (`base: './'`). `public/sw.js` (production only): offline
-launch; pages network-first, `assets/` cache-first, same scope only. `app/update.ts` reloads into a new deploy on
-return to the app, only between hands or games, with no sheet open (the saved game resumes).
+- Work on a branch (agents: a git worktree under `.claude/worktrees/`, ignored by git, ESLint and Prettier; run
+  `npm ci` in a fresh worktree). Open a PR to `main`; never push to `main` directly.
+- PRs by GabeMoraru from this repo, not drafts, auto-merge once CI passes (`auto-merge.yml`: merges exactly the commit
+  CI tested, deletes the branch, then runs `deploy.yml` as its own job, since a `GITHUB_TOKEN` merge starts no push
+  workflows). Keep a PR a draft to hold it. A conflict fails the merge: rebase on `main` and push again.
+- CI (`ci.yml`): `check` runs `npm run check` and, on PRs, uploads the build as `site-<tree>`; `test` runs the jobs of
+  `test/support/groups.js` side by side (each crawler split over two runners with `CRAWL_SHARD`, `CRAWL_PAGES` pages
+  each; the rest on one). A new test file goes in a group (one in none fails CI); keep the jobs' times even.
+- `deploy.yml` publishes CI's build when `main`'s tree is the one CI built, else builds `main`; it also keeps
+  `node_modules` and Chromium caches warm on `main` (PR runs can only read `main`'s caches).
+- GitHub Pages under `/euchre-master/`: every URL relative (`base: './'`). `public/sw.js` (production only): offline
+  launch; pages network-first, `assets/` cache-first, same scope only. `app/update.ts` reloads into a new deploy on
+  return to the app, only between hands or games, with no sheet open (the saved game resumes).
