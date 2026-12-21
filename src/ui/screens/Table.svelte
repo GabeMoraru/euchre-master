@@ -112,7 +112,6 @@
   <Header
     scores={game.scores}
     tricks={tricksTaken}
-    trump={game.trump}
     pointsToWin={game.rules.pointsToWin}
     onmenu={() => openSheet('menu')}
   />
@@ -124,6 +123,7 @@
       radius={geometry.coasterRadius}
       {leader}
       trump={game.trump}
+      maker={game.maker}
       {resting}
       oncollect={collectTrick}
     />
