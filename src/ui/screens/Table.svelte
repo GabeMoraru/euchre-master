@@ -17,7 +17,7 @@
   } from '../../app/table.svelte.ts';
   import {settings} from '../../app/settings.svelte.ts';
   import {openSheet} from '../../app/ui.svelte.ts';
-  import {deckPose, layoutTable} from '../table/layout.ts';
+  import {arrivalFor, deckPose, layoutTable} from '../table/layout.ts';
   import {BAR_PX, tableGeometry} from '../table/stage.ts';
   import type {Landing} from '../table/cardFlight.ts';
   import BarTab from '../table/BarTab.svelte';
@@ -30,9 +30,29 @@
 
   let {ongohome}: {ongohome: () => void} = $props();
 
-  let width = $state(390);
-  let height = $state(844);
-  let safe = $state({top: 0, bottom: 0});
+  /**
+   * The table's size and safe-area insets before its first render: the cards' first poses (a deal, or sitting back
+   * down) are laid out for the real screen. Measured after the first render instead, every card's first flight was
+   * cut short by a slide to the corrected layout on any screen but the guess's.
+   */
+  function measureScreenBeforeFirstRender() {
+    const probe = document.createElement('div');
+    probe.style.cssText =
+      'position:fixed;left:0;top:0;width:100%;height:var(--screen);padding:var(--safe-top) 0 var(--safe-bottom);box-sizing:border-box;visibility:hidden;pointer-events:none';
+    document.body.append(probe);
+    const style = getComputedStyle(probe);
+    const measured = {
+      width: probe.offsetWidth,
+      height: probe.offsetHeight,
+      safe: {top: parseFloat(style.paddingTop) || 0, bottom: parseFloat(style.paddingBottom) || 0},
+    };
+    probe.remove();
+    return measured;
+  }
+  const screenAtStart = measureScreenBeforeFirstRender();
+  let width = $state(screenAtStart.width);
+  let height = $state(screenAtStart.height);
+  let safe = $state(screenAtStart.safe);
   /** attachment: reads the safe-area insets (CSS env()) off a hidden probe, again whenever the screen size changes */
   function measureSafeArea(probe: HTMLElement) {
     void width;
@@ -65,7 +85,7 @@
   /** a fresh hand: the cards gather to the dealer and fly out */
   const deal = $derived(
     game.phase === 'bid1' && game.bids.length === 0
-      ? {key: game.handNumber, from: deckPose(geometry, game.dealer)}
+      ? {key: table.dealsSoFar, from: deckPose(geometry, game.dealer)}
       : null,
   );
   const recommendedCard = $derived.by((): Card | null => {
@@ -149,6 +169,7 @@
         cardWidth={geometry.cardWidth}
         {stageGeometryKey}
         {deal}
+        arrival={arrivalFor(geometry, cardState)}
         {lamp}
         {landing}
         recommended={recommendedCard === cardState.card}

@@ -151,11 +151,13 @@
     transition: transform 500ms var(--ease-out);
     touch-action: none;
   }
+  /* each Jack is drawn in its own 3D (its own perspective), then stacked in fan order: Jacks 4px apart in one shared
+     3D space cut through each other as one turned over, half its width swinging toward you and half away */
   .cards {
     position: relative;
     width: min(30vw, 130px, 19vh);
     aspect-ratio: 1 / 1.4;
-    transform-style: preserve-3d;
+    perspective: 900px;
   }
   .jack {
     position: absolute;

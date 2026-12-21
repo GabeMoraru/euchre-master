@@ -49,6 +49,8 @@ export interface CardState {
   blocked: boolean;
   /** lies on the coaster in the trick in play (or resting there): a card arriving here is tossed onto it */
   inTrick: boolean;
+  /** in your hand */
+  inYourHand: boolean;
   /** its packet in the deal (for the deal animation) */
   deal: DealSlot;
 }
@@ -151,7 +153,14 @@ export function layoutTable(
 ): CardState[] {
   const poses = new Map<
     Card,
-    {pose: Pose; faceUp: boolean; playable?: boolean; blocked?: boolean; inTrick?: boolean}
+    {
+      pose: Pose;
+      faceUp: boolean;
+      playable?: boolean;
+      blocked?: boolean;
+      inTrick?: boolean;
+      inYourHand?: boolean;
+    }
   >();
   const {coasterRadius} = stage;
   const restingTrick = game.tricks.find((t, i) => t.winner !== null && i >= collectedTricks);
@@ -192,6 +201,7 @@ export function layoutTable(
       faceUp: true,
       playable: isPlayable,
       blocked: isBlocked,
+      inYourHand: true,
     });
   });
 
@@ -304,6 +314,7 @@ export function layoutTable(
       playable: !!placed.playable,
       blocked: !!placed.blocked,
       inTrick: !!placed.inTrick,
+      inYourHand: !!placed.inYourHand,
       deal: deal.get(card) ?? {packet: DEAL_PACKET_SIZES.length * 4, inPacket: 0, stacked: true},
     };
   });
@@ -346,4 +357,34 @@ function dealSlots(game: GameState): Map<Card, DealSlot> {
     slots.set(card, {packet: kittyPacket, inPacket, stacked: true}),
   );
   return slots;
+}
+
+/** where a card comes back from when you sit down again at a game in progress, and how long it waits to start */
+export interface Arrival {
+  from: Pose;
+  delayMs: number;
+}
+/**
+ * Sitting back down at a game in progress: the table's cards come back first (the trick drops back onto the coaster,
+ * the fans and piles slide in from their edges), then your hand rises in from below, turning face up, left to right.
+ */
+export function arrivalFor(stage: Stage, state: CardState): Arrival {
+  const {pose} = state;
+  if (state.inYourHand) {
+    // its place in the fan, counted from the left
+    const fromLeft = Math.max(0, (pose.x - stage.coasterX) / (stage.cardWidth * 0.62) + 2.5);
+    return {
+      from: {...pose, y: pose.y + stage.cardWidth * 1.4 * 1.4, rotateY: 180, rotateZ: pose.rotateZ * 0.3},
+      delayMs: 220 + fromLeft * 60,
+    };
+  }
+  if (state.inTrick) return {from: {...pose, z: pose.z + 90, scale: pose.scale * 1.15}, delayMs: 60};
+  const outX = pose.x - stage.coasterX,
+    outY = pose.y - stage.coasterY;
+  const away = Math.hypot(outX, outY) || 1;
+  const slide = stage.cardWidth * 1.3;
+  return {
+    from: {...pose, x: pose.x + (outX / away) * slide, y: pose.y + (outY / away) * slide},
+    delayMs: (pose.layer % 10) * 20,
+  };
 }
