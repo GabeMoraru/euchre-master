@@ -12,8 +12,8 @@
   let closing = false;
 
   const enter = (node: HTMLElement) =>
-    void arrive(node, [{transform: 'translateY(100%)'}, {transform: 'none'}], {duration: 460, easing: EASE.sheet});
-  const dim = (node: HTMLElement) => void arrive(node, [{opacity: 0}, {opacity: 1}], 300);
+    void arrive(node, [{transform: 'translateY(100%)'}, {transform: 'none'}], {duration: 520, easing: EASE.sheet});
+  const dim = (node: HTMLElement) => void arrive(node, [{opacity: 0}, {opacity: 1}], 360);
 
   /** animates the sheet down, then tells the owner to drop it */
   export function close() {

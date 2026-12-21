@@ -23,8 +23,6 @@ export const SHARD = (() => {
     throw new Error('CRAWL_SHARD must look like 2/3, got ' + value);
   return {index: Number(index), count: Number(count)};
 })();
-/** this run is the first (or only) shard: work done once per crawler goes here */
-export const firstShard = SHARD.index === 1;
 const verbose = !!process.env.TAPS_VERBOSE;
 
 /** In the page, before the app: records every animation that starts and tells when the page is quiet. */
