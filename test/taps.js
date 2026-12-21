@@ -9,7 +9,7 @@
 // animated. No-preference motion only: reduced motion is motion.js's.
 import assert from 'node:assert/strict';
 import {launch} from './support/app.js';
-import {crawlEveryTap} from './support/crawl.js';
+import {crawlEveryTap, SHARD} from './support/crawl.js';
 import {SCENES} from './support/scenes.js';
 
 // Taps that may change the screen without animating, each with its reason: [scene pattern, control pattern, reason].
@@ -30,7 +30,9 @@ const EXEMPT = [];
       },
     });
     assert.deepEqual(failures, [], failures.length + ' static interactions');
-    console.log(`Passed taps: ${taps} taps over ${SCENES.length} scenes, every change animated`);
+    console.log(
+      `Passed taps: ${taps} taps over ${SCENES.length} scenes (shard ${SHARD.index}/${SHARD.count}), every change animated`,
+    );
   } finally {
     await browser.close();
   }

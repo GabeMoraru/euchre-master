@@ -21,6 +21,7 @@ npm install && npm run test:install   # deps + Playwright Chromium
 npm run dev                           # dev server with hot reload (?fresh forgets saved data)
 npm run check                         # ESLint, Prettier check, svelte-check types, production build (at once)
 npm test                              # every test/*.js; or one: node test/taps.js
+npm run test:quick                    # every test but the two tap crawlers
 npm run format                        # apply Prettier
 npm run assets                        # regenerate icons and launch screens (public/icons, public/splash)
 ```
@@ -36,5 +37,6 @@ npm run assets                        # regenerate icons and launch screens (pub
 | `scripts/`                      | `parallel.js` (runs `npm run check`'s steps at once), `assets.js` (icons, launch screens)   |
 | `test/`                         | `model.js`, `strategy.js` (Node); `taps.js`, `motion.js`, `mobile.js` (Playwright)          |
 
-Pushing to `main` builds `dist/` and publishes it to GitHub Pages (`.github/workflows/deploy.yml`; Settings › Pages ›
-Source must be "GitHub Actions"). CI (`ci.yml`) runs `npm run check` and `npm test`.
+Changes land through pull requests: CI (`ci.yml`) runs `npm run check` and the tests in parallel jobs
+(`test/support/groups.js`); a passing PR by the owner merges itself (`auto-merge.yml`), and the merge publishes CI's
+build to GitHub Pages (`deploy.yml`; Settings › Pages › Source must be "GitHub Actions").
