@@ -1,13 +1,14 @@
 <!-- The coach's chalkboard between the coaster and your hand. Hints: one leading question at a time; you reveal its
-     answer, then the next, until the last names the move. Optimal: the best move and why, with each option's odds.
+     answer, then the next, until the last names the move. Optimal: the best move and why, with up to five options'
+     chances to win the hand, each bar colored by how far it falls behind the coach's pick.
      Also writes the "sure?" nudge for a costly move, and why a card can't be played. -->
 <script lang="ts">
-  import type {Card} from '../../model/cards.ts';
+  import {shortName, type Card} from '../../model/cards.ts';
+  import type {Action} from '../../model/game.ts';
   import type {Advice} from '../../model/advice.ts';
   import {describeAction} from './describe.ts';
   import ChalkText from './ChalkText.svelte';
   import SuitText from '../parts/SuitText.svelte';
-  import {NEAR_TIE_POINTS} from '../../model/strategy.ts';
   import type {LearningMode} from '../../app/settings.svelte.ts';
   import type {Nudge} from '../../app/table.svelte.ts';
   import {chalkIn, popIn, rise, slideOnResize} from '../motion.ts';
@@ -48,28 +49,58 @@
     onhighlight(mode === 'hints' && answerShown && step?.cards ? step.cards : []);
   });
 
-  /** points this hand, averaged over the coach's simulated deals, signed: "+0.6", "−1.2" */
-  const points = (value: number) => (value >= 0 ? '+' : '−') + Math.abs(value).toFixed(1);
+  /** how many options the list shows: a hand holds at most five cards */
+  const MAX_SHOWN_OPTIONS = 5;
+  /** an option this many percentage points or fewer behind the pick is as good as it (green) */
+  const CLOSE_CALL_GAP_PERCENT = 2;
+  /** past this many percentage points behind the pick, an option is costly (red); between, it lags (mustard) */
+  const COSTLY_GAP_PERCENT = 8;
+
+  type GapTone = 'close' | 'behind' | 'costly';
+  const gapTone = (gapPercent: number): GapTone =>
+    gapPercent <= CLOSE_CALL_GAP_PERCENT ? 'close' : gapPercent <= COSTLY_GAP_PERCENT ? 'behind' : 'costly';
+
+  /** the verb the list's header leads with when every option is a card, so each row can name just the card */
+  const CARD_ACTION_VERB = {play: 'play', discard: 'bury'} as const;
+  const cardActionVerb = $derived.by(() => {
+    const types = new Set(advice?.options.map((option) => option.action.type));
+    const [onlyType] = types;
+    return types.size === 1 && (onlyType === 'play' || onlyType === 'discard') ? CARD_ACTION_VERB[onlyType] : null;
+  });
+  const optionLabel = (action: Action) =>
+    cardActionVerb && (action.type === 'play' || action.type === 'discard')
+      ? shortName(action.card)
+      : describeAction(action);
+
   /**
-   * The top options as shown: the coach's pick first and never outshone. An option within the search's noise of the
-   * pick is a tie (the coach breaks ties by the rule of thumb); one ahead of it is a loner the coach finds too risky.
+   * The options as shown: the coach's pick first, then the rest by their chance to win the hand. Percentages are
+   * rounded before comparing, so the colors always agree with the numbers on the board.
    */
   const shownOptions = $derived.by(() => {
     if (!advice) return [];
-    const pick = advice.options[0].expectedPoints;
-    return advice.options.slice(0, 3).map((option, i) => {
-      const close = i > 0 && option.expectedPoints >= pick - NEAR_TIE_POINTS;
-      const tag = !close ? null : option.expectedPoints > pick + NEAR_TIE_POINTS ? 'riskier' : 'tie';
-      return {option, tag, shownPoints: close ? pick : option.expectedPoints};
+    const [pick, ...others] = advice.options;
+    const ranked = [pick, ...others.toSorted((a, b) => b.winChance - a.winChance)].slice(0, MAX_SHOWN_OPTIONS);
+    const pickPercent = Math.round(pick.winChance * 100);
+    return ranked.map((option) => {
+      const winPercent = Math.round(option.winChance * 100);
+      return {option, winPercent, tone: gapTone(pickPercent - winPercent)};
     });
   });
-  /** each bar: its points against the spread of the options shown */
-  const barWidth = (value: number) => {
-    const values = shownOptions.map((o) => o.shownPoints);
-    const low = Math.min(...values, 0),
-      high = Math.max(...values);
-    return high === low ? '100%' : Math.round(12 + (88 * (value - low)) / (high - low)) + '%';
-  };
+  /** every option shown is as good as the pick: say so instead of arguing for one */
+  /** every option shown is within a close call of the pick, either way: say so instead of arguing for one */
+  const isCloseCall = $derived(
+    shownOptions.length > 1 &&
+      shownOptions.every(({winPercent}) => Math.abs(shownOptions[0].winPercent - winPercent) <= CLOSE_CALL_GAP_PERCENT),
+  );
+  /**
+   * The coach picks by expected points, not by chance to win: a sweep scores 2, a loner 4. So an option can show a
+   * clearly higher percent than the pick; name the likeliest one, so the board never seems to contradict itself.
+   */
+  const likelierThanPick = $derived.by(() => {
+    const [pick, ...others] = shownOptions;
+    const likeliest = others[0];
+    return likeliest && likeliest.winPercent - pick.winPercent > CLOSE_CALL_GAP_PERCENT ? likeliest : null;
+  });
   /** what the board is showing: a change of subject wipes it and writes the new one */
   const branch = $derived(nudge ? 'nudge' : note ? 'note' : mode === 'off' ? 'off' : advice);
   const showing = $derived(!!nudge || !!note || (mode !== 'off' && !!advice));
@@ -93,20 +124,32 @@
           {#key note}<p class="line note" in:chalkIn><SuitText text={note} /></p>{/key}
         {:else if advice && mode === 'optimal'}
           <h2 class="title neonPick"><span><SuitText text={describeAction(advice.best)} /></span></h2>
-          {#key advice}<p class="line" in:chalkIn><ChalkText text={advice.why} /></p>{/key}
+          {#key advice}
+            <p class="line" in:chalkIn>
+              <ChalkText text={isCloseCall ? 'Close call: any of these is fine.' : advice.why} />
+            </p>
+          {/key}
           {#if !compact}
-            <p class="oddsHead">Average points this hand</p>
+            <p class="oddsHead">
+              {cardActionVerb ? `If you ${cardActionVerb}… ` : ''}<span class="oddsMeaning">
+                chance to win this hand
+              </span>
+            </p>
             <ol class="odds">
-              {#each shownOptions as { option, tag, shownPoints }, i (i)}
-                <li class={{best: i === 0}}>
-                  <span class="what">
-                    <SuitText text={describeAction(option.action)} />{#if tag}<em class="tag">{tag}</em>{/if}
-                  </span>
-                  <span class="track"><span class="fill" style:width={barWidth(shownPoints)}></span></span>
-                  <span class="pct">{points(shownPoints)}</span>
+              {#each shownOptions as { option, winPercent, tone }, i (i)}
+                <li class={{best: i === 0}} data-gap-tone={tone}>
+                  <span class="what"><SuitText text={optionLabel(option.action)} /></span>
+                  <span class="track"><span class="fill" style:width="{winPercent}%"></span></span>
+                  <span class="pct">{winPercent}%</span>
                 </li>
               {/each}
             </ol>
+            {#if likelierThanPick}
+              <p class="tradeOff">
+                <SuitText text={optionLabel(likelierThanPick.option.action)} /> wins more often, but
+                <SuitText text={optionLabel(advice.best)} /> is worth more points on average.
+              </p>
+            {/if}
           {/if}
         {:else if advice && mode === 'hints' && step}
           {#if !compact}
@@ -248,51 +291,75 @@
     text-transform: uppercase;
     color: var(--chalk-dim);
   }
+  .oddsMeaning {
+    letter-spacing: 0.08em;
+    text-transform: none;
+    font-weight: 500;
+    font-size: 12px;
+  }
+  /* one grid for every row, so the bars line up whatever the labels' widths */
   .odds {
     list-style: none;
-    margin: 2px 0 0;
+    margin: 0;
     padding: 0;
     display: grid;
-    gap: 4px;
+    grid-template-columns: max-content 1fr 38px;
+    column-gap: 10px;
+    row-gap: 2px;
   }
   .odds li {
     display: grid;
-    grid-template-columns: 1fr 90px 44px;
-    gap: 8px;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
-    font: 500 15px var(--font-ui);
+    font: 500 15px/1.25 var(--font-ui);
     color: var(--chalk-dim);
   }
   .odds li.best {
     color: var(--chalk);
+    font-weight: 700;
   }
+  /* 0 to 100%, with a tick at 50%: the coin flip */
   .track {
+    position: relative;
     height: 6px;
     border-radius: 3px;
     background: rgb(241 237 226 / 0.12);
-    overflow: hidden;
+  }
+  .track::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: -2px;
+    width: 1px;
+    height: 10px;
+    background: rgb(241 237 226 / 0.35);
   }
   .fill {
     display: block;
     height: 100%;
-    background: var(--chalk-dim);
     border-radius: inherit;
     transform-origin: left;
     animation: grow 600ms var(--ease-out) both;
   }
-  .best .fill {
+  [data-gap-tone='close'] .fill {
+    background: var(--chalk-green);
+  }
+  [data-gap-tone='behind'] .fill {
     background: var(--neon-mustard);
   }
-  .tag {
-    margin-left: 6px;
-    font: 600 11px var(--font-ui);
-    font-style: normal;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+  [data-gap-tone='costly'] .fill {
+    background: var(--chalk-red);
+  }
+  .tradeOff {
+    margin: 2px 0 0;
+    font: 500 13px/1.3 var(--font-ui);
     color: var(--chalk-dim);
+    text-wrap: pretty;
   }
   .pct {
     text-align: right;
+    font-variant-numeric: tabular-nums;
   }
   @media (prefers-reduced-motion: reduce) {
     .fill {
