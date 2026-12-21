@@ -14,33 +14,34 @@
     trump && isRightBower(card, trump) ? 'Right bower' : trump && isLeftBower(card, trump) ? 'Left bower' : null,
   );
 
-  // pip centers for the spot cards [x, y, upside down]
+  // pip centers for the spot cards [x, y, upside down]: two columns and the middle, all clear of the corner indices
+  // (x 7–20 by y 8–40, and its mirror), so nothing on the face ever touches anything else
   const PIPS: Record<string, [number, number, boolean][]> = {
     '9': [
-      [31, 33, false],
-      [69, 33, false],
-      [31, 58, false],
-      [69, 58, false],
+      [33, 31, false],
+      [67, 31, false],
+      [33, 57, false],
+      [67, 57, false],
       [50, 70, false],
-      [31, 82, true],
-      [69, 82, true],
-      [31, 107, true],
-      [69, 107, true],
+      [33, 83, true],
+      [67, 83, true],
+      [33, 109, true],
+      [67, 109, true],
     ],
     '10': [
-      [31, 33, false],
-      [69, 33, false],
-      [50, 46, false],
-      [31, 58, false],
-      [69, 58, false],
-      [31, 82, true],
-      [69, 82, true],
-      [50, 94, true],
-      [31, 107, true],
-      [69, 107, true],
+      [33, 31, false],
+      [67, 31, false],
+      [50, 44, false],
+      [33, 57, false],
+      [67, 57, false],
+      [33, 83, true],
+      [67, 83, true],
+      [50, 96, true],
+      [33, 109, true],
+      [67, 109, true],
     ],
   };
-  const PIP = 17;
+  const PIP = 16;
 </script>
 
 <svg class="face" viewBox="0 0 100 140" aria-hidden="true">
@@ -53,16 +54,16 @@
   {#each [false, true] as flipped (flipped)}
     <g transform={flipped ? 'rotate(180 50 70)' : undefined} style:fill={ink}>
       <text
-        x="13"
-        y="24"
+        x="13.5"
+        y="23"
         class={['index', {ten: rank === '10'}]}
         text-anchor="middle"
-        textLength={rank === '10' ? 18 : undefined}
+        textLength={rank === '10' ? 16 : undefined}
         lengthAdjust={rank === '10' ? 'spacingAndGlyphs' : undefined}
       >
         {rank}
       </text>
-      <use href="#suit-{suit}" x="6.5" y="28" width="13" height="13" />
+      <use href="#suit-{suit}" x="7.5" y="28" width="12" height="12" />
     </g>
   {/each}
 
@@ -84,16 +85,18 @@
     <circle cx="50" cy="70" r="26.5" class="ring thin" style:stroke={ink} />
     <use href="#suit-{suit}" x="29" y="49" width="42" height="42" style:fill={ink} />
   {:else}
-    <rect x="22" y="30" width="56" height="80" rx="4" class="cartouche" style:stroke={ink} />
-    <rect x="25.5" y="33.5" width="49" height="73" rx="2.5" class="cartouche thin" style:stroke={ink} />
-    <text x="50" y="80" class="court" text-anchor="middle" style:fill={ink}>{rank}</text>
-    <use href="#suit-{suit}" x="41" y="40" width="18" height="18" style:fill={ink} />
-    <use href="#suit-{suit}" x="41" y="86" width="18" height="18" style:fill={ink} transform="rotate(180 50 95)" />
+    <!-- the cartouche: a suit pip above the letter, one upside down below it, each with room to breathe -->
+    <rect x="24" y="26" width="52" height="88" rx="4" class="cartouche" style:stroke={ink} />
+    <rect x="27.5" y="29.5" width="45" height="81" rx="2.5" class="cartouche thin" style:stroke={ink} />
+    <use href="#suit-{suit}" x="42" y="34" width="16" height="16" style:fill={ink} />
+    <text x="50" y="82" class="court" text-anchor="middle" style:fill={ink}>{rank}</text>
+    <use href="#suit-{suit}" x="42" y="90" width="16" height="16" style:fill={ink} transform="rotate(180 50 98)" />
   {/if}
 
   {#if bower}
+    <!-- under the cartouche, between the corner indices (it never covers one) -->
     <g class="ribbon">
-      <path d="M8 117h84l-5 7 5 7H8l5-7Z" />
+      <path d="M19 117h62l-4 7 4 7H19l4-7Z" />
       <text x="50" y="127.6" text-anchor="middle">{bower}</text>
     </g>
   {/if}
@@ -126,13 +129,13 @@
     }
   }
   .index {
-    font: 19px var(--font-slab);
+    font: 20px var(--font-slab);
   }
   .index.ten {
-    font-size: 16.5px;
+    font-size: 17px;
   }
   .court {
-    font: 40px var(--font-slab);
+    font: 34px var(--font-slab);
   }
   .ring,
   .cartouche {
@@ -169,8 +172,8 @@
     stroke-width: 0.6;
   }
   .ribbon text {
-    font: 600 8.6px var(--font-ui);
-    letter-spacing: 0.12em;
+    font: 600 8px var(--font-ui);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     fill: var(--ink-black);
   }
