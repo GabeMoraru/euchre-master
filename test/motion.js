@@ -1,7 +1,7 @@
 // Run with Playwright. Reduced motion moves nothing: every tap of every scene (the crawler of taps.js) starts only
 // short fades (≤150 ms) and color changes, and no View Transition. With motion: a new hand deals every card out of the
 // dealer's deck (on any screen size), sitting back down brings the cards back into place, flicking a card up tosses it
-// onto the coaster (its shadow with it; the coaster jolts as it lands), a quick short flick plays too while a short
+// onto the coaster spinning a whole turn (its shadow with it), a quick short flick plays too while a short
 // slow drag springs back, a sheet flicked down by its handle closes, and a euchre or a march tosses the scoring team's
 // score coaster (a plain make, a resumed game do not).
 import assert from 'node:assert/strict';
@@ -103,15 +103,21 @@ const settled = () =>
       return {
         onCoaster: trick.plays.some((pl) => pl.card === played),
         flying: element.getAnimations().length > 0,
-        // its shadow on the table flies with it, and the coaster jolts when it lands
+        // its shadow on the table flies with it
         shadowFlying: element.querySelector('.shadow').getAnimations().length > 0,
-        coasterJolts: document.querySelector('#coaster').getAnimations().length > 0,
+        // and it spins: at least a whole turn between leaving the hand and coming to rest
+        spinsAWholeTurn: element.getAnimations().some((animation) => {
+          const turns = animation.effect
+            .getKeyframes()
+            .map((frame) => parseFloat(/rotateZ\((-?[\d.]+)deg\)/.exec(frame.transform)?.[1] ?? 'NaN'));
+          return Math.abs(turns.at(-1) - turns[0]) >= 300;
+        }),
       };
     }, played);
     assert.deepEqual(
       flick,
-      {onCoaster: true, flying: true, shadowFlying: true, coasterJolts: true},
-      'a flicked card is tossed onto the coaster, its shadow with it, and the coaster jolts',
+      {onCoaster: true, flying: true, shadowFlying: true, spinsAWholeTurn: true},
+      'a flicked card is thrown onto the coaster spinning, its shadow with it',
     );
 
     // a quick throw counts before the line: a short, fast flick up plays the card too

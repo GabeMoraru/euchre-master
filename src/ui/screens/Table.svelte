@@ -19,7 +19,6 @@
   import {openSheet} from '../../app/ui.svelte.ts';
   import {arrivalFor, deckPose, layoutTable} from '../table/layout.ts';
   import {BAR_PX, tableGeometry} from '../table/stage.ts';
-  import type {Landing} from '../table/cardFlight.ts';
   import BarTab from '../table/BarTab.svelte';
   import BidBar from '../table/BidBar.svelte';
   import Coach from '../table/Coach.svelte';
@@ -77,9 +76,6 @@
   );
   /** the lamp over the table (DESIGN.md, the Lamp Rule: the room's highlight at 50% 38%) */
   const lamp = $derived({x: geometry.width / 2, y: geometry.height * 0.38});
-  /** the latest card tossed onto the coaster: the coaster jolts and the cards on it shift as it lands */
-  let landing = $state<Landing | null>(null);
-  let landingsSoFar = 0;
   const advice = $derived(coach.advice);
   let highlight = $state<Card[]>([]);
   /** a fresh hand: the cards gather to the dealer and fly out */
@@ -159,7 +155,6 @@
       trump={game.trump}
       maker={game.maker}
       {resting}
-      {landing}
       oncollect={collectTrick}
     />
     {#each cards as cardState (cardState.card)}
@@ -171,12 +166,10 @@
         {deal}
         arrival={arrivalFor(geometry, cardState)}
         {lamp}
-        {landing}
         recommended={recommendedCard === cardState.card}
         highlighted={highlight.includes(cardState.card)}
         onplay={play}
         onblocked={blocked}
-        onlanding={(touchdown) => (landing = {id: ++landingsSoFar, ...touchdown})}
       />
     {/each}
   </div>

@@ -32,7 +32,7 @@ documented here or in README: fix the doc in the same change.
   `BEAT_MS`, a finished trick rests on the coaster until swept). Tests shrink beats with `pace.scale`. `act()` is your
   move; Hints mode nudges a move costing ≥ `NUDGE_COST_POINTS`. `app/` never imports `ui/`.
 - `ui/`: components render and wire events. `ui/table/layout.ts` (pure) gives all 24 cards a pose for the moment;
-  `PlayingCard.svelte` flies each card to its new pose (arc, flip, gather-and-deal, a toss onto the coaster, back into place when the table opens on a game in progress); `cardFlight.ts` (pure) gives the toss and the lamp-lit shadow and sheen. `stage.ts` is the table's
+  `PlayingCard.svelte` flies each card to its new pose (arc, flip, gather-and-deal, a toss onto the coaster, back into place when the table opens on a game in progress); `cardFlight.ts` (pure) gives the toss and the lamp-lit shadow and glint. `stage.ts` is the table's
   geometry for a screen size. Screen-tall sizes use `var(--screen)`, never `svh`/`dvh` (WebKit bug 301108).
 - Ids, classes and `data-*` (`data-card`, `data-playable`, `data-suit`, `#pass`, `#orderUp`, `#alone`, `#barTab`, …)
   are the tests' contract: keep them when editing markup. No hover styles: use `:active`.
