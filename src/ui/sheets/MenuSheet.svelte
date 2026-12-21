@@ -1,8 +1,9 @@
-<!-- The menu: coach mode, house rules for the next game, new game, how to play, home. -->
+<!-- The menu: opponents, auto-play, house rules for the next game, new game, how to play, home. The coach is switched by the
+     neon sign in the header, nowhere else. -->
 <script lang="ts">
   import {GAME_LENGTHS} from '../../model/game.ts';
   import {DIFFICULTIES} from '../../model/strategy.ts';
-  import {LEARNING_LABEL, LEARNING_MODES, settings} from '../../app/settings.svelte.ts';
+  import {settings} from '../../app/settings.svelte.ts';
   import {hasGameInProgress, table} from '../../app/table.svelte.ts';
   import Choice from '../parts/Choice.svelte';
   import {rise} from '../motion.ts';
@@ -20,23 +21,7 @@
     medium: 'Play by rule of thumb.',
     hard: 'Play like the coach.',
   } as const;
-  const MODE_NOTE = {
-    off: 'No help. Your coach match still counts.',
-    hints: 'Questions that lead to the move. Costly moves get a "Sure?"',
-    optimal: 'The best move, why, and the odds.',
-  } as const;
 </script>
-
-<section class="group">
-  <h3>Coach</h3>
-  <Choice
-    id="learningChoice"
-    options={LEARNING_MODES.map((mode) => ({value: mode, label: LEARNING_LABEL[mode]}))}
-    value={settings.learning}
-    onpick={(mode) => (settings.learning = mode)}
-  />
-  {#key settings.learning}<p class="note" in:rise|global>{MODE_NOTE[settings.learning]}</p>{/key}
-</section>
 
 <section class="group">
   <h3>Opponents</h3>
@@ -49,6 +34,22 @@
   {#key settings.difficulty}<p class="note" in:rise|global>
       {DIFFICULTY_NOTE[settings.difficulty]} Your partner always plays its best.
     </p>{/key}
+</section>
+
+<section class="group">
+  <h3>Your play</h3>
+  <div class="row">
+    <span>Auto-play forced cards</span>
+    <Choice
+      id="autoPlayChoice"
+      options={[
+        {value: true, label: 'On'},
+        {value: false, label: 'Off'},
+      ]}
+      value={settings.autoPlayForcedCards}
+      onpick={(on) => (settings.autoPlayForcedCards = on)}
+    />
+  </div>
 </section>
 
 <section class="group">

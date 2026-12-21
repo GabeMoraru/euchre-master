@@ -121,5 +121,3 @@ export function viewTransition(direction: 'push' | 'pop', update: () => void): V
   });
   return transition;
 }
-/** true while a View Transition changes the screen (WAAPI screen slides stand down) */
-export const viewTransitionRunning = () => 'nav' in document.documentElement.dataset;

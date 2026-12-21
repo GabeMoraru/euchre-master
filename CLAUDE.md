@@ -22,10 +22,12 @@ documented here or in README: fix the doc in the same change.
   - `view.ts`: what one seat may know. Bots and the coach decide from a `PlayerView` only: fairness is a product
     promise (`strategy.js` checks hidden cards never change advice).
   - `strategy.ts` (`advise`, `chooseAction`, `heuristicAction`): rule-of-thumb policy + determinized Monte Carlo
-    search over sampled hidden deals (`simulate.ts`, bitmask engine); `explain.ts` writes `why` and the hint `steps`
-    (`advice.ts` is the contract). Deterministic per view. `botAction(view, difficulty)`: hard = the search, medium =
-    the rule of thumb, easy = the rule of thumb with `EASY_SLIP_CHANCE` slips. Only opponents take the difficulty;
-    your partner always plays `chooseAction` (a weak partner would make Easy harder, and they model good play).
+    search over sampled hidden deals (`simulate.ts`, bitmask engine); `explain.ts` writes `why`, the hint `steps` (none
+    for a forced move) and `explainCost` (the "Sure?" reason), from the rule of thumb's own reason code
+    (`RuleOfThumbReason`) and the search's numbers (`advice.ts` is the contract). Deterministic per view.
+    `botAction(view, difficulty)`: hard = the search, medium = the rule of thumb, easy = the rule of thumb with
+    `EASY_SLIP_CHANCE` slips. Only opponents take the difficulty; your partner always plays `chooseAction` (a weak
+    partner would make Easy harder, and they model good play).
 - `app/`: `table.svelte.ts` owns the game in progress: `commit` saves and `schedule`s the next beat (bots after
   `BEAT_MS`, a finished trick rests on the coaster until swept). Tests shrink beats with `pace.scale`. `act()` is your
   move; Hints mode nudges a move costing ≥ `NUDGE_COST_POINTS`. `app/` never imports `ui/`.

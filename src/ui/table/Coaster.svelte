@@ -6,6 +6,7 @@
 <script lang="ts">
   import {SUIT_NAME, type Seat, type Suit} from '../../model/cards.ts';
   import {popIn, popOut, stamp} from '../motion.ts';
+  import {animate, DUR, EASE} from '../../lib/motion.ts';
   import {TABLE_TILT_DEG} from './layout.ts';
 
   let {
@@ -37,17 +38,44 @@
   const SEAT_MARK_TURN_STAGGER_MS = 90;
   const seatMarkTurnDelayMs = (seat: Seat) => ((seat - (maker ?? 0) + 4) % 4) * SEAT_MARK_TURN_STAGGER_MS;
   const isRedSuit = (suit: Suit) => suit === 'H' || suit === 'D';
+
+  const restingTransform = `translate(-50%, -50%) rotateX(${TABLE_TILT_DEG}deg)`;
+  let coaster: HTMLElement;
+  let placed: {x: number; y: number; radius: number} | undefined;
+  /**
+   * When the coach's board comes or goes the coaster moves and resizes. It jumps to its new box and slides there from
+   * the old one by transform alone (FLIP), so nothing is laid out again every frame; the cards (PlayingCard) and seat
+   * plates slide with the same curve and duration.
+   */
+  $effect(() => {
+    const next = {x, y, radius};
+    const previous = placed;
+    placed = next;
+    if (!previous || (previous.x === x && previous.y === y && previous.radius === radius)) return;
+    const shrink = previous.radius / radius;
+    animate(
+      coaster,
+      [
+        {
+          transform: `translate(${previous.x - x}px, ${previous.y - y}px) ${restingTransform} scale(${shrink})`,
+        },
+        {transform: `translate(0px, 0px) ${restingTransform} scale(1)`},
+      ],
+      {duration: DUR.slow, easing: EASE.out},
+    );
+  });
 </script>
 
 <!-- role is button only while a trick rests on it (then it is focusable) -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
+  bind:this={coaster}
   class={['coaster', {resting}]}
   style:left="{x}px"
   style:top="{y}px"
   style:width="{radius * 2}px"
   style:height="{radius * 2}px"
-  style:transform="translate(-50%, -50%) rotateX({TABLE_TILT_DEG}deg)"
+  style:transform={restingTransform}
   onclick={() => resting && oncollect()}
   onkeydown={(e) => resting && (e.key === 'Enter' || e.key === ' ') && oncollect()}
   tabindex={resting ? 0 : undefined}
@@ -57,13 +85,13 @@
   data-trump={trump ?? undefined}
   style:--trump-ink={trump && !isRedSuit(trump) ? 'var(--ink-black)' : 'var(--ink-red)'}
 >
-  <!-- kept quiet on purpose: the cards on it are what you read. Two ink rules, a green ring, a mark at each seat (the
+  <!-- kept quiet on purpose: the cards on it are what you read. Two ink rules, a kraft ring, a mark at each seat (the
        leader's lit), and a faint house mark under the cards until trump is stamped there. -->
   <svg viewBox="-100 -100 200 200" aria-hidden="true">
     <circle r="99" class="board" />
     <circle r="95" class="inkRing" />
     <circle r="91" class="inkRing thin" />
-    <circle r="72" class="greenRing" />
+    <circle r="72" class="innerRing" />
     {#each [0, 1, 2, 3] as const as seat (seat)}
       <!-- turned half round at its spot so each mark reads upright to the player it points at -->
       <g transform="rotate({SEAT_MARK_DEGREES[seat]}) translate(0 -82) rotate(180)">
@@ -109,13 +137,6 @@
   .coaster {
     position: absolute;
     border-radius: 50%;
-    /* the coach's board coming or going moves the coaster up or down and resizes it; the cards (PlayingCard) and seat
-       plates slide with the same curve and duration */
-    transition:
-      left var(--dur-slow) var(--ease-out),
-      top var(--dur-slow) var(--ease-out),
-      width var(--dur-slow) var(--ease-out),
-      height var(--dur-slow) var(--ease-out);
     filter: drop-shadow(0 18px 14px rgb(8 4 2 / 0.55));
     -webkit-tap-highlight-color: transparent;
   }
@@ -137,11 +158,11 @@
   .inkRing.thin {
     stroke-width: 1;
   }
-  .greenRing {
+  /* a neutral kraft-brown ring: frames the trick without competing with the trump ink or the cards */
+  .innerRing {
     fill: none;
-    stroke: var(--bottle);
+    stroke: color-mix(in srgb, var(--ink-black) 18%, var(--coaster));
     stroke-width: 4;
-    opacity: 0.85;
   }
   .seatMark {
     fill: var(--trump-ink);

@@ -1,11 +1,21 @@
 /* The game in progress and its pacing: the bots take their turns after a beat, a finished trick rests on the
    coaster before it slides to its winner, a hand ends with the bar tab. State changes go through `commit`, which
    saves the game and schedules whatever happens next. Components read `table` and `coach` and call the actions. */
+import {untrack} from 'svelte';
 import {SEAT_NAME, SUIT_SYMBOL, teamOf, type Seat, type Suit} from '../model/cards.ts';
-import {applyAction, newGame, nextHand, type Action, type GameState, type HandResult} from '../model/game.ts';
+import {
+  applyAction,
+  legalActions,
+  newGame,
+  nextHand,
+  type Action,
+  type GameState,
+  type HandResult,
+} from '../model/game.ts';
 import type {Advice, OptionValue} from '../model/advice.ts';
-import {advise, botAction, chooseAction} from '../model/strategy.ts';
+import {advise, botAction, chooseAction, NEAR_TIE_POINTS} from '../model/strategy.ts';
 import {viewFor} from '../model/view.ts';
+import {explainCost} from '../model/explain.ts';
 import {randomSeed} from '../model/random.ts';
 import {loadSaved, save, STORAGE_KEYS} from '../lib/storage.ts';
 import {settings} from './settings.svelte.ts';
@@ -25,6 +35,8 @@ export const BEAT_MS = {
   deal: 1500,
   /** a finished trick resting on the coaster before it slides to its winner */
   trickRest: 1100,
+  /** your only legal card, with auto-play on, before it plays itself */
+  autoPlay: 650,
   /** a thrown-in deal before the next one */
   thrownIn: 1600,
 } as const;
@@ -42,6 +54,8 @@ export interface Nudge {
   action: Action;
   chosen: OptionValue;
   advice: Advice;
+  /** one sentence on what the move costs ("That trumps your partner's winning A♣.") */
+  reason: string;
 }
 
 export const table = $state({
@@ -120,8 +134,9 @@ function schedule() {
   if (!game || table.screen !== 'table') return;
   if (trickResting()) return wait(BEAT_MS.trickRest, collectTrick);
   if (game.phase === 'thrownIn') return wait(BEAT_MS.thrownIn, () => commit(nextHand(game)));
-  if (!decisionPhases.has(game.phase) || game.turn === HUMAN) return;
+  if (!decisionPhases.has(game.phase)) return;
   const dealing = Math.max(0, BEAT_MS.deal - (performance.now() - dealtAt) / pace.scale);
+  if (game.turn === HUMAN) return scheduleForcedCard(game, dealing);
   const think = game.phase === 'play' ? BEAT_MS.botPlay : BEAT_MS.botBid;
   wait(dealing + think, () => {
     if (table.game !== game) return;
@@ -132,6 +147,26 @@ function schedule() {
     commit(applyAction(game, action));
   });
 }
+
+/** With auto-play on, your only legal card plays itself after a beat: no choice, so no decision for the coach to
+    score. Anything else waits for your tap. */
+function scheduleForcedCard(game: GameState, dealing: number) {
+  if (!settings.autoPlayForcedCards || game.phase !== 'play') return;
+  const [onlyCard, ...others] = legalActions(game);
+  if (!onlyCard || others.length) return;
+  wait(dealing + BEAT_MS.autoPlay, () => {
+    if (table.game !== game || !yourTurn()) return;
+    table.nudge = null;
+    commit(applyAction(game, onlyCard));
+  });
+}
+// turning auto-play on while your only card waits plays it
+$effect.root(() => {
+  $effect(() => {
+    void settings.autoPlayForcedCards;
+    untrack(schedule);
+  });
+});
 
 /** sweeps the finished trick to its winner (also on a tap of the coaster, to skip the rest) */
 export function collectTrick() {
@@ -150,11 +185,12 @@ export function act(action: Action, {confirmed = false} = {}) {
   if (!chosen) throw new Error('act: ' + JSON.stringify(action) + ' is not a legal move now');
   const cost = advice.options[0].expectedPoints - chosen.expectedPoints;
   if (settings.learning === 'hints' && !confirmed && cost >= NUDGE_COST_POINTS) {
-    table.nudge = {action, chosen, advice};
+    table.nudge = {action, chosen, advice, reason: explainCost(viewFor(game, HUMAN), action, advice)};
     return;
   }
   table.nudge = null;
-  const matched = sameAction(advice.best, action);
+  // a move as good as the coach's pick (within the search's own near-tie) matches it too
+  const matched = sameAction(advice.best, action) || cost <= NEAR_TIE_POINTS;
   table.handDecisions.made++;
   if (matched) table.handDecisions.matched++;
   recordDecision(matched);

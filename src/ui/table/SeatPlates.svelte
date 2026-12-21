@@ -73,16 +73,18 @@
     {#if game.dealer === seat}
       <span class="dealer" transition:popIn|global title="Dealer" aria-label="dealer">D</span>
     {/if}
-    {#if game.maker === seat && game.trump}
-      <span
-        class="maker"
-        transition:popIn|global
-        aria-label="called {SUIT_NAME[game.trump]}{game.alone ? ', alone' : ''}"
-      >
-        <svg viewBox="0 0 100 100"><use href="#suit-{game.trump}" /></svg>{game.alone ? 'Alone' : 'Called'}
-      </span>
-    {/if}
-    {#if game.sittingOut === seat}<span class="sits" transition:popIn|global>sits out</span>{/if}
+    <span class="tags">
+      {#if game.maker === seat && game.trump}
+        <span
+          class="maker"
+          transition:popIn|global
+          aria-label="called {SUIT_NAME[game.trump]}{game.alone ? ', alone' : ''}"
+        >
+          <svg viewBox="0 0 100 100"><use href="#suit-{game.trump}" /></svg>{game.alone ? 'Alone' : 'Called'}
+        </span>
+      {/if}
+      {#if game.sittingOut === seat}<span class="sits" transition:popIn|global>sits out</span>{/if}
+    </span>
   </div>
 {/each}
 
@@ -108,23 +110,46 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    flex-wrap: wrap;
-    max-width: 150px;
     pointer-events: none;
     /* West's and East's plates ride with the coaster when the coach's board comes or goes */
     transition: top var(--dur-slow) var(--ease-out);
   }
-  /* yours sits just above your fan's top-left corner, dealer chip beside it; the maker's badge (or "sits out") rides
-     above, in the bid strip's empty lower edge, so nothing covers your leftmost card's index */
+  /* every plate stays one short row (name and dealer chip); the maker's badge and "sits out" hang off it in a row of
+     their own, over face-down cards, never onto another seat's plate: below West's and East's plates (over the top of
+     their fans), beside your partner's on its fan's side (East's plate is close below it on a narrow screen) */
+  .plate {
+    flex-wrap: nowrap;
+  }
+  .tags {
+    position: absolute;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  [data-seat='1'] .tags,
+  [data-seat='3'] .tags {
+    top: calc(100% + 5px);
+  }
+  [data-seat='2'] .tags {
+    left: auto;
+    right: calc(100% + 6px);
+    top: 50%;
+    translate: 0 -50%;
+  }
+  .plate.right .tags {
+    left: auto;
+    right: 0;
+  }
+  /* yours sits just above your fan's top-left corner, with nothing beside it (that would cover your leftmost card's
+     index): the maker's badge (or "sits out") rides above, in the bid strip's empty lower edge, and the dealer chip is
+     pinned small over the plate's left end, clear of the cards and of the bid buttons a narrow screen spreads to its edge */
   .plate.you {
     flex-wrap: nowrap;
   }
-  .you .maker,
-  .you .sits {
-    position: absolute;
-    left: 0;
+  .you .tags {
     bottom: calc(100% + 5px);
-    white-space: nowrap;
   }
   .plate.right {
     flex-direction: row-reverse;
@@ -134,11 +159,25 @@
     position: relative;
     margin-left: -8px;
   }
+  .you .dealer {
+    position: absolute;
+    left: -7px;
+    top: 50%;
+    margin: -10px 0 0;
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+    z-index: 1;
+  }
+  .you:has(.dealer) .name {
+    padding-left: 17px;
+  }
   .plate.right .dealer {
     margin-left: 0;
     margin-right: -8px;
   }
   .name {
+    position: relative;
     padding: 3px 9px 2px;
     border-radius: 4px;
     font: 700 13px var(--font-ui);
@@ -158,13 +197,20 @@
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.7),
       0 0 18px 3px rgb(255 196 74 / 0.45);
-    animation: lamp 1.3s var(--ease-out) infinite alternate;
+  }
+  /* the lamp's glow swells and fades on a layer of its own: only its opacity animates, never the plate's shadow */
+  .active .name::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 26px 6px rgb(255 196 74 / 0.35);
+    pointer-events: none;
+    animation: lamp 1.3s ease-in-out infinite alternate;
   }
   @keyframes lamp {
-    to {
-      box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.7),
-        0 0 26px 6px rgb(255 196 74 / 0.6);
+    from {
+      opacity: 0;
     }
   }
   .out {
@@ -236,7 +282,7 @@
     background: var(--chalk);
   }
   @media (prefers-reduced-motion: reduce) {
-    .active .name {
+    .active .name::after {
       animation: none;
     }
   }

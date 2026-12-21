@@ -47,11 +47,6 @@ export function maskOf(cards: readonly Card[]): number {
   for (const card of cards) mask |= bitOf(cardIndex(card));
   return mask;
 }
-export function cardsOf(mask: number): Card[] {
-  const cards: Card[] = [];
-  for (let remaining = mask; remaining; remaining &= remaining - 1) cards.push(DECK[lowestBitIndex(remaining)]);
-  return cards;
-}
 export function bitCount(mask: number): number {
   let count = 0;
   for (let remaining = mask; remaining; remaining &= remaining - 1) count++;
@@ -355,6 +350,44 @@ export function applyDecision(playout: Playout, decision: number): void {
   }
 }
 
+/**
+ * Which branch of the rule of thumb made its last decision: the coach's words (explain.ts) name the reason the policy
+ * itself acted on, so the hint and the play never disagree. One code per branch of `heuristicBid`, the discard,
+ * `chooseLead` and `chooseFollow`.
+ */
+export type RuleOfThumbReason =
+  | 'onlyCard'
+  | 'bidStrongEnough'
+  | 'bidStrongEnoughAlone'
+  | 'bidTooWeak'
+  | 'bidStuckDealer'
+  | 'discardLeastValuable'
+  | 'leadMakerTopTrump'
+  | 'leadMakerTrumpLength'
+  | 'leadMakerNoSideWinner'
+  | 'leadTrumpToPartner'
+  | 'leadSideWinner'
+  | 'leadLeastValuable'
+  | 'leadOnlyTrump'
+  | 'followPartnerSafe'
+  | 'followOvertakeSure'
+  | 'followPartnerUnsafe'
+  | 'followCantWin'
+  | 'followLastCheapest'
+  | 'followSureWinner'
+  | 'followTrumpIn'
+  | 'followSecondHandLow'
+  | 'followThirdHandHigh';
+
+/** scratch: written by every rule-of-thumb decision (cheap, so the search's playouts can keep writing it) */
+let lastRuleOfThumbReason: RuleOfThumbReason = 'onlyCard';
+
+/** the rule-of-thumb decision for whoever's turn it is, and the branch that chose it */
+export function heuristicDecisionWithReason(playout: Playout): {decision: number; reason: RuleOfThumbReason} {
+  const decision = heuristicDecision(playout);
+  return {decision, reason: lastRuleOfThumbReason};
+}
+
 /** the rule-of-thumb decision for whoever's turn it is */
 export function heuristicDecision(playout: Playout): number {
   switch (playout.phase) {
@@ -362,6 +395,7 @@ export function heuristicDecision(playout: Playout): number {
     case PHASE_BID2:
       return heuristicBid(playout);
     case PHASE_DISCARD:
+      lastRuleOfThumbReason = 'discardLeastValuable';
       return chooseDiscardCard(playout.hands[playout.turn], playout.trump);
     case PHASE_PLAY:
       return heuristicPlay(playout, playout.turn);
@@ -476,26 +510,34 @@ export function heuristicBid(playout: Playout): number {
   const {dealer, upcard} = playout;
   if (playout.phase === PHASE_BID1) {
     const trump = printedSuitIndexOfCard(upcard);
-    if (roundOneStrength(hand, seat, dealer, upcard) < MAKE_TRUMP_THRESHOLD) return PASS;
+    if (roundOneStrength(hand, seat, dealer, upcard) < MAKE_TRUMP_THRESHOLD) {
+      lastRuleOfThumbReason = 'bidTooWeak';
+      return PASS;
+    }
     // alone, the partner's pickup does not help (a sitting-out dealer leaves the upcard in the kitty)
     const handAlone = seat === dealer ? dealerHandAfterPickup(hand, upcard, trump) : hand;
     const opponentGetsUpcard = (seat & 1) !== (dealer & 1);
-    return encodeBid(
-      trump,
-      shouldGoAlone(handAlone, trump, opponentGetsUpcard ? -UPCARD_SHARE * upcardTrumpValue(upcard) : 0),
-    );
+    const alone = shouldGoAlone(handAlone, trump, opponentGetsUpcard ? -UPCARD_SHARE * upcardTrumpValue(upcard) : 0);
+    lastRuleOfThumbReason = alone ? 'bidStrongEnoughAlone' : 'bidStrongEnough';
+    return encodeBid(trump, alone);
   }
   const best = roundTwoBestSuit(hand, seat, dealer, upcard);
   const mustCall = playout.stickTheDealer && seat === dealer;
-  if (best.strength < MAKE_TRUMP_THRESHOLD && !mustCall) return PASS;
-  return encodeBid(best.suit, shouldGoAlone(hand, best.suit, 0));
+  if (best.strength < MAKE_TRUMP_THRESHOLD) {
+    lastRuleOfThumbReason = mustCall ? 'bidStuckDealer' : 'bidTooWeak';
+    // a stuck dealer names its best suit; too weak to go alone (that needs GO_ALONE_THRESHOLD)
+    return mustCall ? encodeBid(best.suit, false) : PASS;
+  }
+  const alone = shouldGoAlone(hand, best.suit, 0);
+  lastRuleOfThumbReason = alone ? 'bidStrongEnoughAlone' : 'bidStrongEnough';
+  return encodeBid(best.suit, alone);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Discarding and throwing off: how much a card is worth keeping
 
 /** Low = throw it first: off-suit junk (singletons first, to make a void), then off-suit winners, then trump. */
-function keepValue(card: number, hand: number, trump: number, outstanding: number): number {
+export function keepValue(card: number, hand: number, trump: number, outstanding: number): number {
   const suit = effectiveSuitOf(trump, card);
   const rank = rankOfCard(trump, card);
   if (suit === trump) return 100 + rank;
@@ -539,15 +581,23 @@ export function legalPlayMask(playout: Playout, seat: number): number {
 }
 
 /** Would this card hold up against every card still out there? Off-suit cards also fear a trump, unless trump is
-    all gone or the led suit has not gone round yet (everyone probably still has one). */
-function isSureWinner(playout: Playout, card: number, led: number, outstanding: number): boolean {
-  const trump = playout.trump;
+    all gone or the led suit has not gone round yet (everyone probably still has one). Shared with the coach's words
+    (explain.ts), so "safe" means the same to the coach as to the bots. */
+export function isSureWinnerCard(
+  trump: number,
+  card: number,
+  led: number,
+  outstanding: number,
+  ledSuitsMask: number,
+): boolean {
   if (!isBossCard(trump, card, outstanding)) return false;
   const suit = effectiveSuitOf(trump, card);
   if (suit === trump) return true;
   if (suit !== led) return false;
-  return (outstanding & suitMask(trump, trump)) === 0 || (playout.ledSuitsMask & (1 << led)) === 0;
+  return (outstanding & suitMask(trump, trump)) === 0 || (ledSuitsMask & (1 << led)) === 0;
 }
+const isSureWinner = (playout: Playout, card: number, led: number, outstanding: number) =>
+  isSureWinnerCard(playout.trump, card, led, outstanding, playout.ledSuitsMask);
 
 function sureWinners(playout: Playout, candidates: number, led: number, outstanding: number): number {
   let sure = 0;
@@ -573,7 +623,10 @@ export function heuristicPlay(playout: Playout, seat: number): number {
   const hand = playout.hands[seat];
   const legal = legalPlayMask(playout, seat);
   if (!legal) throw new Error(`simulate: seat ${seat} has no card to play`);
-  if ((legal & (legal - 1)) === 0) return lowestBitIndex(legal);
+  if ((legal & (legal - 1)) === 0) {
+    lastRuleOfThumbReason = 'onlyCard';
+    return lowestBitIndex(legal);
+  }
   const outstanding = outstandingFor(playout, seat);
   return playout.trickSize === 0
     ? chooseLead(playout, seat, hand, outstanding)
@@ -594,15 +647,29 @@ function chooseLead(playout: Playout, seat: number, hand: number, outstanding: n
   if (ourTeamMadeTrump && myTrump && trumpStillOut) {
     if (playout.maker === seat) {
       // the maker pulls trump: with the boss, with length, or when there is no side winner to cash instead
-      if (topTrumpIsBoss || bitCount(myTrump) >= 3) return topTrump;
-      if (bossOffSuitCard === NONE && bitCount(myTrump) >= 2) return topTrump;
+      if (topTrumpIsBoss || bitCount(myTrump) >= 3) {
+        lastRuleOfThumbReason = topTrumpIsBoss ? 'leadMakerTopTrump' : 'leadMakerTrumpLength';
+        return topTrump;
+      }
+      if (bossOffSuitCard === NONE && bitCount(myTrump) >= 2) {
+        lastRuleOfThumbReason = 'leadMakerNoSideWinner';
+        return topTrump;
+      }
     } else {
       // lead trump to the partner who called it: the boss if held, else a low one
+      lastRuleOfThumbReason = 'leadTrumpToPartner';
       return topTrumpIsBoss ? topTrump : lowestByRank(myTrump, trump);
     }
   }
-  if (bossOffSuitCard !== NONE) return bossOffSuitCard;
-  if (offSuitCards) return leastValuableCard(offSuitCards, hand, trump, outstanding);
+  if (bossOffSuitCard !== NONE) {
+    lastRuleOfThumbReason = 'leadSideWinner';
+    return bossOffSuitCard;
+  }
+  if (offSuitCards) {
+    lastRuleOfThumbReason = 'leadLeastValuable';
+    return leastValuableCard(offSuitCards, hand, trump, outstanding);
+  }
+  lastRuleOfThumbReason = 'leadOnlyTrump';
   return topTrumpIsBoss ? topTrump : lowestByRank(myTrump, trump);
 }
 
@@ -630,20 +697,37 @@ function chooseFollow(playout: Playout, seat: number, hand: number, legal: numbe
     const overtakers = led === trump ? winners : winners & ~trumpMask;
     if (!partnerIsSafe && overtakers) {
       const sure = sureWinners(playout, overtakers, led, outstanding);
-      if (sure) return lowestByPower(sure, trump, led);
+      if (sure) {
+        lastRuleOfThumbReason = 'followOvertakeSure';
+        return lowestByPower(sure, trump, led);
+      }
     }
+    lastRuleOfThumbReason = partnerIsSafe ? 'followPartnerSafe' : 'followPartnerUnsafe';
     return leastValuableCard(legal, hand, trump, outstanding);
   }
-  if (!winners) return leastValuableCard(legal, hand, trump, outstanding);
-  if (playersAfterMe === 0) return lowestByPower(winners, trump, led);
+  if (!winners) {
+    lastRuleOfThumbReason = 'followCantWin';
+    return leastValuableCard(legal, hand, trump, outstanding);
+  }
+  if (playersAfterMe === 0) {
+    lastRuleOfThumbReason = 'followLastCheapest';
+    return lowestByPower(winners, trump, led);
+  }
   const sure = sureWinners(playout, winners, led, outstanding);
-  if (sure) return lowestByPower(sure, trump, led);
+  if (sure) {
+    lastRuleOfThumbReason = 'followSureWinner';
+    return lowestByPower(sure, trump, led);
+  }
   const trumpingIn = led !== trump && (winners & trumpMask) === winners;
-  if (trumpingIn) return lowestByPower(winners, trump, led);
+  if (trumpingIn) {
+    lastRuleOfThumbReason = 'followTrumpIn';
+    return lowestByPower(winners, trump, led);
+  }
   let partnerStillToPlay = playout.sittingOut !== partnerSeat(seat);
   for (let i = 0; i < playout.trickSize; i++)
     if (playout.trickSeats[i] === partnerSeat(seat)) partnerStillToPlay = false;
   // second hand low (the partner plays after); third hand high (only an opponent is left)
+  lastRuleOfThumbReason = partnerStillToPlay ? 'followSecondHandLow' : 'followThirdHandHigh';
   return partnerStillToPlay ? leastValuableCard(legal, hand, trump, outstanding) : highestByPower(winners, trump, led);
 }
 

@@ -1,7 +1,8 @@
 // Run with Playwright. The app fits an iPhone: at the smallest (320×568), a common (390×844) and the largest
 // (440×956) screen, every scene keeps its controls on screen, unclipped and at least 44 px to tap, the coach and bid
-// bar clear of your hand, and nothing scrolls sideways. Then a whole game is played through the screen itself, tap by
-// tap (the coach's pick each time), to the bar tab at the end, with no page errors.
+// bar clear of your hand, the seat plates and their badges clear of each other, and nothing scrolls sideways. Then a
+// whole game is played through the screen itself, tap by tap (the coach's pick each time; auto-play plays your forced
+// cards), to the bar tab at the end, with no page errors.
 import assert from 'node:assert/strict';
 import open, {launch} from './support/app.js';
 import {SCENES, showScene} from './support/scenes.js';
@@ -44,7 +45,7 @@ const SIZES = [
               const name = (el.id ? '#' + el.id : el.textContent.trim().slice(0, 20)) || el.getAttribute('aria-label');
               if (r.left < -0.5 || r.right > W + 0.5) out.push(`${name} off screen sideways`);
               if (!inSheet && (r.top < 0 || r.bottom > H)) out.push(`${name} off screen`);
-              if (Math.min(r.width, r.height) < 40)
+              if (Math.min(r.width, r.height) < 43.5)
                 out.push(`${name} too small to tap (${Math.round(r.width)}×${Math.round(r.height)})`);
               if (el.scrollWidth > el.clientWidth + 1) out.push(`${name} text clipped`);
             }
@@ -56,6 +57,24 @@ const SIZES = [
             const bids = document.querySelector('.bids')?.getBoundingClientRect();
             if (hand.length && coach && coach.bottom > Math.min(...hand) + 6) out.push('coach covers your hand');
             if (bids && hand.length && bids.bottom > Math.min(...hand) + 6) out.push('bid bar covers your hand');
+            // seat plates, their dealer chips and badges never run into another seat's
+            const seatParts = [...document.querySelectorAll('.plate')].flatMap((plate) =>
+              [...plate.querySelectorAll('.name, .dealer, .maker, .sits')].map((el) => ({
+                seat: plate.dataset.seat,
+                what: el.className.split(' ')[0],
+                box: el.getBoundingClientRect(),
+              })),
+            );
+            for (const a of seatParts)
+              for (const b of seatParts)
+                if (
+                  a.seat < b.seat &&
+                  a.box.left < b.box.right - 1 &&
+                  b.box.left < a.box.right - 1 &&
+                  a.box.top < b.box.bottom - 1 &&
+                  b.box.top < a.box.bottom - 1
+                )
+                  out.push(`seat ${a.seat}'s ${a.what} overlaps seat ${b.seat}'s ${b.what}`);
             const header = document.querySelector('.header')?.getBoundingClientRect();
             if (coach && header && coach.top < header.bottom) out.push('coach runs under the header');
             return out;
@@ -77,9 +96,12 @@ const SIZES = [
       T.pace.scale = 0.02;
       T.settings.learning = 'optimal';
       T.settings.rules.pointsToWin = 5;
+      // your only legal card plays itself: the loop below leaves those alone
+      T.settings.autoPlayForcedCards = true;
     });
     await p.locator('#deal').tap();
-    let moves = 0;
+    let moves = 0,
+      forcedSeen = 0;
     for (let step = 0; step < 4000; step++) {
       const state = await p.evaluate(() => {
         const advice = T.coach.advice;
@@ -87,11 +109,15 @@ const SIZES = [
           phase: T.table.game?.phase,
           barTab: !!document.getElementById('barTab'),
           best: advice?.best ?? null,
+          forced: T.table.game?.phase === 'play' && advice?.options.length === 1,
         };
       });
       if (state.barTab && state.phase === 'gameOver') break;
-      if (state.barTab) {
+      // a receipt still sinking away after "Next hand" is no new one to tap
+      if (state.barTab && state.phase === 'handOver') {
         await p.locator('#nextHand').click();
+      } else if (state.forced) {
+        forcedSeen++;
       } else if (state.best) {
         const best = state.best;
         if (best.type === 'play' || best.type === 'discard') await p.locator(`[data-card="${best.card}"]`).click();
@@ -107,9 +133,12 @@ const SIZES = [
     }
     const end = await p.evaluate(() => ({phase: T.table.game.phase, scores: T.table.game.scores}));
     assert.equal(end.phase, 'gameOver', 'the game reached its end: ' + JSON.stringify(end));
-    assert(moves > 10, 'you made your own moves: ' + moves);
+    assert(moves > 5, 'you made your own moves: ' + moves);
+    assert(forcedSeen > 0, 'some of your cards were forced, and played themselves');
     assert.deepEqual(errors, []);
-    console.log(`Passed mobile (a whole game): ${moves} of your moves, final ${end.scores.join('–')}`);
+    console.log(
+      `Passed mobile (a whole game): ${moves} of your moves, forced cards played themselves, final ${end.scores.join('–')}`,
+    );
   } finally {
     await browser.close();
   }

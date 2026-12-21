@@ -1,6 +1,7 @@
 /* The coach's answer for one decision: shared by the bots (they play `best`), Optimal mode (shows `best`, `why`
-   and the option values) and Hints mode (walks `steps` one at a time). Its words are plain text with two marks the
-   chalkboard emphasis: `{+good for you+}` and `{-bad for you-}`, written bold (`toneSegments` reads them). */
+   and the option values) and Hints mode (walks `steps` one at a time; `explainCost` in explain.ts writes its "Sure?").
+   Its words are plain text with two marks the chalkboard emphasis: `{+good for you+}` and `{-bad for you-}`, written
+   bold (`toneSegments` reads them). Lengths count visible characters (marks excluded). */
 import type {Card} from './cards.ts';
 import type {Action} from './game.ts';
 
@@ -12,10 +13,15 @@ export interface OptionValue {
   winChance: number;
 }
 
+/** a hint question fits one line of the chalkboard on a 320 pt screen */
+export const HINT_QUESTION_MAX_LENGTH = 40;
+/** a hint answer, a `why` or an `explainCost` sentence fits about three lines */
+export const HINT_TEXT_MAX_LENGTH = 100;
+
 export interface HintStep {
-  /** a question that leads the player toward the reasoning ("What suit was led?") */
+  /** a question that leads the player toward the reasoning ("Is your partner's A♠ safe?"), ending in "?" */
   question: string;
-  /** what the situation answers ("Hearts. You hold two hearts, so you must follow suit.") */
+  /** what the situation answers ("Likely: top ♠ left, and ♠ hasn't been led before.") */
   answer: string;
   /** cards this step is about (highlighted while it shows) */
   cards?: Card[];
@@ -25,9 +31,14 @@ export interface Advice {
   best: Action;
   /** every legal option, best first */
   options: OptionValue[];
-  /** a short reason for `best`, without naming it (Optimal mode shows the move above it) */
+  /** a short reason for `best`, without naming it (Optimal mode shows the move above it; Hints mode shows it alone for a
+      forced move) */
   why: string;
-  /** two to four steps from what to notice to what to do; the last step names the move (Hints mode) */
+  /**
+   * Hints mode's walk from what to notice to what to do, the last step naming the move: none for a forced move (one
+   * legal action: show `why` only), one when the hand is decided (any card does), else two or three (one or two
+   * deciding facts, then the move).
+   */
   steps: HintStep[];
 }
 

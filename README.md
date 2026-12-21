@@ -5,7 +5,7 @@ Home Screen** icon (standalone, offline-capable). Desktop browsers work but are 
 
 - **Play:** standard euchre (24 cards, bowers, ordering up, naming trump, going alone) against a partner and two
   opponents. House rules: stick the dealer, game to 5, 7 or 10. Opponents: Easy, Medium or Hard; your partner always
-  plays at the coach's strength.
+  plays at the coach's strength. Auto-play (menu) plays your only legal card for you.
 - **Learn:** tap the neon sign to switch the coach. **Hints** asks the questions a good player asks, one at a time, and
   stops a costly move with a "sure?". **Optimal** lights the best move, says why, and shows each option's average points.
 - **Fair:** bots and coach decide from what their seat can see (`src/model/view.ts`), never from hidden cards.

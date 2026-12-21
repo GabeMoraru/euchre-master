@@ -1,4 +1,4 @@
-/* Player settings: learning mode, the opponents' difficulty and house rules. Saved on every change. */
+/* Player settings: learning mode, the opponents' difficulty, auto-play and house rules. Saved on every change. */
 import {DEFAULT_RULES, GAME_LENGTHS, type Rules} from '../model/game.ts';
 import {DIFFICULTIES, type Difficulty} from '../model/strategy.ts';
 import {loadSaved, save, STORAGE_KEYS} from '../lib/storage.ts';
@@ -12,6 +12,8 @@ export interface Settings {
   learning: LearningMode;
   /** how strongly the opponents play; your partner always plays at the coach's strength (app/table.svelte.ts) */
   difficulty: Difficulty;
+  /** your only legal card (the last one in your hand, or the one suit you must follow with) plays itself */
+  autoPlayForcedCards: boolean;
   /** house rules for the next game (the game in progress keeps the rules it started with) */
   rules: Rules;
 }
@@ -26,6 +28,7 @@ function initialSettings(): Settings {
   return {
     learning,
     difficulty,
+    autoPlayForcedCards: saved?.autoPlayForcedCards ?? false,
     rules: {stickTheDealer: saved?.rules?.stickTheDealer ?? DEFAULT_RULES.stickTheDealer, pointsToWin},
   };
 }
