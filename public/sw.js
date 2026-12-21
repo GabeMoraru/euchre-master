@@ -3,8 +3,9 @@
    GitHub Pages serves the app under /euchre-master/, so only URLs inside this worker's scope are handled. Leaves alone:
    other sites, other apps on the same origin (another repo's GitHub Pages), and requests made with cache: 'no-store'
    (src/app/update.ts asks the server which build is live).
-   - pages: the network first; the last copy when offline, or when the network takes over NAVIGATION_TIMEOUT_MS (it
-     still refreshes the copy)
+   - pages: the network first, revalidated past the HTTP cache (GitHub Pages says max-age=600, which would otherwise
+     relaunch the old build for 10 minutes); the last copy when offline, or when the network takes over
+     NAVIGATION_TIMEOUT_MS (it still refreshes the copy)
    - assets/ (content-hashed names): the cached copy, fetched once; copies unused for 30 days (older builds') are
      dropped, unless the cached page still uses them
    - everything else here (icons, launch screens, manifest): the cached copy at once, refreshed in the background */
@@ -69,7 +70,8 @@ async function networkFirst(event) {
   page.search = '';
   page.hash = '';
   let saved = Promise.resolve();
-  const fromNetwork = fetch(event.request).then((response) => {
+  // no-cache: the HTTP cache may answer only once the server confirms its copy (a cheap 304) or sends the new page
+  const fromNetwork = fetch(new Request(event.request, {cache: 'no-cache'})).then((response) => {
     // cloned before the page reads the body; saved even when the cached copy was shown first
     if (isCacheable(response))
       saved = stampedWithCacheTime(response.clone()).then((copy) => cache.put(page.href, copy).then(pruneOldAssets));

@@ -1,8 +1,9 @@
-// Run with Playwright. A new deploy reaches an open app (src/app/update.ts, adapted from forma's): each return from the
+// Run with Playwright. A new deploy reaches the app (src/app/update.ts, adapted from forma's): each return from the
 // background asks the server for the live page and, when it names another build, reloads, but never under a tap since
-// the return or with a sheet open (the next return tries again). Boots the production bundle as published, service
-// worker included (the other tests use the test build): the first return after a deploy must get past the worker's
-// cached page.
+// the return or with a sheet open (the next return tries again). A relaunch opens the new deploy even while the HTTP
+// cache still holds the old page (GitHub Pages: max-age=600), and a launch that showed the worker's saved page (a slow
+// network) reloads onto it. Boots the production bundle as published, service worker included (the other tests use
+// the test build): the first return after a deploy must get past the worker's cached page.
 import assert from 'node:assert/strict';
 import {existsSync, mkdtempSync, readFileSync, rmSync, statSync} from 'node:fs';
 import {createServer} from 'node:http';
@@ -34,13 +35,21 @@ await Promise.all([
 const BASE = '/euchre-master/';
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/json'};
 let servedDir = currentDir;
-const server = createServer((request, response) => {
+/** pages answer after this long (a weak signal); 0: at once */
+let pageDelayMs = 0;
+const server = createServer(async (request, response) => {
   let path = decodeURIComponent(new URL(request.url, 'http://host').pathname);
   if (!path.startsWith(BASE)) return response.writeHead(404).end();
   path = path.slice(BASE.length) || 'index.html';
+  const isPage = extname(path) === '.html';
+  if (isPage && pageDelayMs) await new Promise((resolve) => setTimeout(resolve, pageDelayMs));
   const file = join(servedDir, path);
   if (!existsSync(file) || !statSync(file).isFile()) return response.writeHead(404).end();
-  response.writeHead(200, {'content-type': TYPES[extname(path)] ?? 'application/octet-stream'}).end(readFileSync(file));
+  // GitHub Pages lets browsers keep a page for 10 minutes
+  const caching = isPage ? {'cache-control': 'max-age=600'} : {};
+  response
+    .writeHead(200, {'content-type': TYPES[extname(path)] ?? 'application/octet-stream', ...caching})
+    .end(readFileSync(file));
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const appUrl = `http://127.0.0.1:${server.address().port}${BASE}`;
@@ -91,6 +100,23 @@ try {
   await page.locator('#sheet').waitFor({state: 'detached'});
   await reloadsOnto(false);
   console.log('Passed no reload under a tap or an open sheet; the next return reloads');
+
+  servedDir = nextDir;
+  await page.goto(appUrl);
+  await page.waitForSelector('#deal');
+  assert.match(await entryScript(), /-next-/, 'a relaunch gets past the HTTP cache onto the new deploy');
+  console.log('Passed a relaunch after a deploy opens it');
+
+  // the page takes longer than the worker waits (NAVIGATION_TIMEOUT_MS), so the launch shows the saved old page
+  pageDelayMs = 3500;
+  servedDir = currentDir;
+  await page.goto(appUrl);
+  assert.match(await entryScript(), /-next-/, 'a slow launch shows the saved page');
+  await page.waitForEvent('load', {timeout: 15000});
+  pageDelayMs = 0;
+  await page.waitForSelector('#deal');
+  assert.doesNotMatch(await entryScript(), /-next-/, 'the launch check reloads onto the deploy');
+  console.log('Passed a slow launch that showed the saved page reloads onto the new deploy');
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
