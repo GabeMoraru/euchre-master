@@ -266,8 +266,10 @@ export function layoutTable(
         200 + i,
       );
       if (won) {
+        // raised above the trick, and stays above it once settled (no drop back under a later card)
         pose.z = 14;
         pose.scale = 0.8;
+        pose.layer = 250;
       }
       poses.set(play.card, {pose, faceUp: true, inTrick: true});
     });
