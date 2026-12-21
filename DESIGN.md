@@ -231,9 +231,9 @@ Depth is physical: objects cast soft, dark, downward shadows onto wood, and the 
 - Sheet: `0 -14px 40px rgb(0 0 0 / 0.6)`. Bar tab: `drop-shadow(0 12px 18px rgb(0 0 0 / 0.6))`.
 - Neon glow: stacked text-shadows 2/6/14/28px in the tube color.
 
-**The Lamp Rule.** The room is lit from one lamp above center: a warm radial highlight at 50% 38% on the walnut and a dark vignette at the edges; nothing is lit from the side. Cards obey it too (`ui/table/cardFlight.ts`): each card's shadow lies under it at rest and, as it lifts, falls farther from the lamp, bigger and fainter; the sheen on its face always turns toward the lamp. Both are pre-drawn layers moved by transform and opacity only.
+**The Lamp Rule.** The room is lit from one lamp above center: a warm radial highlight at 50% 38% on the walnut and a dark vignette at the edges; nothing is lit from the side. Cards obey it too (`ui/table/cardFlight.ts`): each card's shadow lies under it at rest and, as it lifts (held, thrown, dealt, or raised in your hand), falls clearly farther from the lamp, bigger and fainter; the card stock is a little glossy, so the lamp's glint sits where it would reflect toward you and slides across the face as a card tilts, turns over or rises toward the lamp. The glint never gets bright enough to wash out the printing. Both are pre-drawn layers moved by transform and opacity only.
 
-**The Throw.** A played card is tossed, never slid: it leaves along the finger's own motion (a quick short flick counts), leans into the drag while held, spins with any sideways flick, touches down short of its slot and skids in; the coaster jolts along its path and the cards already there shift. Bots' cards come in the same way from their seats.
+**The Throw.** A played card is tossed, never slid: it leaves along the finger's own motion (a quick short flick counts), leans into the drag while held, spins whole turns (fast off the hand, slowing to rest; two when flicked hard sideways), touches down short of its slot and skids in. The coaster stays still. Bots' cards come in the same way from their seats.
 
 ## Shapes
 

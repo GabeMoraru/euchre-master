@@ -5,7 +5,7 @@
 <script lang="ts">
   import {onDestroy, tick, untrack} from 'svelte';
   import {longName, type Card, type Suit} from '../../model/cards.ts';
-  import {animate, DUR, EASE, REDUCED_FADE_MS, reducedMotion} from '../../lib/motion.ts';
+  import {DUR, EASE, REDUCED_FADE_MS, reducedMotion} from '../../lib/motion.ts';
   import CardBack from './CardBack.svelte';
   import CardFace from './CardFace.svelte';
   import {
@@ -13,11 +13,10 @@
     poseTransform,
     releaseVelocity,
     shadowFrame,
-    sheenFrame,
-    spinFromVelocity,
+    glintFrame,
+    spinTurnsFromVelocity,
     tossFrames,
     type FlightFrame,
-    type Landing,
     type Point,
     type Velocity,
   } from './cardFlight.ts';
@@ -31,12 +30,10 @@
     deal,
     arrival,
     lamp,
-    landing,
     recommended = false,
     highlighted = false,
     onplay,
     onblocked,
-    onlanding,
   }: {
     state: CardState;
     trump: Suit | null;
@@ -47,21 +44,17 @@
     deal: {key: number; from: Pose} | null;
     /** where it comes back from when the table opens on a game in progress (its first placement, without a deal) */
     arrival: Arrival;
-    /** the lamp over the table, on the stage: shadows fall away from it, sheens face it */
+    /** the lamp over the table, on the stage: shadows fall away from it, the glint on each face reflects it */
     lamp: Point;
-    /** the latest card tossed onto the coaster: a card already lying there shifts when it lands */
-    landing: Landing | null;
     recommended?: boolean;
     highlighted?: boolean;
     onplay: (card: Card) => void;
     onblocked: (card: Card) => void;
-    /** this card was tossed onto the coaster and will touch down */
-    onlanding: (landing: Omit<Landing, 'id'>) => void;
   } = $props();
 
   let element: HTMLElement;
   let shadow: HTMLElement;
-  let sheen: HTMLElement;
+  let glint: HTMLElement;
   /** the pose last given to the element (what an interrupted animation was heading to) */
   let shown: Pose | undefined;
   let running: {animation: Animation; companions: Animation[]; from: Pose; to: Pose} | undefined;
@@ -88,15 +81,15 @@
     return lerp(running.from, running.to, progress ?? 1);
   }
 
-  /** the card, its shadow and its sheen, drawn at one pose (no animation) */
+  /** the card, its shadow and its glint, drawn at one pose (no animation) */
   function draw(pose: Pose) {
     element.style.transform = poseTransform(pose);
     const fall = shadowFrame(pose, lamp);
     shadow.style.transform = fall.transform;
     shadow.style.opacity = String(fall.opacity);
-    const light = sheenFrame(pose, lamp);
-    sheen.style.transform = `rotate(${light.angleDeg}deg)`;
-    sheen.style.opacity = String(light.opacity);
+    const light = glintFrame(pose, lamp);
+    glint.style.transform = light.transform;
+    glint.style.opacity = String(light.opacity);
   }
   function place(to: Pose, zIndex = to.layer) {
     draw(to);
@@ -200,19 +193,15 @@
       duration = DUR.slow;
       frames = [{pose: from}, {pose: to}];
     } else if (cardState.inTrick && distance > cardWidth * 0.7) {
-      // played: tossed onto the coaster, touching down short of its slot and skidding in
+      // played: thrown onto the coaster spinning, touching down short of its slot and skidding in
       const velocity = throwVelocity ?? plainThrow(from, to);
-      const spin = throwVelocity ? spinFromVelocity(throwVelocity) : cardSpin(cardState.card);
-      const toss = tossFrames(from, to, velocity, spin);
+      const spinTurns = throwVelocity
+        ? spinTurnsFromVelocity(throwVelocity, spinWay(cardState.card))
+        : spinWay(cardState.card);
+      const toss = tossFrames(from, to, velocity, spinTurns);
       frames = toss.frames;
       duration = toss.duration;
       easing = 'linear';
-      onlanding({
-        card: cardState.card,
-        delayMs: toss.duration * toss.touchdown,
-        direction: toss.landingDirection,
-        strength: toss.landingStrength,
-      });
     } else if (distance > cardWidth * 0.7) {
       // across the table: lifted off and set down, turning over on the way if it changes face
       const arc = {...lerp(from, to, 0.5), z: 60 + distance * 0.06, scale: Math.max(from.scale, to.scale) * 1.06};
@@ -234,13 +223,16 @@
       frames.map((frame) => keyed(frame, {transform: poseTransform(frame.pose)})),
       timing,
     );
-    // the shadow and sheen follow the same flight, lamp-lit at every frame
+    // the shadow and glint follow the same flight, lamp-lit at every frame
     const companions = [
       shadow.animate(
         frames.map((frame) => keyed(frame, shadowFrame(frame.pose, lamp))),
         timing,
       ),
-      sheen.animate(sheenKeyframes(frames, keyed), timing),
+      glint.animate(
+        frames.map((frame) => keyed(frame, glintFrame(frame.pose, lamp))),
+        timing,
+      ),
     ];
     running = {animation, companions, from, to};
     animation.onfinish = () => {
@@ -251,21 +243,11 @@
     };
   }
 
-  /** the sheen through a flight, each angle the near way round from the last (no spin across ±180°) */
-  function sheenKeyframes(frames: FlightFrame[], keyed: (frame: FlightFrame, style: Keyframe) => Keyframe) {
-    let previousAngleDeg: number | undefined;
-    return frames.map((frame) => {
-      const light = sheenFrame(frame.pose, lamp, previousAngleDeg);
-      previousAngleDeg = light.angleDeg;
-      return keyed(frame, {transform: `rotate(${light.angleDeg}deg)`, opacity: light.opacity});
-    });
-  }
-
-  /** a bot's (or a tapped) card turns a little on its way in, each card its own way: -18..18 degrees */
-  function cardSpin(card: Card): number {
+  /** which way a thrown card spins when nothing else says: each card its own way, clockwise or not */
+  function spinWay(card: Card): 1 | -1 {
     let hash = 0;
-    for (const ch of card + 'spin') hash = (hash * 31 + ch.charCodeAt(0)) | 0;
-    return (((hash % 37) + 37) % 37) - 18;
+    for (const character of card + 'spin') hash = (hash * 31 + character.charCodeAt(0)) | 0;
+    return hash % 2 === 0 ? 1 : -1;
   }
 
   $effect(() => {
@@ -277,25 +259,6 @@
       if (dealNow) lastDealKey = dealNow.key;
       fly(to, dealNow?.from ?? null, cardState.deal, stageMoved);
     });
-  });
-
-  // ---- a card already on the coaster shifts a little when another lands
-  let seenLandingId = -1;
-  $effect(() => {
-    const latest = landing;
-    if (!latest || latest.id <= seenLandingId) return;
-    seenLandingId = latest.id;
-    if (!untrack(() => cardState.inTrick) || latest.card === cardState.card) return;
-    const shove = 2.4 * latest.strength;
-    animate(
-      element,
-      [
-        {translate: '0 0'},
-        {translate: `${latest.direction.x * shove}px ${latest.direction.y * shove}px`, offset: 0.3},
-        {translate: '0 0'},
-      ],
-      {duration: DUR.base, delay: latest.delayMs, easing: EASE.out},
-    );
   });
 
   // ---- flick to play: pick a playable card up, and throw it at the coaster (or drag it up past the line and let go)
@@ -346,7 +309,7 @@
       ...home,
       x: home.x + dx,
       y: home.y + dy,
-      z: still ? home.z : 34,
+      z: still ? home.z : 56,
       rotateX: still ? home.rotateX : TABLE_TILT_DEG * 0.7 * towardTable + Math.max(-10, Math.min(16, -lean.y * 9)),
       rotateY: still ? home.rotateY : Math.max(-14, Math.min(14, lean.x * 8)),
       rotateZ: home.rotateZ * 0.4 + dx * 0.06,
@@ -461,7 +424,7 @@
   <div class="shadow" bind:this={shadow} aria-hidden="true"></div>
   <div class="side front">
     <CardFace card={cardState.card} {trump} />
-    <div class="sheenClip" aria-hidden="true"><div class="sheen" bind:this={sheen}></div></div>
+    <div class="glintClip" aria-hidden="true"><div class="glint" bind:this={glint}></div></div>
   </div>
   <div class="side backSide"><CardBack /></div>
 </div>
@@ -497,18 +460,28 @@
   .backSide {
     transform: rotateY(180deg);
   }
-  /* the lamp's sheen on the stock: turned to face the lamp, whichever way the card lies (cardFlight.ts sheenFrame) */
-  .sheenClip {
+  /* the printed stock's own soft sheen, and over it the lamp's glint: a soft warm spot, twice the card's size, slid
+     to where the lamp reflects toward you (cardFlight.ts glintFrame) */
+  .glintClip {
     position: absolute;
     inset: 0;
     border-radius: inherit;
     overflow: hidden;
     pointer-events: none;
+    background: linear-gradient(155deg, rgb(255 255 255 / 0.18), transparent 40%, rgb(60 30 10 / 0.1));
   }
-  .sheen {
+  .glint {
     position: absolute;
-    inset: -30%;
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.4) 18%, transparent 46%, rgb(60 30 10 / 0.16) 82%);
+    left: -50%;
+    top: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(
+      ellipse 30% 24% at 50% 50%,
+      rgb(255 250 232 / 0.8),
+      rgb(255 244 214 / 0.3) 45%,
+      transparent 100%
+    );
   }
   .front::after {
     /* the dim veil for cards you can't play now */
