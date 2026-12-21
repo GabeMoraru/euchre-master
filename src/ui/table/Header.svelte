@@ -172,6 +172,10 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
+  /* the sign's words shrink with a narrow screen so "Optimal" always fits its board */
+  .neonSwitch :global(.neon) {
+    font-size: clamp(20px, 6.4vw, 26px) !important;
+  }
   .neonSwitch {
     appearance: none;
     border: 0;
