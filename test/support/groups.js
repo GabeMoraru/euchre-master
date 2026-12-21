@@ -14,7 +14,7 @@ export const CRAWLERS = ['test/taps.js', 'test/motion.js'];
 export const GROUPS = [
   ['test/taps.js'],
   ['test/motion.js'],
-  ['test/mobile.js', 'test/install.js', 'test/strategy.js', 'test/model.js'],
+  ['test/mobile.js', 'test/install.js', 'test/update.js', 'test/strategy.js', 'test/model.js'],
 ];
 
 const testDir = fileURLToPath(new URL('..', import.meta.url));
