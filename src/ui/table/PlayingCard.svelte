@@ -500,21 +500,25 @@
   .playable:active .front {
     filter: brightness(1.04);
   }
-  /* the coach's pick: a neon ring round the card whose glow breathes; only the ring layer's opacity animates (an
-     animated box-shadow repainted the card every frame) */
-  .recommended .front::before {
+  /* the coach's neon round a card whose glow breathes: mustard for Optimal's pick, pink for the cards a hint's answer
+     is about (the Neon Means Coach Rule). Only the ring layer's opacity animates (an animated box-shadow repainted the
+     card every frame) */
+  .recommended {
+    --coach-neon: var(--neon-mustard);
+  }
+  .highlighted {
+    --coach-neon: var(--neon-pink);
+  }
+  .recommended .front::before,
+  .highlighted .front::before {
     content: '';
     position: absolute;
     inset: -4.5px;
     border-radius: 11%/7.8%;
-    border: 2.5px solid var(--neon-mustard);
-    box-shadow: 0 0 20px 2px rgb(255 196 74 / 0.55);
+    border: 2.5px solid var(--coach-neon);
+    box-shadow: 0 0 20px 2px color-mix(in srgb, var(--coach-neon) 55%, transparent);
     pointer-events: none;
     animation: neonHum 1.6s ease-in-out infinite alternate;
-  }
-  .highlighted .front {
-    outline: 2px dashed var(--chalk);
-    outline-offset: 3px;
   }
   @keyframes neonHum {
     from {
@@ -522,7 +526,8 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .recommended .front::before {
+    .recommended .front::before,
+    .highlighted .front::before {
       animation: none;
     }
   }
