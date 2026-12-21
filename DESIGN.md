@@ -209,7 +209,7 @@ Lamp-lit walnut underneath, a two-ink printed coaster on top, chalk and neon for
 
 One screen, no scrolling on the table. Geometry is computed in `src/ui/table/stage.ts` so cards, coaster and overlays agree:
 
-- Header strip 58px below the top safe inset (menu token, two score coasters, trump chip captioned "Trump", neon sign).
+- Header strip 58px below the top safe inset (menu token, two score coasters with the target score between them, neon sign).
 - Card width `clamp(50, min(20vw, 9.4vh), 88)`, height ×1.4. Hand fan centered 20px above the bottom inset, spread ≤8.5° per card.
 - Bid bar 60px, 16px above the hand.
 - Trick coaster centered at 50% width, radius `clamp(84, 37vw, 170)`, tilted 34° into the table (`TABLE_TILT_DEG`), stage `perspective: 1000px`, origin 50% 40%.
@@ -247,7 +247,7 @@ Die-cut and round. Beer mats are rounded squares (13px); coasters, tokens, score
 
 **Seat plate.** Pine nameplate, uppercase label type; the seat to act lights to a mustard plate with a slow lamp glow. The dealer button is a 24px cream coaster with a bottle "D"; the maker's badge is mustard; "sits out" is a chalk tag. Your plate sits just above your fan's top-left corner, its badges above it, so nothing covers a card index.
 
-**Trick coaster (signature).** The giant printed coaster: brick rings, bottle-green band, a diamond at each seat, script logo. As at a real table, each player lays a card in the slot in front of them, turned to face them, so who played what reads from where a card lies and which way it points; the leader's seat diamond grows and turns bottle green. During round one the upcard sits on the kitty in front of the dealer. The winner's card lifts while the trick rests, then the trick is swept into a crossed, face-down pile beside the winner's hand. Trump is rubber-stamped in the middle, upright to you, under the cards (`stamp`: -14° rotation, overshoot) when made. The coaster itself never turns.
+**Trick coaster (signature).** The giant printed coaster: brick rings, bottle-green band, a diamond at each seat, script logo. It is the one place trump shows: when trump is made the coaster is reprinted in that suit, its rules in the suit's ink (brick for red suits, black for black), each seat diamond turned into the suit facing its player (one after another, clockwise from the maker). As at a real table, each player lays a card in the slot in front of them, turned to face them, so who played what reads from where a card lies and which way it points; the leader's seat diamond grows and turns bottle green. During round one the upcard sits on the kitty in front of the dealer. The winner's card lifts while the trick rests, then the trick is swept into a crossed, face-down pile beside the winner's hand. Trump is rubber-stamped in the middle, upright to you, under the cards (`stamp`: -14° rotation, overshoot) when made. The coaster itself never turns.
 
 **Playing card.** 3D card with front and back faces (`backface-visibility: hidden`), placed by a pose (`x, y, z, rotateX/Y/Z, scale`) and flown between poses with WAAPI: deals arc out of the dealer's deck, plays take `min(620, 360 + distance × 0.45)` ms. Unplayable cards wear a walnut veil; the Optimal pick has a neon-mustard outline that hums; a hint highlight is a dashed chalk outline. Trump cards get a mustard corner flash and ribbon printed on.
 

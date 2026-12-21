@@ -1,22 +1,19 @@
 <!-- The strip over the table: the menu token, both teams' score coasters (with this hand's tricks as tally notches),
-     the trump chip, and the neon sign that switches the coach between Off, Hints and Optimal. -->
+     the target score between them, and the neon sign that switches the coach between Off, Hints and Optimal. -->
 <script lang="ts">
-  import {SUIT_NAME, type Suit} from '../../model/cards.ts';
   import {LEARNING_LABEL, nextLearningMode, settings} from '../../app/settings.svelte.ts';
-  import {pulse, popIn} from '../motion.ts';
+  import {pulse} from '../motion.ts';
   import Neon from '../parts/Neon.svelte';
   import {HEADER_GAP_UNDER_STATUS_BAR_PX, HEADER_ROW_PX} from './stage.ts';
 
   let {
     scores,
     tricks,
-    trump,
     pointsToWin,
     onmenu,
   }: {
     scores: [number, number];
     tricks: [number, number];
-    trump: Suit | null;
     pointsToWin: number;
     onmenu: () => void;
   } = $props();
@@ -50,20 +47,7 @@
         </span>
       </div>
       {#if team === 0}
-        <div class="trump" aria-live="polite">
-          {#if trump}
-            {#key trump}
-              <span class="trumpChip" in:popIn|global aria-label="Trump: {SUIT_NAME[trump]}">
-                <svg viewBox="0 0 100 100" class={{red: trump === 'H' || trump === 'D'}} aria-hidden="true">
-                  <use href="#suit-{trump}" />
-                </svg>
-                <span class="caption" aria-hidden="true">Trump</span>
-              </span>
-            {/key}
-          {:else}
-            <span class="to" in:popIn|global>to {pointsToWin}</span>
-          {/if}
-        </div>
+        <span class="to" {@attach pulse(pointsToWin)}>to {pointsToWin}</span>
       {/if}
     {/each}
   </div>
@@ -151,38 +135,9 @@
     background: currentColor;
     transform: scale(1.25);
   }
-  .trump {
-    width: 42px;
-    display: grid;
-    place-items: center;
-  }
-  .trumpChip {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    align-content: center;
-    background: var(--mustard);
-    box-shadow:
-      0 0 0 2px var(--walnut-0),
-      0 0 0 3px var(--mustard);
-  }
-  .trumpChip svg {
-    width: 19px;
-    fill: var(--ink-black);
-  }
-  .caption {
-    font: 700 7px/1 var(--font-ui);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--ink-black);
-    margin-top: 1px;
-  }
-  .trumpChip svg.red {
-    fill: var(--brick-deep);
-  }
+  /* a block, so a new target score's pulse can scale it */
   .to {
+    display: inline-block;
     font: 600 13px var(--font-ui);
     color: var(--text-dim);
     letter-spacing: 0.08em;

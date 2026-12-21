@@ -40,7 +40,7 @@ documented here or in README: fix the doc in the same change.
 Every tap that changes the UI animates, and every element it changes is covered by motion (`taps.js` crawls every
 control of every scene in `test/support/scenes.js` and fails on a static change; add a scene for a new state).
 Reduced motion: nothing moves, fades ≤150 ms (`motion.js`). Use `animate()`/`arrive()`/`glide()`/`viewTransition()`
-(`lib/motion.ts`) and `pulse`, `popIn`, `rise`, `chalkIn`, `stamp`, `reveal`, `slideOnResize` (`ui/motion.ts`).
+(`lib/motion.ts`) and `pulse`, `popIn`, `popOut`, `rise`, `chalkIn`, `stamp`, `reveal`, `slideOnResize` (`ui/motion.ts`).
 Svelte transitions are local: a transition inside a block created with its parent needs `|global`. Something that
 disappears gets an exit (`transition:`), or what it leaves behind jumps. Curves and durations: tokens in `app.css`.
 

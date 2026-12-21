@@ -1,9 +1,11 @@
 <!-- The big printed beer coaster in the middle of the table, lying in the table plane. Tricks land on it, each card in
-     the slot in front of the player who laid it; the seat mark of whoever led the trick lights up; the trump suit is
-     rubber-stamped in the middle, upright to you, when trump is made. Tap it to sweep a finished trick away early. -->
+     the slot in front of the player who laid it; the seat mark of whoever led the trick lights up. Until trump is made
+     it is the plain house coaster; when trump is made it is reprinted in that suit: its rules take the suit's ink, each
+     seat mark becomes the suit facing its player (turning one after another, clockwise from the maker), and the suit
+     is rubber-stamped in the middle, upright to you. Tap it to sweep a finished trick away early. -->
 <script lang="ts">
   import {SUIT_NAME, type Seat, type Suit} from '../../model/cards.ts';
-  import {stamp} from '../motion.ts';
+  import {popIn, popOut, stamp} from '../motion.ts';
   import {TABLE_TILT_DEG} from './layout.ts';
 
   let {
@@ -12,6 +14,7 @@
     radius,
     leader,
     trump,
+    maker,
     resting,
     oncollect,
   }: {
@@ -21,6 +24,8 @@
     /** who led the trick on the coaster (its seat mark lights), or nobody yet */
     leader: Seat | null;
     trump: Suit | null;
+    /** who made trump: the seat marks turn to the suit clockwise from their seat */
+    maker: Seat | null;
     /** a finished trick rests on it: a tap sweeps it to the winner */
     resting: boolean;
     oncollect: () => void;
@@ -28,6 +33,10 @@
 
   /** each seat's mark on the rim, as the turn round the coaster's center (partner at the top, clockwise) */
   const SEAT_MARK_DEGREES: Record<Seat, number> = {0: 180, 1: 270, 2: 0, 3: 90};
+  /** when trump is made the seat marks turn one after another, clockwise from the maker: this far apart */
+  const SEAT_MARK_TURN_STAGGER_MS = 90;
+  const seatMarkTurnDelayMs = (seat: Seat) => ((seat - (maker ?? 0) + 4) % 4) * SEAT_MARK_TURN_STAGGER_MS;
+  const isRedSuit = (suit: Suit) => suit === 'H' || suit === 'D';
 </script>
 
 <!-- role is button only while a trick rests on it (then it is focusable) -->
@@ -45,21 +54,42 @@
   role={resting ? 'button' : undefined}
   aria-label={resting ? 'Sweep the trick to its winner' : undefined}
   id="coaster"
+  data-trump={trump ?? undefined}
+  style:--trump-ink={trump && !isRedSuit(trump) ? 'var(--ink-black)' : 'var(--ink-red)'}
 >
-  <!-- kept quiet on purpose: the cards on it are what you read. Two ink rules, a green ring, a small diamond at each
-       seat (the leader's lit), and a faint house mark under the cards until trump is stamped there. -->
+  <!-- kept quiet on purpose: the cards on it are what you read. Two ink rules, a green ring, a mark at each seat (the
+       leader's lit), and a faint house mark under the cards until trump is stamped there. -->
   <svg viewBox="-100 -100 200 200" aria-hidden="true">
     <circle r="99" class="board" />
     <circle r="95" class="inkRing" />
     <circle r="91" class="inkRing thin" />
     <circle r="72" class="greenRing" />
     {#each [0, 1, 2, 3] as const as seat (seat)}
-      <g transform="rotate({SEAT_MARK_DEGREES[seat]})">
-        <path
-          d="M0 -87l4 5-4 5-4-5Z"
-          class={['seatMark', {led: leader === seat}]}
-          data-led={leader === seat || undefined}
-        />
+      <!-- turned half round at its spot so each mark reads upright to the player it points at -->
+      <g transform="rotate({SEAT_MARK_DEGREES[seat]}) translate(0 -82) rotate(180)">
+        {#key trump}
+          {#if trump}
+            <use
+              href="#suit-{trump}"
+              x="-6"
+              y="-6"
+              width="12"
+              height="12"
+              class={['seatMark', {led: leader === seat}]}
+              data-led={leader === seat || undefined}
+              in:popIn|global={{delay: seatMarkTurnDelayMs(seat)}}
+              out:popOut|global
+            />
+          {:else}
+            <path
+              d="M0 -5l4 5-4 5-4-5Z"
+              class={['seatMark', {led: leader === seat}]}
+              data-led={leader === seat || undefined}
+              in:popIn|global
+              out:popOut|global
+            />
+          {/if}
+        {/key}
       </g>
     {/each}
     <text y="9" text-anchor="middle" class={['mark', {hidden: !!trump}]}>Em</text>
@@ -94,10 +124,12 @@
   .board {
     fill: var(--coaster);
   }
+  /* the coaster's ink: brick on the house coaster and for red trumps, black for black trumps */
   .inkRing {
     fill: none;
-    stroke: var(--brick);
+    stroke: var(--trump-ink);
     stroke-width: 3;
+    transition: stroke var(--dur-slow) var(--ease-out);
   }
   .inkRing.thin {
     stroke-width: 1;
@@ -109,7 +141,7 @@
     opacity: 0.85;
   }
   .seatMark {
-    fill: var(--brick);
+    fill: var(--trump-ink);
     transform-box: fill-box;
     transform-origin: center;
     transition:
@@ -141,11 +173,11 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    border: 2.5px solid var(--brick);
-    outline: 1px solid var(--brick);
+    border: 2.5px solid var(--trump-ink);
+    outline: 1px solid var(--trump-ink);
     outline-offset: 2px;
     background: var(--coaster);
-    color: var(--brick);
+    color: var(--trump-ink);
     transform: rotate(-14deg);
   }
   .stamp svg {
