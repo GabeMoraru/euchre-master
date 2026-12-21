@@ -18,6 +18,7 @@ import {viewFor} from '../model/view.ts';
 import {explainCost} from '../model/explain.ts';
 import {randomSeed} from '../model/random.ts';
 import {loadSaved, save, STORAGE_KEYS} from '../lib/storage.ts';
+import {OPENING_PACE, screenChangeMs} from '../lib/motion.ts';
 import {settings} from './settings.svelte.ts';
 import {recordDecision, recordGame, recordHand} from './stats.svelte.ts';
 
@@ -33,6 +34,8 @@ export const BEAT_MS = {
   botPlay: 560,
   /** the cards flying out at the start of a hand, before anyone acts */
   deal: 1500,
+  /** the table's cards coming back into place when you sit back down at a game in progress */
+  sitDown: 600,
   /** a finished trick resting on the coaster before it slides to its winner */
   trickRest: 1100,
   /** your only legal card, with auto-play on, before it plays itself */
@@ -109,7 +112,8 @@ export const coach = {
 
 // ---- pacing: one pending beat at a time
 let beat: ReturnType<typeof setTimeout> | undefined;
-let dealtAt = 0;
+/** the table's cards are in flight until then (a deal, or the screen sliding in): no one acts before */
+let cardsSettleAt = 0;
 const wait = (ms: number, then: () => void) => {
   clearTimeout(beat);
   beat = setTimeout(then, ms * pace.scale);
@@ -122,7 +126,8 @@ function commit(game: GameState) {
     table.collectedTricks = 0;
     table.handDecisions = {made: 0, matched: 0};
     table.dealsSoFar++;
-    dealtAt = performance.now();
+    const opening = screenChangeMs();
+    cardsSettleAt = performance.now() + (opening + BEAT_MS.deal * (opening ? OPENING_PACE : 1)) * pace.scale;
   }
   if (game.result && previous?.result !== game.result) recordHand(game.result);
   if (game.phase === 'gameOver' && previous?.phase !== 'gameOver') recordGame(game);
@@ -138,10 +143,10 @@ function schedule() {
   if (trickResting()) return wait(BEAT_MS.trickRest, collectTrick);
   if (game.phase === 'thrownIn') return wait(BEAT_MS.thrownIn, () => commit(nextHand(game)));
   if (!decisionPhases.has(game.phase)) return;
-  const dealing = Math.max(0, BEAT_MS.deal - (performance.now() - dealtAt) / pace.scale);
-  if (game.turn === HUMAN) return scheduleForcedCard(game, dealing);
+  const settling = Math.max(0, (cardsSettleAt - performance.now()) / pace.scale);
+  if (game.turn === HUMAN) return scheduleForcedCard(game, settling);
   const think = game.phase === 'play' ? BEAT_MS.botPlay : BEAT_MS.botBid;
-  wait(dealing + think, () => {
+  wait(settling + think, () => {
     if (table.game !== game) return;
     const view = viewFor(game, game.turn);
     // your partner plays like the coach (a weak partner would make Easy harder, and you learn by watching them);
@@ -153,11 +158,11 @@ function schedule() {
 
 /** With auto-play on, your only legal card plays itself after a beat: no choice, so no decision for the coach to
     score. Anything else waits for your tap. */
-function scheduleForcedCard(game: GameState, dealing: number) {
+function scheduleForcedCard(game: GameState, settling: number) {
   if (!settings.autoPlayForcedCards || game.phase !== 'play') return;
   const [onlyCard, ...others] = legalActions(game);
   if (!onlyCard || others.length) return;
-  wait(dealing + BEAT_MS.autoPlay, () => {
+  wait(settling + BEAT_MS.autoPlay, () => {
     if (table.game !== game || !yourTurn()) return;
     table.nudge = null;
     commit(applyAction(game, onlyCard));
@@ -218,6 +223,9 @@ export function continueAfterHand() {
 
 export function openTable() {
   table.screen = 'table';
+  const opening = screenChangeMs();
+  const sittingDown = opening + BEAT_MS.sitDown * (opening ? OPENING_PACE : 1);
+  cardsSettleAt = Math.max(cardsSettleAt, performance.now() + sittingDown * pace.scale);
   schedule();
 }
 export function leaveTable() {

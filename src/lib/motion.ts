@@ -117,7 +117,19 @@ export function viewTransition(direction: 'push' | 'pop', update: () => void): V
   // a skipped transition (a newer one, a covering sheet) rejects `ready`; the update still runs
   transition.ready.catch(() => {});
   transition.finished.finally(() => {
-    if (running === transition) delete root.dataset.nav;
+    if (running !== transition) return;
+    running = undefined;
+    delete root.dataset.nav;
   });
   return transition;
+}
+
+/** a table's first flights after a screen change run this much slower than in play: the opening is the show */
+export const OPENING_PACE = 1.35;
+/**
+ * How long a screen change started now still slides, ms (0 when none runs): what a new screen's own entrance waits
+ * for. Read during the change's update, before its slide starts, so the slide's whole duration.
+ */
+export function screenChangeMs(): number {
+  return running ? DUR.slow : 0;
 }
