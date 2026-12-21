@@ -1,4 +1,5 @@
-// Run with Playwright, at real speed. A new hand deals every card out of the dealer's deck (on any screen size),
+// Run with Playwright, at real speed. A new hand deals every card out of the dealer's deck (on any screen size; the
+// coaster slides in whole with the table),
 // sitting back down brings the cards back into place, flicking a card up tosses it onto the coaster spinning a whole
 // turn (its shadow with it), a quick short flick plays too while a short slow drag springs back, a sheet flicked down
 // by its handle closes, and a euchre or a march tosses the scoring team's score coaster (a plain make, a resumed game
@@ -78,7 +79,13 @@ const settled = () =>
     await setAnimationSpeed(big, 1);
     await big.evaluate(showScene, {name: 'home', learning: 'off'});
     await big.locator('#deal').click();
-    await big.waitForTimeout(300);
+    await big.waitForTimeout(100);
+    // the screen's slide carries the coaster in whole: its seat marks don't pop in one by one mid-slide
+    const seatMarksPopping = await big.evaluate(
+      () => [...document.querySelectorAll('#coaster .seatMark')].filter((m) => m.getAnimations().length).length,
+    );
+    assert.equal(seatMarksPopping, 0, 'no seat mark pops in while the table slides in');
+    await big.waitForTimeout(200);
     const dealingOnBig = await big.evaluate(
       () =>
         [...document.querySelectorAll('.card')].filter((c) =>

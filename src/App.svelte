@@ -15,7 +15,11 @@
 
   const toTable = (go: () => void) => viewTransition('push', go);
   function goHome() {
-    viewTransition('pop', leaveTable);
+    // an open sheet (the menu) leaves with the table in the same slide, not closing again over the home screen
+    viewTransition('pop', () => {
+      closeSheet();
+      leaveTable();
+    });
   }
 </script>
 
@@ -39,10 +43,7 @@
         sheet?.close();
       }}
       onhowto={() => (ui.sheet = 'howTo')}
-      onhome={() => {
-        sheet?.close();
-        goHome();
-      }}
+      onhome={goHome}
     />
   </Sheet>
 {:else if ui.sheet === 'howTo'}
